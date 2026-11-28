@@ -20,35 +20,42 @@ a{color:var(--cyan)}
 @keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:12px max(16px,env(safe-area-inset-left));
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;align-items:center;gap:12px;padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));
   background:linear-gradient(rgba(5,2,12,.92),rgba(5,2,12,.6));backdrop-filter:blur(10px);border-bottom:1px solid rgba(170,140,255,.14)}
 .logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.06em}
 .logo i{width:30px;height:30px;border-radius:50%;background:conic-gradient(from 0deg,var(--vio),var(--cyan),var(--vio));box-shadow:0 0 16px rgba(155,107,255,.7);
   -webkit-mask:radial-gradient(circle,transparent 8px,#000 9px);mask:radial-gradient(circle,transparent 8px,#000 9px)}
 .logo small{display:block;font:500 11px system-ui;letter-spacing:.14em;color:var(--dim);text-transform:uppercase}
-header .sp{flex:1}
+.pages{flex:1;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.pages::-webkit-scrollbar{display:none}
+.pages a{flex:0 0 auto;padding:6px 11px;border-radius:999px;color:var(--dim);text-decoration:none;font-size:13px}
+.pages a:hover{color:var(--txt);background:rgba(155,107,255,.12)}
+.pages a[aria-current]{color:var(--txt);background:rgba(155,107,255,.22);box-shadow:inset 0 0 0 1px var(--line2)}
 .hbtn{border:1px solid var(--line);background:rgba(20,10,40,.6);border-radius:999px;padding:7px 14px;cursor:pointer;color:var(--txt);text-decoration:none;font-size:13px;white-space:nowrap}
 .hbtn:hover{border-color:var(--line2)}
 .supreme{font-size:12px;color:var(--dim);text-align:right;line-height:1.25}
 .supreme b{color:var(--vio2);display:block;font-size:13px}
 
-main{width:min(980px,100%);margin:0 auto;padding:18px 16px 40px}
-.hero{text-align:center;padding:9vh 0 26px}
-.hero h1{margin:0 0 8px;font-size:clamp(26px,5vw,44px);line-height:1.1;letter-spacing:-.01em;
-  background:linear-gradient(90deg,#fff,var(--vio2) 45%,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero p{margin:0;color:var(--dim)}
-.ideas{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:18px}
-.ideas button{border:1px solid var(--line);background:rgba(20,10,40,.55);border-radius:999px;padding:7px 13px;cursor:pointer;font-size:13px;color:var(--txt)}
+main{width:min(980px,100%);margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left))}
+.preview{margin:0 0 6px;padding:10px 14px;border-radius:14px;border:1px solid rgba(63,224,255,.35);background:rgba(63,224,255,.07);font-size:13px;color:var(--txt)}
+.intro{display:flex;flex-direction:column;gap:10px;padding:14px 0 12px}
+.intro h1{margin:0;font-size:clamp(19px,3.4vw,24px);letter-spacing:-.01em;background:linear-gradient(90deg,#fff,var(--vio2) 55%,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.army{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.army .cmdr{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:linear-gradient(135deg,rgba(155,107,255,.4),rgba(63,224,255,.18));border:1px solid var(--line2);font-size:13px}
+.army .cmdr small{color:var(--dim);font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+.army .ag{padding:5px 10px;border-radius:999px;border:1px solid var(--line);font-size:12px;color:var(--dim);background:rgba(20,10,40,.5)}
+.ideas{display:flex;flex-wrap:wrap;gap:6px}
+.ideas button{border:1px dashed var(--line);background:none;border-radius:999px;padding:5px 11px;cursor:pointer;font-size:13px;color:var(--txt)}
 .ideas button:hover{border-color:var(--cyan)}
 
 /* composer */
-.composer{position:relative;border-radius:var(--r);padding:1px;background:linear-gradient(135deg,rgba(155,107,255,.75),rgba(63,224,255,.45) 50%,rgba(155,107,255,.35));
+.composer{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:15;border-radius:var(--r);padding:1px;background:linear-gradient(135deg,rgba(155,107,255,.75),rgba(63,224,255,.45) 50%,rgba(155,107,255,.35));
   box-shadow:0 0 50px rgba(110,60,255,.25),0 20px 60px rgba(0,0,0,.5)}
-.composer-in{border-radius:calc(var(--r) - 1px);background:rgba(10,5,24,.94);padding:14px 14px 10px}
+.composer-in{border-radius:calc(var(--r) - 1px);background:rgba(10,5,24,.96);padding:10px 12px 8px}
 .composer.drag .composer-in{background:rgba(30,16,64,.96)}
 .dropnote{position:absolute;inset:0;border-radius:var(--r);display:none;place-items:center;font-weight:600;color:var(--cyan);border:2px dashed var(--cyan);background:rgba(5,2,12,.75);z-index:3}
 .composer.drag .dropnote{display:grid}
-#prompt{display:block;width:100%;min-height:84px;max-height:46vh;resize:none;border:0;outline:0;background:transparent;padding:6px 6px 10px;font-size:16px;line-height:1.55}
+#prompt{display:block;width:100%;min-height:52px;max-height:34vh;resize:none;border:0;outline:0;background:transparent;padding:6px 6px 10px;font-size:16px;line-height:1.55}
 #prompt::placeholder{color:#8f81b3}
 .live{display:flex;align-items:center;gap:10px;margin:0 4px 8px;padding:8px 12px;border-radius:14px;background:rgba(255,80,120,.1);border:1px solid rgba(255,107,139,.35);font-size:13px}
 .live .dot{width:10px;height:10px;border-radius:50%;background:var(--bad);box-shadow:0 0 10px var(--bad);animation:pulse 1s ease-in-out infinite}
@@ -65,15 +72,19 @@ main{width:min(980px,100%);margin:0 auto;padding:18px 16px 40px}
 .file .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--vio),var(--cyan));transition:width .15s}
 .file .x{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;cursor:pointer;font-size:13px;line-height:22px;padding:0}
 .file.err{border-color:var(--bad)}
-.opts{display:flex;gap:6px;flex-wrap:wrap;padding:0 2px 10px}
+.opts{display:flex;gap:6px;flex-wrap:wrap;padding:0 2px 8px}
 .tools{display:flex;align-items:center;gap:6px}
-.ib{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:rgba(25,13,52,.7);cursor:pointer;display:grid;place-items:center;font-size:17px;color:var(--txt);flex:0 0 auto}
+.ib{height:36px;min-width:36px;padding:0 9px;gap:6px;border-radius:999px;border:1px solid var(--line);background:rgba(25,13,52,.7);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:13px;color:var(--txt);flex:0 0 auto}
+.lbl{white-space:nowrap}
+@media (max-width:1000px){.ib .lbl,.hbtn .lbl{display:none}.ib{padding:0}}
 .ib:hover{border-color:var(--line2);background:rgba(45,24,90,.7)}
 .ib.rec{background:rgba(255,80,120,.2);border-color:var(--bad);box-shadow:0 0 14px rgba(255,107,139,.5)}
 .ib svg{width:18px;height:18px}
 .chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:rgba(25,13,52,.55);border-radius:999px;padding:0 4px 0 10px;height:32px;font-size:12px;color:var(--dim)}
 .chip select{background:transparent;border:0;color:var(--txt);font-size:12px;padding:4px 2px;cursor:pointer;outline:0}
 .chip select option{background:#140a2c}
+.seg{padding:2px}.seg button{border:0;background:none;border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer;color:var(--dim)}
+.seg button[aria-pressed=true]{background:rgba(155,107,255,.35);color:var(--txt)}
 .tools .sp{flex:1}
 .model-btn{display:flex;align-items:center;gap:8px;height:38px;border-radius:999px;border:1px solid var(--line2);background:rgba(40,20,80,.6);padding:0 10px 0 12px;cursor:pointer;max-width:260px}
 .model-btn .n{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -167,26 +178,32 @@ dialog::backdrop{background:rgba(3,1,8,.7);backdrop-filter:blur(3px)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 @media (max-width:640px){
-  header{gap:8px}.logo small,.supreme{display:none}.hbtn.opt-hide{display:none}
-  .hero{padding:5vh 0 18px}.composer-in{padding:10px 10px 8px}
+  header{gap:8px}.logo small,.logo div{display:none}
+  .composer-in{padding:8px 8px 6px}.army .ag{font-size:11px;padding:4px 8px}
+  .army,.ideas,.opts{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-4px;padding-inline:4px}.army>*,.ideas>*,.opts>*{flex:0 0 auto}.ideas button{white-space:nowrap}
+  .hint span:first-child{display:none}
   .chip{height:30px}.tools{flex-wrap:wrap;gap:6px}.tools .sp{flex-basis:100%;height:0}.model-btn{flex:1;max-width:none;min-width:0;justify-content:space-between}.send span{display:none}.send{padding:0 12px}
-  main{padding-bottom:84px}.out{padding-left:14px}.errbox{margin-left:14px}.via{padding-left:14px}
+  main{padding-bottom:70px}.out{padding-left:14px}.errbox{margin-left:14px}.via{padding-left:14px}
 }
 </style>
 <body>
 <div class="bg" aria-hidden="true"><div class="ring"></div></div>
 <header>
   <div class="logo"><i aria-hidden="true"></i><div>MmannXdream<small>AI video workspace</small></div></div>
-  <div class="sp"></div>
-  <div class="supreme" aria-live="polite">Supreme super agent<b id="supremeName">MmannXdream</b></div>
-  <a class="hbtn opt-hide" href="shadow.html">Shadow army</a>
-  <button class="hbtn" id="settingsBtn" type="button" aria-haspopup="dialog">Settings</button>
+  <nav class="pages" data-inline-nav aria-label="Pages">
+    <a href="index.html" aria-current="page">Workspace</a><a href="shadow.html">Shadow army</a><a href="globe.html">Globe</a><a href="hud.html">HUD</a><a href="command.html">Command</a><a href="connectors.html">AI connectors</a><a href="install.html">Install</a>
+  </nav>
+  <button class="hbtn" id="settingsBtn" type="button" aria-haspopup="dialog" aria-label="Settings">⚙<span class="lbl"> Settings</span></button>
 </header>
 
 <main>
-  <section class="hero" id="hero">
-    <h1>One workspace. Every model. One army.</h1>
-    <p>Describe a video. <span class="who">MmannXdream</span> briefs the team: script, prompts, visuals, edit, voice and QC.</p>
+  <p class="preview" id="previewNote" hidden>Web preview: here only <b>ChatGPT</b> and <b>Claude</b> (your own account) work, and files are attached in their tab. For Gemini and the other free models, voice and file reading, use the installed app or the website.</p>
+  <section class="intro" id="intro">
+    <h1>What should the army create?</h1>
+    <div class="army" aria-label="Your creative team">
+      <span class="cmdr"><span aria-hidden="true">♛</span> <b id="supremeName">MmannXdream</b> <small>supreme</small></span>
+      <span class="ag">✎ Script</span><span class="ag">⌁ Video prompts</span><span class="ag">◈ Visuals</span><span class="ag">✂ Edit plan</span><span class="ag">♪ Voice</span><span class="ag">✓ QC</span>
+    </div>
     <div class="ideas" id="ideas"></div>
   </section>
 
@@ -201,6 +218,7 @@ dialog::backdrop{background:rgba(3,1,8,.7);backdrop-filter:blur(3px)}
       <label for="prompt" class="sr">Video idea</label>
       <textarea id="prompt" rows="3" placeholder="Describe your video idea, upload references, or tell your AI assistant what to create..."></textarea>
       <div class="opts" aria-label="Video settings">
+        <span class="chip seg" role="group" aria-label="How the team works"><button type="button" data-mode="team" aria-pressed="true" title="Brief + 6 specialists (7 AI calls)">Full team</button><button type="button" data-mode="fast" aria-pressed="false" title="One AI call writes every section">Fast</button></span>
         <span class="chip" title="Length"><span aria-hidden="true">⏱</span><select id="optDur" aria-label="Video length"><option value="15">15 s</option><option value="30" selected>30 s</option><option value="60">60 s</option><option value="90">90 s</option><option value="180">3 min</option></select></span>
         <span class="chip" title="Aspect ratio"><span aria-hidden="true">▭</span><select id="optAspect" aria-label="Aspect ratio"><option value="9:16" selected>9:16</option><option value="16:9">16:9</option><option value="1:1">1:1</option><option value="4:5">4:5</option></select></span>
         <span class="chip" title="Resolution"><select id="optRes" aria-label="Resolution"><option>720p</option><option selected>1080p</option><option>4K</option></select></span>
@@ -210,16 +228,16 @@ dialog::backdrop{background:rgba(3,1,8,.7);backdrop-filter:blur(3px)}
       </div>
       <div class="tools">
         <button type="button" class="ib" id="attachBtn" title="Attach images, video, PDF, text or audio" aria-label="Attach files">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Attach</span></button>
         <input type="file" id="fileIn" multiple hidden accept="image/*,video/*,audio/*,application/pdf,text/*,.md,.txt,.csv,.json,.srt,.vtt">
         <button type="button" class="ib" id="micBtn" aria-pressed="false" aria-label="Voice input" title="Voice input">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="lbl">Voice</span></button>
         <button type="button" class="ib" id="histBtn" aria-haspopup="true" aria-expanded="false" aria-label="Prompt history and saved prompts" title="History and saved prompts">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></button>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span class="lbl">History</span></button>
         <button type="button" class="ib" id="saveBtn" aria-label="Save this prompt" title="Save this prompt">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span class="lbl">Save</span></button>
         <button type="button" class="ib" id="clearBtn" aria-label="Clear prompt and attachments" title="Clear">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span class="lbl">Clear</span></button>
         <span class="sp"></span>
         <button type="button" class="model-btn" id="modelBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Choose AI model">
           <span class="n" id="modelName">ChatGPT</span><span class="badge" id="modelBadge"></span><span aria-hidden="true">▾</span></button>
@@ -302,7 +320,7 @@ let busy = null;              // {run, cancel}
 const prompt = $("#prompt");
 
 // ---------------- prompt box ----------------
-function grow() { prompt.style.height = "auto"; prompt.style.height = Math.min(prompt.scrollHeight, innerHeight * 0.46) + "px"; }
+function grow() { prompt.style.height = "auto"; prompt.style.height = Math.min(prompt.scrollHeight, innerHeight * 0.34) + "px"; }
 prompt.value = LS.get("draft", ""); grow();
 prompt.addEventListener("input", () => { grow(); LS.set("draft", prompt.value); syncSend(); });
 prompt.addEventListener("keydown", (e) => {
@@ -475,6 +493,7 @@ function setRec(on, label) { $("#micBtn").classList.toggle("rec", on); $("#micBt
 function tick() { if (!mic) return; const s = Math.floor((Date.now() - mic.t0) / 1000); $("#liveT").textContent = `${mic.kind === "sr" ? "Listening" : "Recording"} ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
 function startMic() {
   if (mic) return stopMic();
+  if (window.__MX_PREVIEW) return toast("Voice works in the installed app and on the website, not in this preview.");
   if (SR && !LS.get("srBroken", false)) return startSR();
   startRecorder();
 }
@@ -545,7 +564,7 @@ function md(src) {
 // ---------------- runs ----------------
 function saveRuns() { while (!LS.set("runs", runs.slice(0, 12))) { if (!runs.length) break; runs = runs.slice(0, Math.max(0, Math.min(runs.length, 12) - 1)); } }
 function renderRuns() {
-  $("#hero").hidden = runs.length > 0;
+  $("#ideas").hidden = runs.length > 0;
   $("#runs").innerHTML = runs.slice().reverse().map(runHTML).join("");
 }
 function stepHTML(run, s) {
@@ -570,8 +589,8 @@ function runHTML(run) {
       <div class="meta">${esc(run.routeName)} · ${esc(run.mode === "fast" ? "Fast" : "Full team")} · ${esc(run.opts.dur)}s · ${esc(run.opts.aspect)} · ${esc(run.opts.res)} · ${esc(run.opts.style)} · ${esc(run.opts.lang)}${run.files.length ? " · 📎 " + esc(run.files.join(", ")) : ""}</div></div>
       <button type="button" class="btn" data-reuse="${run.id}" title="Put this prompt back in the box">Reuse</button><button type="button" class="btn" data-remove="${run.id}" aria-label="Delete this run">✕</button></div>
     <div class="orch${working ? " busy" : ""}"><span class="sig" aria-hidden="true"></span><span><b>${esc(run.supreme || supreme())}</b> ${working ? "is commanding the team…" : done ? "approved the package." : run.steps.some((s) => s.status === "waiting") ? "is waiting for your answer from " + esc(run.routeName) + "." : "paused the team."}</span></div>
-    ${run.handoff && run.steps.some((s) => s.status === "waiting") ? `<div class="handoff"><p class="note" style="color:var(--dim);font-size:13px">${esc(run.routeName)} opened in a new tab with the full brief. ${run.files.length ? "Attach your files there too. " : ""}When it answers, copy the whole reply and paste it here.</p>
-      <div class="row" style="margin:0 0 8px"><button type="button" class="btn" data-reopen="${run.id}">Open ${esc(run.routeName)} again</button><button type="button" class="btn" data-copy="${run.id}">Copy prompt</button></div>
+    ${run.handoff && run.steps.some((s) => s.status === "waiting") ? `<div class="handoff"><p class="note" style="color:var(--dim);font-size:13px">Open ${esc(run.routeName)} in a new tab with the full brief. ${run.files.length ? "Attach your files there too. " : ""}When it answers, copy the whole reply and paste it here.</p>
+      <div class="row" style="margin:0 0 8px"><a class="btn pri" target="_blank" rel="noopener noreferrer" href="${esc(MXAI.ROUTES[run.route].url(run.handoffPrompt))}">Open ${esc(run.routeName)} with this brief ↗</a><button type="button" class="btn" data-copy="${run.id}">Copy prompt</button></div>
       <label class="sr" for="paste-${run.id}">Paste the answer</label><textarea id="paste-${run.id}" placeholder="Paste ${esc(run.routeName)}'s answer here…"></textarea>
       <div class="row"><button type="button" class="btn pri" data-paste="${run.id}">Use this answer</button></div></div>` : ""}
     <div class="steps">${run.steps.map((s) => stepHTML(run, s)).join("")}</div>
@@ -642,7 +661,7 @@ function applyFast(run, text, via) {
 }
 function openHandoff(run) {
   const r = MXAI.ROUTES[run.route]; const w = window.open(r.url(run.handoffPrompt), "_blank");
-  if (w) { try { w.opener = null; } catch (e) {} } else if (!APP_SHELL) toast("Pop-up blocked. Use Copy prompt and open " + r.name + " yourself.");
+  if (w) { try { w.opener = null; } catch (e) {} } else if (!APP_SHELL) toast("Press “Open " + r.name + " with this brief” below.");
 }
 
 $("#composer").addEventListener("submit", async (e) => {
@@ -706,22 +725,28 @@ async function execute(run, from) {
   } finally { busy = null; saveRuns(); renderRuns(); syncSend(); }
 }
 
+// ---------------- run mode ----------------
+function syncMode() { const m = LS.get("mode", "team"); document.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === m))); }
+document.querySelectorAll(".seg button").forEach((b) => (b.onclick = () => { LS.set("mode", b.dataset.mode); syncMode(); toast(b.dataset.mode === "fast" ? "Fast: one AI call (saves free limits)." : "Full team: brief + 6 specialists."); }));
+syncMode();
+
 // ---------------- settings ----------------
 function srvState() { const s = MXAI.server(); $("#srvState").textContent = s ? `Connected to ${s.url} · ${(s.providers || []).filter((p) => p.configured).length} model(s) with keys` : "Not connected."; if (s) $("#srvUrl").value = s.url; }
 function openSettings() { $("#setName").value = LS.get("supreme", ""); $("#setMode").value = LS.get("mode", "team"); srvState(); $("#settings").showModal(); }
 $("#settingsBtn").onclick = openSettings;
 $("#settings").addEventListener("close", () => {
-  LS.set("supreme", $("#setName").value.trim()); LS.set("mode", $("#setMode").value); applyName(); renderRuns();
+  LS.set("supreme", $("#setName").value.trim()); LS.set("mode", $("#setMode").value); syncMode(); applyName(); renderRuns();
 });
 $("#srvPair").onclick = async () => { const b = $("#srvPair"); b.disabled = true; $("#srvState").textContent = "Pairing…";
   try { await MXAI.pairServer($("#srvUrl").value, $("#srvCode").value); $("#srvCode").value = ""; srvState(); renderModelBtn(); toast("Server paired."); }
   catch (e) { $("#srvState").textContent = "Couldn't pair: " + e.message; } finally { b.disabled = false; } };
 $("#srvForget").onclick = () => { MXAI.forgetServer(); if (current.startsWith("server:")) current = "chatgpt"; srvState(); renderModelBtn(); toast("Server disconnected from this device."); };
-function applyName() { const n = supreme(); $("#supremeName").textContent = n; document.querySelectorAll(".who").forEach((el) => (el.textContent = n)); }
+function applyName() { const n = supreme(); $("#supremeName").textContent = n; }
 
 // ---------------- boot ----------------
 // a run interrupted by a reload can't resume mid-call; mark it
 for (const r of runs) for (const s of r.steps) if (s.status === "running") { s.status = "error"; s.error = "Interrupted (the page was closed). Retry to continue."; }
+if (window.__MX_PREVIEW) { $("#previewNote").hidden = false; if (!/^(chatgpt|claude)$/.test(current)) current = "chatgpt"; }
 applyName(); renderModelBtn(); renderRuns(); syncSend();
 if (MXAI.server()) MXAI.refreshServerProviders().then(renderModelBtn).catch(() => {});
 addEventListener("storage", (e) => { if (e.key && e.key.startsWith("mx-conn:")) renderModelBtn(); });

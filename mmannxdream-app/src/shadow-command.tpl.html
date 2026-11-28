@@ -46,6 +46,9 @@ body{background:var(--night);color:var(--ink);font-family:var(--body);overflow:h
 .top b{color:var(--violet-hi);font-weight:400}
 .top button{font:600 12px var(--display);letter-spacing:.2em;color:var(--night);background:var(--violet-hi);border:0;padding:8px 14px;cursor:pointer;box-shadow:0 0 18px rgba(155,107,255,.7)}
 .top button:hover{background:#fff}
+.top .acts{display:flex;gap:10px;align-items:center}
+.top a.ws{font:600 12px var(--display);letter-spacing:.2em;color:var(--violet-hi);text-decoration:none;border:1px solid var(--violet-hi);padding:7px 13px;background:rgba(10,5,24,.6);box-shadow:0 0 14px rgba(155,107,255,.45)}
+.top a.ws:hover,.top a.ws:focus-visible{color:var(--night);background:var(--violet-hi)}
 .dossier{right:max(16px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 70px);width:300px;padding:16px 18px;display:grid;gap:8px;
   background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(8px);box-shadow:0 0 30px rgba(155,107,255,.18)}
 .dossier .tag{font:11px var(--mono);letter-spacing:.18em;text-transform:uppercase}
@@ -83,7 +86,7 @@ button:focus-visible{outline:2px solid var(--violet-hi);outline-offset:3px}
   <h1>SHADOW COMMAND</h1>
   <span>COMPANIONS <b>27 / 27</b> · STUDIO <b>7</b> · TECH <b>20</b></span>
   <span>NEXT SWEEP <b id="sweep">--</b></span>
-  <button type="button" id="summon">Summon</button>
+  <span class="acts"><a class="ws" href="__WORKSPACE__">AI workspace ✦</a><button type="button" id="summon">Summon</button></span>
 </div>
 <div class="hud legend" aria-hidden="true">
   <span style="color:var(--violet-hi)"><i style="background:var(--violet-hi)"></i>Super agent</span>

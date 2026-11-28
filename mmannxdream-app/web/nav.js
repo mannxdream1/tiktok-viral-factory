@@ -17,6 +17,7 @@
   const menu = document.createElement("nav"); menu.className = "mx-menu"; menu.hidden = true; menu.setAttribute("aria-label", "MmannXdream pages");
   menu.innerHTML = PAGES.map(([f, n]) => `<a href="${f}"${f === here ? ' aria-current="page"' : ""}>${n}</a>`).join("") +
     (document.getElementById("hero") ? `<hr><button type="button" id="mx-pick">Choose hero image…</button><button type="button" id="mx-reset">Use default hero</button><small>Your image stays on this device only.</small><input type="file" id="mx-file" accept="image/*" hidden>` : "");
+  if (document.querySelector("[data-inline-nav]")) fab.hidden = true;   // pages with their own nav bar
   document.body.append(fab, menu);
   fab.onclick = () => { menu.hidden = !menu.hidden; fab.setAttribute("aria-expanded", String(!menu.hidden)); };
   addEventListener("keydown", e => { if (e.key === "Escape" && !menu.hidden) { menu.hidden = true; fab.focus(); } });

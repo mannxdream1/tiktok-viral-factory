@@ -22,7 +22,7 @@ def main():
             if p.name not in ("vendor", "icons"): (shutil.rmtree if p.is_dir() else pathlib.Path.unlink)(p)
     three = "vendor/three.min.js"
     hero = "data:image/svg+xml;base64," + base64.b64encode((SRC / "hero-default.svg").read_bytes()).decode()
-    sc = (SRC / "shadow-command.tpl.html").read_text().replace("__THREE__", three)
+    sc = (SRC / "shadow-command.tpl.html").read_text().replace("__THREE__", three).replace("__WORKSPACE__", "index.html")
     sc = sc.replace("--hero:url(data:image/jpeg;base64,__HERO__)", f"--hero:url({hero})")
     (WEB / "shadow.html").write_text(page(sc))
     (WEB / "index.html").write_text(page((SRC / "workspace.html").read_text()))
