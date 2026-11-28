@@ -3,7 +3,7 @@
 //   findMoments(): with a transcript (.srt/.vtt) it scores speech; without one it scores loudness and energy.
 //   render(): cuts one clip to 9:16 / 1:1 / 16:9 with the hook title and captions burned in (real-time recording).
 (function () {
-  const TYPES = { auto: [25, 35], funny: [10, 25], quote: [15, 30], podcast: [30, 60], educational: [20, 45], story: [30, 60], promo: [15, 30], kids: [15, 40], trend: [7, 20] };
+  const TYPES = { auto: [25, 35], minute: [50, 60], funny: [10, 25], quote: [15, 30], podcast: [30, 60], educational: [20, 45], story: [30, 60], promo: [15, 30], kids: [15, 40], trend: [7, 20] };
   const HOOK_WORDS = /\b(secret|never|mistake|why|how|truth|actually|stop|best|worst|nobody|crazy|insane|biggest|problem|lesson|learned|wrong|real|shocking|finally|imagine|wait|listen|important|kabhi|sach|galti|kyun|kaise|raaz)\b/i;
   const fmt = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60), x = s - m * 60; return (m >= 60 ? Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0") : m) + ":" + x.toFixed(1).padStart(4, "0"); };
   const parseTime = (t) => { const p = String(t).trim().split(":").map(Number); if (p.some(isNaN)) return NaN; return p.reduce((a, v) => a * 60 + v, 0); };
@@ -12,7 +12,15 @@
     const out = []; const re = /(\d{1,2}:)?(\d{1,2}):(\d{2})[.,](\d{1,3})\s*-->\s*(\d{1,2}:)?(\d{1,2}):(\d{2})[.,](\d{1,3})[^\n]*\n([\s\S]*?)(?=\n\s*\n|\n?$)/g; let m;
     const sec = (h, mi, s, ms) => (parseInt(h || "0") * 3600) + parseInt(mi) * 60 + parseInt(s) + parseInt(ms.padEnd(3, "0")) / 1000;
     const src = String(text).replace(/\r/g, "") + "\n\n";
-    while ((m = re.exec(src))) { const t = m[9].replace(/<[^>]+>/g, "").replace(/\n/g, " ").trim(); if (t) out.push({ start: sec(m[1] && m[1].slice(0, -1), m[2], m[3], m[4]), end: sec(m[5] && m[5].slice(0, -1), m[6], m[7], m[8]), text: t }); }
+    let last = "";
+    while ((m = re.exec(src))) {
+      const start = sec(m[1] && m[1].slice(0, -1), m[2], m[3], m[4]), end = sec(m[5] && m[5].slice(0, -1), m[6], m[7], m[8]);
+      if (end - start < 0.05) continue;                       // YouTube auto-captions add 10 ms "refresh" cues
+      // YouTube auto-captions repeat the previous line above the new one: keep only new lines
+      const lines = m[9].split("\n").map((l) => l.replace(/<[^>]+>/g, "").trim()).filter(Boolean).filter((l) => l !== last);
+      if (!lines.length) continue; last = lines[lines.length - 1];
+      out.push({ start, end, text: lines.join(" ") });
+    }
     return out;
   }
 
@@ -49,6 +57,21 @@
       if (e - s < min) e = Math.min(duration, s + min); if (e - s > max) e = s + max;
       if (chosen.some((k) => s < k.end + 1 && e > k.start - 1)) continue;
       chosen.push({ start: Math.round(s * 10) / 10, end: Math.round(e * 10) / 10, score: c.score });
+    }
+    // Best-first can leave gaps too short for another clip. If that cost us clips and the video is long enough,
+    // split it into `count` equal sections and take the best window inside each one.
+    if (chosen.length < count && duration / count >= min) {
+      const slot = duration / count, alt = [];
+      for (let k = 0; k < count; k++) {
+        const a = k * slot, b = (k + 1) * slot; let best = null;
+        for (let t = a; t + min <= b + 0.01; t += 1) for (const d of lens) { if (t + d > b + 0.01) continue; const sc = scoreFn(t, t + d); if (!best || sc > best.score) best = { start: t, end: t + d, score: sc }; }
+        if (!best) continue;
+        let s = snapStart ? snapStart(best.start) : best.start; if (s < a) s = best.start;
+        let e = snapEnd ? snapEnd(best.end, s) : best.end; if (e - s < min) e = s + min; if (e - s > max) e = s + max;
+        if (e > b + 0.01) { e = best.end; s = best.start; }
+        alt.push({ start: Math.round(s * 10) / 10, end: Math.round(e * 10) / 10, score: best.score });
+      }
+      if (alt.length > chosen.length) return alt.sort((x, y) => y.score - x.score);
     }
     return chosen;
   }

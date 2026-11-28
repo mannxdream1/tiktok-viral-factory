@@ -100,6 +100,7 @@ main{width:min(980px,100%);margin:0 auto;padding:0 max(16px,env(safe-area-inset-
 .infopop{position:fixed;z-index:70;width:min(330px,calc(100vw - 24px));background:#120a2a;border:1px solid var(--line2);border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.5;box-shadow:0 0 30px rgba(110,60,255,.4),0 12px 40px rgba(0,0,0,.6)}
 .infopop b{color:var(--vio2)}
 .infopop ul{margin:6px 0 0;padding-left:18px}
+.cmd{background:#0b0618;border:1px solid var(--line);border-radius:12px;padding:10px 12px;overflow-x:auto;font-size:13px}
 .guide h3{font-size:14px;color:var(--vio2);margin:16px 0 4px}
 .guide p,.guide li{font-size:13px;color:var(--txt);margin:3px 0}
 .guide ul{padding-left:18px;margin:4px 0}
@@ -283,7 +284,7 @@ dialog::backdrop{background:rgba(3,1,8,.7);backdrop-filter:blur(3px)}
         <span class="chip" data-show="clip"><label for="optClipCount">Clips</label><input id="optClipCount" type="number" min="1" max="50" value="10" inputmode="numeric"><button type="button" class="info" data-info="clipcount" aria-label="About: number of clips">i</button></span>
         <span class="chip" data-show="clip"><label for="optClipMin">Clip length</label><input id="optClipMin" type="number" min="3" max="180" value="25" inputmode="numeric" aria-label="Shortest clip in seconds"><span>–</span><input id="optClipMax" type="number" min="3" max="180" value="35" inputmode="numeric" aria-label="Longest clip in seconds"><span>s</span><button type="button" class="info" data-info="cliplen" aria-label="About: clip length">i</button></span>
         <span class="chip" data-show="clip"><label for="optCType" class="sr">Content type</label><select id="optCType" aria-label="Content type">
-          <option value="auto">Any content (25–35 s)</option><option value="funny">Funny (10–25 s)</option><option value="quote">Quote / motivation (15–30 s)</option><option value="educational">Tips / how-to (20–45 s)</option><option value="story">Story (30–60 s)</option><option value="podcast">Podcast / interview (30–60 s)</option><option value="promo">Promo (15–30 s)</option><option value="kids">Kids (15–40 s)</option><option value="trend">Trend / meme (7–20 s)</option></select><button type="button" class="info" data-info="ctype" aria-label="About: content type">i</button></span>
+          <option value="auto">Any content (25–35 s)</option><option value="minute">1-minute reels (50–60 s)</option><option value="funny">Funny (10–25 s)</option><option value="quote">Quote / motivation (15–30 s)</option><option value="educational">Tips / how-to (20–45 s)</option><option value="story">Story (30–60 s)</option><option value="podcast">Podcast / interview (30–60 s)</option><option value="promo">Promo (15–30 s)</option><option value="kids">Kids (15–40 s)</option><option value="trend">Trend / meme (7–20 s)</option></select><button type="button" class="info" data-info="ctype" aria-label="About: content type">i</button></span>
         <span class="chip" data-show="clip"><select id="optFraming" aria-label="Framing"><option value="crop">Fill frame (crop)</option><option value="fit">Fit (blurred bars)</option></select><button type="button" class="info" data-info="framing" aria-label="About: framing">i</button></span>
         <span class="chip"><select id="optAspect" aria-label="Aspect ratio"><option value="9:16" selected>9:16</option><option value="16:9">16:9</option><option value="1:1">1:1</option><option value="4:5">4:5</option></select><button type="button" class="info" data-info="aspect" aria-label="About: aspect ratio">i</button></span>
         <span class="chip"><select id="optRes" aria-label="Resolution"><option>720p</option><option selected>1080p</option><option>4K</option></select><button type="button" class="info" data-info="res" aria-label="About: resolution">i</button></span>
@@ -355,6 +356,12 @@ dialog::backdrop{background:rgba(3,1,8,.7);backdrop-filter:blur(3px)}
 </dialog>
 <dialog id="guide" aria-labelledby="guideT"><div class="dlg"><h2 id="guideT">Guide</h2><p class="note">Every feature in the workspace, in one place.</p><div id="guideBody" class="guide"></div>
   <div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="btn pri" id="guideClose">Close</button></div></div></dialog>
+<dialog id="ytHelp" aria-labelledby="ytT"><div class="dlg"><h2 id="ytT">Install yt-dlp to clip video links</h2>
+  <p class="note">yt-dlp is the free, open-source downloader (github.com/yt-dlp/yt-dlp). ffmpeg joins HD video and audio. Install both once, then paste the link again.</p>
+  <label>Run this in Terminal (Mac) or PowerShell (Windows):</label><pre class="cmd"><code id="ytCmd"></code></pre>
+  <div class="row"><button type="button" class="btn" id="ytCopy">Copy command</button></div>
+  <p class="note">Only clip videos you own or have permission to use. Private, members-only and still-live videos can't be downloaded.</p>
+  <div class="row" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn pri" id="ytClose">Done</button></div></div></dialog>
 <div class="sr" id="say" aria-live="assertive"></div>
 
 <script>
@@ -408,7 +415,7 @@ function grow() { prompt.style.height = "auto"; prompt.style.height = Math.min(p
 function setMin(on, quiet) {
   const c = $("#composer"); c.classList.toggle("min", on); LS.set("composerMin", on);
   const g = $("#gripBtn"); g.setAttribute("aria-expanded", String(!on)); g.setAttribute("aria-label", on ? "Expand the prompt box (video type, length and more)" : "Shrink the prompt box");
-  prompt.rows = on ? 1 : 3; prompt.placeholder = on ? (isClip(kind) ? "What should the clips focus on?" : "Message MmannXdream…") : isClip(kind) ? "Optional: what should the clips focus on? (e.g. the funniest moments, every tip about sleep)" : "Describe your video idea, upload references, or tell your AI assistant what to create..."; closePops(); hideInfo && hideInfo(); grow(); if (!quiet) say(on ? "Prompt box shrunk" : "Prompt box expanded");
+  prompt.rows = on ? 1 : 3; prompt.placeholder = on ? (isClip(kind) ? "What should the clips focus on?" : "Message MmannXdream…") : isClip(kind) ? (window.MXDesktop ? "Paste a YouTube link, and optionally what to focus on (e.g. the funniest moments)" : "Optional: what should the clips focus on? (e.g. the funniest moments, every tip about sleep)") : "Describe your video idea, upload references, or tell your AI assistant what to create..."; closePops(); hideInfo && hideInfo(); grow(); if (!quiet) say(on ? "Prompt box shrunk" : "Prompt box expanded");
 }
 prompt.value = LS.get("draft", ""); grow();
 $("#gripBtn").onclick = () => setMin(!$("#composer").classList.contains("min"));
@@ -456,7 +463,7 @@ function setKind(id, applyDefaults) {
     if (k.style) $("#optStyle").value = k.style;
     LS.set("opts2", rawOpts());
   }
-  $("#kindHint").textContent = k.show === "clip" ? "Attach your long video (and its .srt subtitles if you have them), then Generate. The clips are cut here in the app."
+  $("#kindHint").textContent = k.show === "clip" ? (window.MXDesktop ? "Paste a YouTube link or attach your long video, then Generate. The clips are cut here in the app." : "Attach your long video (and its .srt subtitles if you have them), then Generate. The clips are cut here in the app.")
     : "Enter to generate · Shift+Enter for a new line · paste or drop files";
   if (!$("#composer").classList.contains("min")) $("#prompt").placeholder = k.show === "clip" ? "Optional: what should the clips focus on? (e.g. the funniest moments, every tip about sleep)" : "Describe your video idea, upload references, or tell your AI assistant what to create...";
   validate(); syncSend();
@@ -493,7 +500,7 @@ const INFO = {
   long: "<b>Long video length</b>: hours and minutes, from 1 minute up to 24 hours. Videos over 10 min get a chapter outline with timestamps.",
   clipcount: "<b>Clips</b>: how many reels to cut from your video (1–50). The best moments are picked first and never overlap.",
   cliplen: "<b>Clip length</b>: the shortest and longest each clip may be, 3–180 s (3 min). Popular: 25–35 s for most reels, up to 60 s for stories and podcasts, up to 2 min when the moment needs it. Clips start on the hook and end after the payoff.",
-  ctype: "<b>Content type</b> sets a proven length range: funny 10–25 s, quotes 15–30 s, tips 20–45 s, stories and podcasts 30–60 s, promos 15–30 s, kids 15–40 s, trends 7–20 s. You can still change the numbers.",
+  ctype: "<b>Content type</b> sets a proven length range: 1-minute reels 50–60 s, funny 10–25 s, quotes 15–30 s, tips 20–45 s, stories and podcasts 30–60 s, promos 15–30 s, kids 15–40 s, trends 7–20 s. You can still change the numbers.",
   framing: "<b>Framing</b>: <b>Fill</b> crops the centre so the subject fills the vertical frame. <b>Fit</b> keeps the whole picture and fills the bars with a blurred copy.",
   aspect: "<b>Aspect ratio</b>: 9:16 for Reels, Shorts and TikTok; 16:9 for YouTube; 1:1 and 4:5 for feed posts.",
   res: "<b>Resolution</b> of the result. 1080p is the standard for every platform. Clips cut in the app are made at up to 1080p.",
@@ -507,12 +514,13 @@ const INFO = {
 };
 const GUIDE = [
   ["Make videos", ["Pick a <b>video type</b>, set <b>how many</b> and the <b>length</b>, choose aspect, resolution, style and language, describe the idea, then press <b>Generate</b>.", "The supreme agent writes the brief; Script, Video prompts, Visuals, Edit plan, Voice and QC follow. Download the plan (.md) or the video-factory script (.json)."]],
-  ["Auto-clip reels from a long video", ["Pick <b>Auto-clip reels</b> or <b>Podcast clips</b>, attach the video (any size; it never leaves your device) and, if you have them, its <b>.srt</b> subtitles.", "Set the number of clips and the clip length (3 s to 3 min). Press Generate: moments are found, you can adjust each start and end, preview, then <b>Render</b> them in the app with the hook title and captions burned in.", "Rendering plays each clip once in real time (a 30 s clip takes about 30 s). Keep the app open."]],
+  ["Auto-clip reels from a long video", ["In the Mac or Windows app you can paste a <b>YouTube link</b> instead: yt-dlp on your computer downloads it with its captions (install once: Mac <code>brew install yt-dlp ffmpeg</code>, Windows <code>winget install yt-dlp.yt-dlp Gyan.FFmpeg</code>).", "Pick <b>Auto-clip reels</b> or <b>Podcast clips</b>, attach the video (any size; it never leaves your device) and, if you have them, its <b>.srt</b> subtitles.", "Set the number of clips and the clip length (3 s to 3 min). Press Generate: moments are found, you can adjust each start and end, preview, then <b>Render</b> them in the app with the hook title and captions burned in.", "Rendering plays each clip once in real time (a 30 s clip takes about 30 s). Keep the app open."]],
   ["Models", ["<b>Built-in planner</b> works with no key and no internet.", "For written scripts, add a free key in <b>Settings → Free AI keys</b> (Gemini recommended) or right from the model picker.", "Paid models are always labelled Paid and only run through your own server."]],
   ["Prompt box", ["<b>Attach</b> (or drag and drop, or paste) images, video, PDF, text and audio. <b>Voice</b> turns speech into text. <b>History</b> and <b>Save</b> keep your prompts. <b>Clear</b> empties the box.", "Enter generates; Shift+Enter adds a new line. Switching model keeps your prompt and files."]],
   ["Results", ["Each step shows its progress; a failed step has <b>Retry</b> and <b>Switch model</b>.", "Runs are kept on this device. <b>Reuse</b> puts a prompt back in the box."]],
 ];
 $("#guideBody").innerHTML = GUIDE.map(([h, ps]) => `<h3>${h}</h3><ul>${ps.map((x) => `<li>${x}</li>`).join("")}</ul>`).join("");
+$("#ytClose").onclick = () => $("#ytHelp").close(); $("#ytCopy").onclick = () => copyText($("#ytCmd").textContent).then(() => toast("Copied."), () => {});
 $("#guideBtn").onclick = () => $("#guide").showModal(); $("#guideClose").onclick = () => $("#guide").close();
 let infoFor = null;
 function showInfo(btn) {
@@ -959,8 +967,10 @@ $("#composer").addEventListener("submit", async (e) => {
 const clipVideos = new Map();   // run id -> File (kept in memory only)
 async function startClipRun(text) {
   const vid = files.find((f) => !f.error && f.mime.startsWith("video/"));
+  const link = (text.match(/https?:\/\/\S+/) || [])[0];
+  if (!vid && link && window.MXDesktop) return startLinkRun(link, text);
   if (!vid) {
-    if (/https?:\/\/\S+/.test(text)) toast(/youtu\.?be/i.test(text) ? "YouTube links can't be clipped inside the app: YouTube doesn't allow downloads. Attach the video file (from YouTube Studio for your own channel), and only clip videos you own or have permission to use." : "Links can't be clipped directly. Download the video file first, then attach it here.");
+    if (link) toast("Video links work in the MmannXdream app for Mac and Windows (with yt-dlp installed) or with the video factory on a computer. Here, attach the video file instead. Only clip videos you own or have permission to use.");
     else toast("Attach the long video you want to clip (any size; it stays on your device).");
     setMin(false, true); $("#attachBtn").focus(); return; }
   const subs = files.find((f) => !f.error && /\.(srt|vtt)$/i.test(f.name));
@@ -977,6 +987,31 @@ async function startClipRun(text) {
   setMin(true, true);
   saveRuns(); renderRuns(); $("#run-" + run.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   findClips(run);
+}
+// A video link (YouTube and other sites yt-dlp supports), downloaded by yt-dlp on this computer (desktop app only)
+const YTHELP = { darwin: "brew install yt-dlp ffmpeg", win32: "winget install yt-dlp.yt-dlp Gyan.FFmpeg", linux: "pip install -U yt-dlp  (and ffmpeg from your package manager)" };
+async function startLinkRun(link, text) {
+  const chk = await window.MXDesktop.ytCheck();
+  if (!chk || !chk.ytdlp) { $("#ytCmd").textContent = YTHELP[chk && chk.platform] || YTHELP.linux; $("#ytHelp").showModal(); return; }
+  const o = readOpts(); const focus = text.replace(link, "").trim();
+  const run = { id: Date.now().toString(36), kind: "clips", prompt: focus || `Cut ${o.count} reels from ${link}`, link, opts: o, video: link, videoSize: 0, subs: "", cueCount: 0, supreme: supreme(),
+    files: [], created: Date.now(), route: current, routeName: cur().name, status: "downloading", clips: [], steps: [] };
+  Object.defineProperty(run, "cues", { value: [], enumerable: false, writable: true });
+  pushHistory(text); runs.push(run); if (runs.length > 12) runs.shift();
+  prompt.value = ""; LS.set("draft", ""); files = []; renderFiles(); grow(); setMin(true, true);
+  saveRuns(); renderRuns(); $("#run-" + run.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const off = window.MXDesktop.onYtProgress((pct, msg) => setClipStatus(run, `${msg}… ${Math.round(pct)}%`, pct / 100));
+  try {
+    const r = await window.MXDesktop.ytFetch(link, { maxHeight: { "720p": 720, "1080p": 1080, "4K": 1080 }[o.res] || 720 });
+    setClipStatus(run, "Loading the video…", 1);
+    const bytes = await window.MXDesktop.ytRead(r.videoPath);
+    const name = (r.title || "video").replace(/[\\/:*?"<>|]+/g, " ").slice(0, 80) + ".mp4";
+    clipVideos.set(run.id, new File([bytes], name, { type: "video/mp4" }));
+    window.MXDesktop.ytDone(r.dir);
+    run.video = name; run.videoSize = r.size;
+    if (r.subs) { run.cues = MXClip.parseCues(r.subs); run.cueCount = run.cues.length; run.subs = run.cueCount ? "YouTube captions" : ""; }
+    off(); saveRuns(); findClips(run);
+  } catch (e) { off(); run.status = "error"; run.error = e.message; saveRuns(); renderRuns(); }
 }
 async function findClips(run) {
   const file = clipVideos.get(run.id); if (!file) return;
@@ -1007,8 +1042,9 @@ function clipHTML(run) {
   const head = `<div class="run-h"><div style="flex:1"><div class="q">${esc(run.prompt)}</div>
       <div class="meta">Clip studio · ${esc(describe(run.opts))} · 🎬 ${esc(run.video)}${run.subs ? " + " + esc(run.subs) : ""}</div></div>
       <button type="button" class="btn" data-remove="${run.id}" aria-label="Delete this run">✕</button></div>
-    <div class="orch${run.status === "finding" || run.status === "rendering" ? " busy" : ""}"><span class="sig" aria-hidden="true"></span><span><b>${esc(run.supreme || supreme())}</b> ${run.status === "finding" ? "is scanning the video for moments…" : run.status === "rendering" ? "is cutting your reels…" : run.status === "error" ? "hit a problem." : `found ${run.clips.length} moments${run.method === "ai" ? " (AI, from the transcript)" : run.method === "transcript" ? " (from the transcript)" : run.method === "audio" ? " (from the audio energy)" : ""}.`}</span></div>`;
-  if (!file) return head + `<div class="cs"><p class="status">The video isn't loaded (it stays on the device and isn't kept after the app closes). Reattach <b>${esc(run.video)}</b> to preview and render.</p><div class="row"><button type="button" class="btn pri" data-reattach="${run.id}">Reattach video</button>${run.clips.length ? `<button type="button" class="btn" data-plan="${run.id}">Download clip plan (.json)</button>` : ""}</div></div>`;
+    <div class="orch${run.status === "finding" || run.status === "rendering" ? " busy" : ""}"><span class="sig" aria-hidden="true"></span><span><b>${esc(run.supreme || supreme())}</b> ${run.status === "downloading" ? "is downloading the video…" : run.status === "finding" ? "is scanning the video for moments…" : run.status === "rendering" ? "is cutting your reels…" : run.status === "error" ? "hit a problem." : `found ${run.clips.length} moments${run.method === "ai" ? " (AI, from the transcript)" : run.method === "transcript" ? " (from the transcript)" : run.method === "audio" ? " (from the audio energy)" : ""}.`}</span></div>`;
+  if (!file && run.status !== "downloading" && run.status !== "error") return head + `<div class="cs"><p class="status">The video isn't loaded (it stays on the device and isn't kept after the app closes). Reattach <b>${esc(run.video)}</b> to preview and render.</p><div class="row"><button type="button" class="btn pri" data-reattach="${run.id}">Reattach video</button>${run.clips.length ? `<button type="button" class="btn" data-plan="${run.id}">Download clip plan (.json)</button>` : ""}</div></div>`;
+  if (run.status === "downloading") return head + `<div class="cs"><div class="status" id="cs-status-${run.id}"><span class="spin" aria-hidden="true"></span><span>Downloading with yt-dlp on this computer…</span></div><div class="pbar"><i></i></div><div class="row"><button type="button" class="btn" data-cancelyt="${run.id}">Cancel</button></div><p class="status">Only clip videos you own or have permission to use.</p></div>`;
   if (run.status === "finding") return head + `<div class="cs"><div class="status" id="cs-status-${run.id}"><span class="spin" aria-hidden="true"></span><span>Finding the best moments…</span></div><div class="pbar"><i></i></div></div>`;
   if (run.status === "error") return head + `<div class="cs"><div class="errbox" style="margin:0" role="alert">${esc(run.error)}<div class="row"><button type="button" class="btn pri" data-refind="${run.id}">Try again</button></div></div></div>`;
   return head + `<div class="cs">
@@ -1025,6 +1061,7 @@ function clipHTML(run) {
     <div class="row">
       ${run.status === "rendering" ? `<button type="button" class="btn pri" data-stoprender="${run.id}">Stop</button>` : `<button type="button" class="btn pri" data-render="${run.id}" ${n && MXClip.canRender() ? "" : "disabled"}>Render ${n} clip${n === 1 ? "" : "s"} here</button>`}
       <label class="chip" style="height:34px"><input type="checkbox" data-captions="${run.id}" ${run.captions === false || !run.cueCount ? "" : "checked"} ${run.cueCount ? "" : "disabled"}> Captions${run.cueCount ? "" : " (needs .srt)"}</label>
+      ${run.clips.some((c, i) => clipOut.get(run.id + ":" + i)) ? `<button type="button" class="btn pri" data-saveall="${run.id}">Save all rendered</button>` : ""}
       <button type="button" class="btn" data-plan="${run.id}">Download clip plan (.json)</button>
       <button type="button" class="btn" data-refind="${run.id}">Find again</button>
     </div>
@@ -1077,9 +1114,13 @@ $("#runs").addEventListener("click", async (e) => {
   if (d.prev !== undefined) { const c = run.clips[+d.prev]; const v = $("#cs-v-" + run.id); if (!v) return; v.currentTime = c.start; v.play(); const stop = () => { if (v.currentTime >= c.end) { v.pause(); v.removeEventListener("timeupdate", stop); } }; v.addEventListener("timeupdate", stop); v.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
   else if (d.watch !== undefined) { const o = clipOut.get(run.id + ":" + d.watch); const v = $("#cs-v-" + run.id); if (o && v) { v.src = o.url; v.play(); } }
   else if (d.save !== undefined) { const o = clipOut.get(run.id + ":" + d.save); if (o) saveBlob(`${slug(run.video.replace(/\.[^.]+$/, ""))}-clip-${+d.save + 1}.${o.ext}`, o.blob); }
+  else if (d.saveall) { const base = slug(run.video.replace(/\.[^.]+$/, "")); let n = 0;
+    for (let i = 0; i < run.clips.length; i++) { const o = clipOut.get(run.id + ":" + i); if (o) { await saveBlob(`${base}-clip-${i + 1}.${o.ext}`, o.blob); n++; await new Promise((r) => setTimeout(r, 400)); } }
+    toast(`Saved ${n} reel${n === 1 ? "" : "s"}.`); }
   else if (d.render) { if (renderCtl) return toast("Already rendering."); renderClips(run); }
   else if (d.stoprender) { renderCtl && renderCtl.abort(); }
   else if (d.plan) { download(slug(run.video.replace(/\.[^.]+$/, "")) + "-clip-plan.json", JSON.stringify(clipPlan(run), null, 2), "application/json"); }
+  else if (d.cancelyt) { window.MXDesktop && window.MXDesktop.ytCancel(); }
   else if (d.refind) { if (renderCtl) return; findClips(run); renderRuns(); }
   else if (d.reattach) { const inp = $("#reattachIn"); inp.onchange = () => { const f = inp.files[0]; inp.value = ""; if (!f) return; if (f.name !== run.video) toast(`That's ${f.name}; the plan was made for ${run.video}. Times may not match.`); clipVideos.set(run.id, f); vURLs.delete(run.id); renderRuns(); }; inp.click(); }
 });
@@ -1160,7 +1201,7 @@ function applyName() { const n = supreme(); $("#supremeName").textContent = n; }
 for (const r of runs) { if ((r.steps || []).some((s) => s.status === "error" && /^The answer didn't use the team's section headings/.test(s.error || ""))) { for (const s of r.steps) if (s.status === "error") { s.status = "skipped"; s.error = ""; } r.steps[0].open = true;
     r.parseNote = "This answer wasn't split into the team's sections, so the whole answer is under Mission brief (open it to read it). It usually means the AI answered something else, asked a question, or refused, for example \"I can't open links\"."; } }
 for (const r of runs) { for (const s of r.steps || []) if (s.status === "running") { s.status = "error"; s.error = "Interrupted (the page was closed). Retry to continue."; }
-  if (r.kind === "clips") { if (r.status === "finding" || r.status === "rendering") r.status = r.clips && r.clips.length ? "found" : "error", r.error = r.error || "Interrupted. Reattach the video and try again."; (r.clips || []).forEach((c) => { if (c.status === "rendering") c.status = "ready"; }); } }
+  if (r.kind === "clips") { if (r.status === "downloading") { r.status = "error"; r.error = "The download was interrupted. Paste the link again."; } if (r.status === "finding" || r.status === "rendering") r.status = r.clips && r.clips.length ? "found" : "error", r.error = r.error || "Interrupted. Reattach the video and try again."; (r.clips || []).forEach((c) => { if (c.status === "rendering") c.status = "ready"; }); } }
 setKind(kind, false);
 if (LS.get("composerMin", false)) setMin(true, true);
 function fromHash() { const h = location.hash.slice(1); if (KINDS.some((k) => k.id === h)) { setKind(h, true); setMin(false, true); } else if (h === "guide") $("#guide").showModal(); }

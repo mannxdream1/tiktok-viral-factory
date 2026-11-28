@@ -9,10 +9,18 @@ const FIX = process.env.FIX || path.join(require("os").tmpdir(), "mx-fixtures");
 fs.mkdirSync(FIX, { recursive: true });
 if (!fs.existsSync(FIX + "/sample.mp4")) require("child_process").execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=30:duration=60", "-f", "lavfi", "-i", "sine=frequency=440:duration=60",
   "-filter_complex", "[1:a]volume='if(between(t,10,18)+between(t,30,37)+between(t,48,55),1.0,0.05)':eval=frame[a]", "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "ultrafast", "-c:a", "aac", FIX + "/sample.mp4"]);
+if (!fs.existsSync(FIX + "/long.mp4")) require("child_process").execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=24:duration=720", "-f", "lavfi", "-i", "sine=frequency=330:duration=720",
+  "-filter_complex", "[1:a]volume='0.06+0.94*gt(sin(t/9),0.55)':eval=frame[a]", "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "ultrafast", "-crf", "36", "-c:a", "aac", "-b:a", "48k", FIX + "/long.mp4"]);
+{ // YouTube-style auto captions: rolling two-line cues plus 10 ms refresh cues
+  const T = ["so here's the thing nobody tells you", "the biggest mistake I made was this", "why does this keep happening", "here is how to fix it fast", "stop doing this right now", "the secret is actually simple", "and that changed everything", "listen to this part carefully", "the best lesson I ever learned", "thanks for watching, see you"];
+  const f = (x) => `00:${String(Math.floor(x / 60)).padStart(2, "0")}:${(x % 60).toFixed(3).padStart(6, "0")}`; const out = ["WEBVTT", "Kind: captions", "Language: en", ""]; let prev = "";
+  for (let t = 0, i = 0; t < 718; t += 4, i++) { const line = T[i % T.length]; out.push(`${f(t)} --> ${f(t + 3.99)} align:start position:0%`, (prev ? prev + "\n" : "") + line + "<00:00:01.000><c> ok</c>", "", `${f(t + 3.99)} --> ${f(t + 4)} align:start position:0%`, line, ""); prev = line; }
+  fs.writeFileSync(FIX + "/long.en.vtt", out.join("\n")); }
 { const T = ["Welcome back everyone", "So today I want to share", "the biggest mistake I made", "nobody tells you this secret", "why does this happen?", "here is how to fix it", "and that is the truth", "stop doing this right now", "the best lesson I learned", "thanks for watching"];
   const f = (x) => `00:00:${String(Math.floor(x)).padStart(2, "0")},${String(Math.round((x % 1) * 1000)).padStart(3, "0")}`; const out = [];
   for (let i = 1, t = 0; t < 60; i++, t += 3) out.push(`${i}\n${f(t)} --> ${f(Math.min(t + 3, 59.9))}\n${T[i % T.length]}\n`); fs.writeFileSync(FIX + "/sample.srt", out.join("\n")); }
-const srv = http.createServer((q, r) => { let p = path.join(ROOT, decodeURIComponent(q.url.split("?")[0].split("#")[0])); if (p.endsWith("/")) p += "index.html";
+const srv = http.createServer((q, r) => { if (q.url.startsWith("/__fix/")) { const f = path.join(FIX, path.basename(q.url)); return fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "Content-Type": "application/octet-stream" }); r.end(d); }); }
+  let p = path.join(ROOT, decodeURIComponent(q.url.split("?")[0].split("#")[0])); if (p.endsWith("/")) p += "index.html";
   fs.readFile(p, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "Content-Type": p.endsWith(".js") ? "text/javascript" : p.endsWith(".html") ? "text/html" : "application/octet-stream" }); r.end(d); }); });
 const expand = async (pg) => { if (await pg.locator("#composer.min").count()) await pg.click("#gripBtn"); };
 const fails = []; const ok = (c, m) => { if (!c) { fails.push(m); console.log("FAIL", m); } else console.log("ok", m); };
@@ -96,7 +104,7 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
 
   // YouTube link without a file gets a clear message
   await expand(page); await page.click('[data-kind="autoclip"]'); await page.fill("#prompt", "https://www.youtube.com/live/abc create 10 reels"); await page.click("#sendBtn"); await page.waitForTimeout(150);
-  ok(/YouTube links can't be clipped/.test(await page.locator(".toast").innerText()), "YouTube link explained");
+  ok(/Video links work in the MmannXdream app for Mac and Windows/.test(await page.locator(".toast").innerText()), "YouTube link explained on web/phone");
   // ChatGPT-style answer with bold numbered headings is split into the 7 steps
   await page.click('[data-kind="reels"]'); await page.click("#modelBtn"); await page.click('.opt[data-id="chatgpt"]');
   await ctx.route("https://chatgpt.com/**", (r) => r.fulfill({ status: 200, contentType: "text/html", body: "ok" }));
@@ -153,6 +161,42 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   // Summon stats reflect the work
   await page.goto("http://localhost:8765/index.html"); await page.click("#summon"); await page.waitForTimeout(300);
   ok((await page.locator("#stClips").innerText()) === "6", "panel stats: clips found");
+
+  // 8b. YouTube link in the desktop app (yt-dlp simulated): 10 one-minute reels from YouTube captions
+  const dk = await b.newContext({ viewport: { width: 1280, height: 860 }, acceptDownloads: true });
+  await dk.addInitScript(() => { let prog = null; window.MXDesktop = { ytCheck: async () => ({ ytdlp: true, ffmpeg: true, platform: "darwin" }), onYtProgress: (fn) => { prog = fn; return () => (prog = null); },
+    ytFetch: async (url) => { window.__ytUrl = url; for (const p of [5, 40, 80, 99]) { prog && prog(p, "Downloading"); await new Promise((r) => setTimeout(r, 80)); }
+      return { title: "My Live Stream", videoPath: "/tmp/mx-yt-1/video.mp4", size: 1, subs: await (await fetch("/__fix/long.en.vtt")).text(), dir: "/tmp/mx-yt-1" }; },
+    ytRead: async () => new Uint8Array(await (await fetch("/__fix/long.mp4")).arrayBuffer()), ytDone: async () => {}, ytCancel: async () => {} }; });
+  const dp = await dk.newPage(); watch(dp); await dp.goto("http://localhost:8765/workspace.html#autoclip"); await dp.waitForTimeout(300);
+  await dp.selectOption("#optCType", "minute"); await dp.fill("#optClipCount", "10");
+  ok((await dp.inputValue("#optClipMin")) === "50" && (await dp.inputValue("#optClipMax")) === "60", "1-minute preset sets 50–60 s");
+  await dp.fill("#prompt", "https://www.youtube.com/live/ipZCIW7DNJo?si=x viral moments"); await dp.click("#sendBtn");
+  await dp.waitForSelector(".clip", { timeout: 60000 });
+  ok((await dp.evaluate(() => window.__ytUrl)) === "https://www.youtube.com/live/ipZCIW7DNJo?si=x", "link passed to yt-dlp");
+  const lens2 = await dp.locator(".clip .len").allInnerTexts();
+  ok(lens2.length === 10, "10 reels found from the link: " + lens2.length);
+  ok(lens2.every((t) => { const n = parseInt(t); return n >= 50 && n <= 60; }), "every reel is 50–60 s: " + lens2.join(","));
+  ok(/from the transcript/.test(await dp.locator(".run .orch").first().innerText()), "YouTube captions used to find moments");
+  const hooks = await dp.locator("[data-t]").evaluateAll((els) => els.map((e) => e.value));
+  ok(hooks.every((h) => h && !/ ok$/.test(h)), "caption text cleaned (no timing tags)");
+  await dp.screenshot({ path: OUT + "/y1-link-clips.png", fullPage: true });
+  for (let i = 1; i < 10; i++) await dp.locator(`[data-on="${i}"]`).uncheck();
+  await dp.click("[data-render]"); await dp.waitForSelector('[data-save="0"]', { timeout: 90000 });
+  ok(true, "rendered a 1-minute reel from the link");
+  await dk.close();
+
+  // 8c. Whole-app sweep: every page loads without errors, local links resolve, nothing scrolls sideways on a phone
+  const PAGES = ["index.html", "workspace.html", "progress.html", "globe.html", "hud.html", "command.html", "connectors.html", "install.html", "shadow.html"];
+  const sw = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const spg = await sw.newPage(); const sweepErr = []; spg.on("pageerror", (e) => sweepErr.push(spg.url() + ": " + e.message)); spg.on("console", (m) => m.type() === "error" && !/429|ERR_ABORTED/.test(m.text()) && sweepErr.push(spg.url() + ": " + m.text()));
+  const missing = new Set();
+  for (const u of PAGES) { await spg.goto("http://localhost:8765/" + u); await spg.waitForTimeout(700);
+    if (u !== "shadow.html") ok(await spg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "phone: no sideways scroll on " + u);
+    for (const h of await spg.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")))) { const f = h.split("#")[0]; if (f && !/^(https?:|mailto:|data:|blob:|#)/.test(h) && !fs.existsSync(path.join(ROOT, f))) missing.add(u + " → " + h); } }
+  ok(missing.size === 0, "all local links resolve " + [...missing].join(", "));
+  ok(sweepErr.length === 0, "no errors on any page: " + sweepErr.join(" | "));
+  await sw.close();
 
   // 9. Mobile layout
   const m = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
