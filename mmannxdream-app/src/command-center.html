@@ -1,0 +1,310 @@
+<title>MmannXdream Command</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a night-sky command deck. MmannXdream is the sun at the center, the content studio orbits close,
+   the 20-agent tech team orbits wide. Click any body to open its file in the side dossier. Deliberately one dark look. */
+:root{
+  color-scheme:dark;
+  --space:#0b0a1a;        /* deep indigo night */
+  --space-2:#14122b;      /* panels */
+  --line:#2a2650;         /* hairlines, orbits */
+  --ink:#ecebff;          /* main text */
+  --dim:#9d9bc4;          /* secondary text */
+  --sun:#ffb547;          /* MmannXdream core */
+  --sun-2:#ff7a3d;
+  --studio:#ff8fb1;       /* content studio ring */
+  --tech:#5ee1ff;         /* tech team ring */
+  --ok:#6ff0a8;
+  --display:"Unbounded",ui-sans-serif,system-ui,sans-serif;
+  --body:"Manrope",ui-sans-serif,system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{background:var(--space);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px;
+  background-image:radial-gradient(ellipse 60% 50% at 50% 42%,#221a4a 0%,transparent 70%),radial-gradient(ellipse 40% 30% at 85% 10%,#1a1440 0%,transparent 70%)}
+.wrap{max-width:1240px;margin:0 auto;display:grid;gap:18px}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.brand{display:grid;gap:2px}
+.brand small{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.brand h1{margin:0;font-family:var(--display);font-weight:800;font-size:clamp(20px,3vw,28px);letter-spacing:-.01em}
+.brand h1 span{color:var(--sun)}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.filters button{font:600 13px var(--body);color:var(--dim);background:transparent;border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.filters button i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.filters button[aria-pressed="true"]{color:var(--ink);border-color:var(--ink);background:#ffffff0d}
+.filters button:focus-visible,.node:focus-visible,.core:focus-visible,.chip:focus-visible{outline:2px solid var(--sun);outline-offset:3px}
+
+.deck{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+@media (max-width:980px){.deck{grid-template-columns:minmax(0,1fr)}}
+
+.stage{position:relative;width:100%;aspect-ratio:1/1;max-height:860px;margin:0 auto}
+.stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.orbit{fill:none;stroke:var(--line);stroke-width:1}
+.orbit.dash{stroke-dasharray:2 6}
+.spoke{stroke-width:1;opacity:.28;transition:opacity .2s}
+.spoke.studio{stroke:var(--studio)} .spoke.tech{stroke:var(--tech)}
+.spoke.hot{opacity:.95;stroke-width:1.6}
+.pulse{r:3}
+.pulse.studio{fill:var(--studio)} .pulse.tech{fill:var(--tech)}
+
+.core{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:23%;aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;
+  display:grid;place-items:center;text-align:center;color:#2a1300;padding:0;
+  background:radial-gradient(circle at 38% 32%,#fff3d6 0%,var(--sun) 38%,var(--sun-2) 100%);
+  box-shadow:0 0 0 10px #ffb5471a,0 0 0 26px #ffb5470d,0 0 90px 20px #ff9a3d55}
+@media (prefers-reduced-motion:no-preference){.core{animation:breathe 5s ease-in-out infinite}}
+@keyframes breathe{50%{box-shadow:0 0 0 14px #ffb54724,0 0 0 34px #ffb54710,0 0 120px 30px #ff9a3d66}}
+.core b{display:block;font-family:var(--display);font-weight:800;font-size:clamp(12px,1.75vw,19px);letter-spacing:-.01em;line-height:1.05}
+.core span{display:block;font-family:var(--mono);font-size:clamp(8.5px,.85vw,10.5px);letter-spacing:.12em;text-transform:uppercase;margin-top:6px;opacity:.75}
+
+.node{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:5px;background:none;border:0;padding:0;cursor:pointer;color:var(--ink);width:96px;transition:opacity .25s}
+.node .dot{width:var(--d,42px);height:var(--d,42px);border-radius:50%;display:grid;place-items:center;font:700 12px var(--mono);letter-spacing:.02em;position:relative;transition:transform .15s}
+.node.studio .dot{--d:54px;background:#2a1430;color:var(--studio);border:1.5px solid var(--studio);box-shadow:0 0 18px #ff8fb133}
+.node.tech .dot{background:#0e2230;color:var(--tech);border:1.5px solid var(--tech);box-shadow:0 0 14px #5ee1ff26}
+.node.lead .dot{background:var(--tech);color:#04202b}
+.node .dot::after{content:"";position:absolute;right:-1px;top:-1px;width:9px;height:9px;border-radius:50%;background:var(--ok);border:2px solid var(--space)}
+.node .lbl{font-size:11.5px;font-weight:600;line-height:1.2;text-align:center;color:var(--dim);text-wrap:balance}
+.node:hover .dot,.node.sel .dot{transform:scale(1.12)}
+.node:hover .lbl,.node.sel .lbl{color:var(--ink)}
+.node.sel .dot{box-shadow:0 0 0 4px var(--space),0 0 0 6px currentColor}
+.node.faded{opacity:.15}
+
+.dossier{background:var(--space-2);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:14px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px)}
+@media (max-width:980px){.dossier{position:static}}
+.dossier .tag{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;display:flex;gap:8px;align-items:center}
+.dossier .tag i{width:8px;height:8px;border-radius:50%}
+.dossier h2{margin:0;font-family:var(--display);font-weight:700;font-size:21px;line-height:1.2;text-wrap:balance}
+.dossier p{margin:0;color:var(--dim)}
+.dossier dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;font-size:13.5px}
+.dossier dt{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);padding-top:2px}
+.dossier dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.status{display:inline-flex;align-items:center;gap:7px;font-weight:600}
+.status i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.hint{font-size:12.5px;color:var(--dim);border-top:1px solid var(--line);padding-top:12px}
+
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#ffffff05}
+.facts div{padding:12px 16px;border-left:1px solid var(--line);display:grid;gap:2px}
+.facts div:first-child{border-left:0}
+.facts b{font-family:var(--display);font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
+.facts span{font-size:12.5px;color:var(--dim)}
+@media (max-width:640px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.facts div:nth-child(3){border-left:0}.facts div:nth-child(n+3){border-top:1px solid var(--line)}}
+
+/* Phone: the orbit becomes a list */
+.list{display:none;gap:14px}
+.list h3{margin:0;font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:600 13px var(--body);border-radius:999px;padding:7px 12px;cursor:pointer;background:transparent;color:var(--ink)}
+.chip.studio{border:1px solid var(--studio)} .chip.tech{border:1px solid var(--tech)}
+.chip.sel{background:#ffffff14}
+.chip[hidden]{display:none}
+.mcore{display:none;border-radius:18px;padding:18px;text-align:center;color:#2a1300;background:radial-gradient(circle at 35% 25%,#fff3d6,var(--sun) 45%,var(--sun-2));border:0;cursor:pointer;width:100%}
+.mcore b{font-family:var(--display);font-weight:800;font-size:22px;display:block}
+.mcore span{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+@media (max-width:640px){.stage{display:none}.list{display:grid}.mcore{display:block}}
+footer{font-size:12.5px;color:var(--dim);display:flex;flex-wrap:wrap;gap:6px 18px}
+footer a{color:var(--tech)}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="brand"><small>Command deck · 27 agents</small><h1><span>MmannXdream</span> Command</h1></div>
+    <div class="filters" role="group" aria-label="Show agents">
+      <button id="f-all" aria-pressed="true" data-f="all">All agents</button>
+      <button id="f-studio" aria-pressed="false" data-f="studio"><i style="background:var(--studio)"></i>Content studio · 7</button>
+      <button id="f-tech" aria-pressed="false" data-f="tech"><i style="background:var(--tech)"></i>Tech team · 20</button>
+    </div>
+  </header>
+
+  <div class="facts" role="list">
+    <div role="listitem"><b>27</b><span>agents on call</span></div>
+    <div role="listitem"><b>7</b><span>studio teams</span></div>
+    <div role="listitem"><b>20</b><span>tech team agents</span></div>
+    <div role="listitem"><b id="next">–</b><span>until next tech check</span></div>
+  </div>
+
+  <div class="deck">
+    <div>
+      <div class="stage" id="stage" aria-label="Agent constellation">
+        <svg id="sky" aria-hidden="true"></svg>
+        <button class="core" id="core" type="button"><span style="margin:0 0 4px">Super agent</span><b>Mmann<br>Xdream</b><span>coordinating</span></button>
+      </div>
+      <div class="list" id="list">
+        <button class="mcore" id="mcore" type="button"><span>Super agent</span><b>MmannXdream</b><span>coordinating 27 agents</span></button>
+        <h3>Content studio</h3><div class="chips" id="chips-studio"></div>
+        <h3>Tech team</h3><div class="chips" id="chips-tech"></div>
+      </div>
+    </div>
+    <aside class="dossier" id="dossier" aria-live="polite"></aside>
+  </div>
+
+  <footer>
+    <span>Green dot: on call.</span>
+    <span>Every agent reads the team's lessons before working (8 so far). New lessons arrive as a "Team learnings" pull request for you to approve.</span>
+    <span>Skills remembered: 7, pinned in skills-registry/ and restored with one command.</span>
+    <span>Tech team checks run every 6 hours (00:21, 06:21, 12:21, 18:21 UTC) and alert your phone only on problems.</span>
+    <span>Fixes arrive as pull requests in <a href="https://github.com/mannxdream1/tiktok-viral-factory/pulls" target="_blank" rel="noopener">mannxdream1/tiktok-viral-factory</a>.</span>
+  </footer>
+</div>
+
+<script>
+const CORE = {id:"core", name:"MmannXdream", group:"core", code:"MX",
+  role:"Super agent. Plans every project, briefs the teams, scores concepts, runs the review gate, and makes the final call.",
+  owns:"The 10-step studio workflow, the review gate before anything ships, and the ops rules for the tech team.",
+  works:"Briefs a team, checks what comes back, and sends it on or back with a fix list.",
+  where:"mmannxdream-studio (CLAUDE.md) and ops/OPS.md"};
+const AGENTS = [
+  // Content studio
+  {id:"trend-research",g:"studio",code:"TR",name:"Trends & Audience",role:"Finds what's trending and why it works: formats, hooks, competitors, audience behavior.",owns:"Research with a source and date for every claim, plus 10 original hooks.",step:"Step 1 · Research"},
+  {id:"genre-research",g:"studio",code:"GR",name:"Genre & Topics",role:"Picks age-appropriate topics and genres, from babies to adults, and finds gaps in the niche.",owns:"Audience profile, topic map, age-fit rules.",step:"Step 1 · Research"},
+  {id:"story-characters",g:"studio",code:"SC",name:"Story & Characters",role:"Writes original scripts and stories, and designs characters and the show world.",owns:"Concepts, timestamped scripts, character bible.",step:"Steps 2 & 4 · Ideas, script"},
+  {id:"video-production",g:"studio",code:"VP",name:"Video Production",role:"Turns the approved script into a shot list and a rendered video, then checks the edit.",owns:"Production brief, renders via the tiktok-video-factory skill, edit check.",step:"Step 5 · Produce"},
+  {id:"thumbnail-design",g:"studio",code:"TH",name:"Thumbnail Design",role:"Designs 3 thumbnail concepts per video and checks they read at phone size.",owns:"YouTube, Shorts and Instagram thumbnails in 4 styles, Hindi supported.",step:"Step 6 · Thumbnails"},
+  {id:"optimization-branding",g:"studio",code:"OB",name:"Optimization & Brand",role:"Writes titles, descriptions, tags, hashtags and calls to action, and keeps the brand voice.",owns:"Metadata for each platform, honest titles, kid-safe calls to action.",step:"Step 6 · Metadata"},
+  {id:"publishing-performance",g:"studio",code:"PP",name:"Publishing & Results",role:"Builds upload packages, plans the schedule, logs stats and writes improvement reports.",owns:"Platform packages, stats.csv, performance reports.",step:"Steps 8-10 · Publish, track, improve"},
+  // Tech team
+  {id:"ops-commander",g:"tech",lead:true,code:"OC",name:"Ops Commander",role:"Leads the tech team: runs each health check, assigns problems, sets severity, and writes the alert you receive.",owns:"The 6-hourly health check and every fix PR."},
+  {id:"ci-test-runner",g:"tech",code:"CI",name:"Test Runner",role:"Runs every test suite and build and reports exact failures.",owns:"pytest, vitest, builds, skill zip build."},
+  {id:"python-pipeline-engineer",g:"tech",code:"PY",name:"Python Pipeline",role:"Fixes the Python video pipeline: agents, workflows, schemas, CLI.",owns:"agents/, workflows/, models/"},
+  {id:"media-engineer",g:"tech",code:"FF",name:"Media Engineer",role:"Fixes FFmpeg rendering: size, codecs, sync, filter errors.",owns:"tools/ffmpeg_tools.py, producer"},
+  {id:"clipping-specialist",g:"tech",code:"CL",name:"Clipping",role:"Keeps reels hook-first, within content-type lengths, with clean jump cuts.",owns:"clipper, clipping workflow"},
+  {id:"subtitle-typography",g:"tech",code:"TY",name:"Subtitles & Type",role:"Fixes caption timing, stacked lines, cut-off text and missing glyphs.",owns:"tools/subtitles.py, fonts"},
+  {id:"llm-integration-engineer",g:"tech",code:"AI",name:"AI Integration",role:"Keeps prompts and structured output working, with template fallbacks.",owns:"utils/llm.py, agent prompts"},
+  {id:"node-ts-engineer",g:"tech",code:"TS",name:"TypeScript",role:"Fixes the TypeScript project's build and tests.",owns:"video-content-agent"},
+  {id:"dependency-auditor",g:"tech",code:"DA",name:"Dependency Auditor",role:"Finds vulnerable or breaking packages and upgrades them one at a time.",owns:"pip and npm audits"},
+  {id:"secrets-guardian",g:"tech",code:"SG",name:"Secrets Guardian",role:"Scans for leaked keys and tokens. A leak is P1, and you'll be told to rotate it.",owns:"Secret scanning"},
+  {id:"api-integrations-engineer",g:"tech",code:"API",name:"API Integrations",role:"Watches ElevenLabs, Kling, Pixabay, Pexels and Composio for API changes.",owns:"External API clients"},
+  {id:"mcp-bridge-engineer",g:"tech",code:"MCP",name:"MCP Bridge",role:"Keeps the MCP server and client working with the SDK.",owns:"mcp_bridge/"},
+  {id:"skill-packager",g:"tech",code:"SK",name:"Skill Packager",role:"Rebuilds the shareable skill zip and test-installs it fresh.",owns:"skill/, dist zip"},
+  {id:"docs-writer",g:"tech",code:"DW",name:"Docs Writer",role:"Keeps README, SKILL.md and plan status accurate.",owns:"Documentation"},
+  {id:"code-reviewer",g:"tech",code:"CR",name:"Code Reviewer",role:"Reviews every fix before a PR is opened and rejects symptom patches.",owns:"Review gate"},
+  {id:"qa-visual-verifier",g:"tech",code:"QA",name:"Visual QA",role:"Renders a sample video and looks at the frames for defects.",owns:"Contact sheets, visual checks"},
+  {id:"performance-cost-analyst",g:"tech",code:"PC",name:"Performance & Cost",role:"Tracks render time and API spend, and flags regressions over 25%.",owns:"Timing and cost reports"},
+  {id:"release-manager",g:"tech",code:"RM",name:"Release Manager",role:"One fix per PR, clear descriptions, no stale branches.",owns:"PRs and branches"},
+  {id:"incident-reporter",g:"tech",code:"IR",name:"Incident Reporter",role:"Writes the run report and the alert that reaches your phone.",owns:"ops/reports/, notifications"},
+  {id:"upstream-watcher",g:"tech",code:"UW",name:"Upstream Watcher",role:"Tracks the original repos, yt-dlp, FFmpeg and faster-whisper for changes that affect you.",owns:"Upstream changes"},
+];
+const COLORS = {studio:"var(--studio)", tech:"var(--tech)", core:"var(--sun)"};
+let filter = "all", selected = "core";
+
+// Next tech check: minute 21 of every 6th hour, UTC
+function nextRun(now = new Date()){
+  for (let add = 0; add <= 7; add++){
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), now.getUTCHours() + add, 21, 0));
+    if (d.getUTCHours() % 6 === 0 && d > now) return d;
+  }
+}
+function tick(){
+  const ms = nextRun() - new Date(), h = Math.floor(ms / 3.6e6), m = Math.floor(ms % 3.6e6 / 6e4);
+  document.getElementById("next").textContent = `${h}h ${String(m).padStart(2, "0")}m`;
+}
+tick(); setInterval(tick, 30000);
+
+const stage = document.getElementById("stage"), sky = document.getElementById("sky");
+const NS = "http://www.w3.org/2000/svg";
+const nodes = {};
+function layout(){
+  const W = stage.clientWidth || 800, c = W / 2;
+  sky.setAttribute("viewBox", `0 0 ${W} ${W}`);
+  sky.innerHTML = "";
+  const rIn = W * 0.255, rOut = W * 0.425;
+  for (const [r, cls] of [[rIn, "orbit"], [rOut, "orbit dash"]]){
+    const o = document.createElementNS(NS, "circle"); o.setAttribute("cx", c); o.setAttribute("cy", c); o.setAttribute("r", r); o.setAttribute("class", cls); sky.appendChild(o);
+  }
+  const groups = {studio: AGENTS.filter(a => a.g === "studio"), tech: AGENTS.filter(a => a.g === "tech")};
+  for (const [g, list] of Object.entries(groups)){
+    const r = g === "studio" ? rIn : rOut, off = g === "studio" ? -Math.PI / 2 : -Math.PI / 2 + Math.PI / list.length;
+    list.forEach((a, i) => {
+      const t = off + i * 2 * Math.PI / list.length, x = c + r * Math.cos(t), y = c + r * Math.sin(t);
+      a.x = x; a.y = y;
+      const ln = document.createElementNS(NS, "line");
+      ln.setAttribute("x1", c); ln.setAttribute("y1", c); ln.setAttribute("x2", x); ln.setAttribute("y2", y);
+      ln.setAttribute("class", `spoke ${g}`); ln.dataset.id = a.id; sky.appendChild(ln);
+      let n = nodes[a.id];
+      if (!n){
+        n = document.createElement("button"); n.type = "button";
+        n.className = `node ${g}${a.lead ? " lead" : ""}`; n.dataset.id = a.id;
+        n.innerHTML = `<span class="dot">${a.code}</span><span class="lbl">${a.name}</span>`;
+        n.setAttribute("aria-label", `${a.name}: ${a.role}`);
+        n.addEventListener("click", () => select(a.id));
+        stage.appendChild(n); nodes[a.id] = n;
+      }
+      n.style.left = `${x / W * 100}%`; n.style.top = `${y / W * 100}%`;
+    });
+  }
+  applyState();
+}
+function buildList(){
+  for (const a of AGENTS){
+    const b = document.createElement("button"); b.type = "button"; b.className = `chip ${a.g}`; b.dataset.id = a.id; b.textContent = a.name;
+    b.addEventListener("click", () => { select(a.id); document.getElementById("dossier").scrollIntoView({behavior: "smooth", block: "start"}); });
+    document.getElementById(`chips-${a.g}`).appendChild(b);
+  }
+}
+function applyState(){
+  for (const a of AGENTS){
+    const show = filter === "all" || filter === a.g;
+    nodes[a.id]?.classList.toggle("faded", !show);
+    nodes[a.id]?.classList.toggle("sel", selected === a.id);
+    const chip = document.querySelector(`.chip[data-id="${a.id}"]`);
+    if (chip){ chip.hidden = !show; chip.classList.toggle("sel", selected === a.id); }
+  }
+  sky.querySelectorAll(".spoke").forEach(l => {
+    const a = AGENTS.find(x => x.id === l.dataset.id);
+    l.style.display = filter === "all" || filter === a.g ? "" : "none";
+    l.classList.toggle("hot", selected === l.dataset.id);
+  });
+}
+function select(id){
+  selected = id;
+  const a = id === "core" ? CORE : AGENTS.find(x => x.id === id), g = a.g || "core";
+  const team = g === "studio" ? "Content studio" : g === "tech" ? "Tech team" : "Super agent";
+  const reports = g === "core" ? "You" : g === "tech" && !a.lead ? "Ops Commander → MmannXdream" : "MmannXdream";
+  const status = g === "tech" ? `On call · next check in ${document.getElementById("next").textContent}` : "Ready for the next project";
+  document.getElementById("dossier").innerHTML = `
+    <div class="tag" style="color:${COLORS[g]}"><i style="background:${COLORS[g]}"></i>${team}${a.lead ? " · lead" : ""}</div>
+    <h2>${a.name}</h2>
+    <p>${a.role}</p>
+    <dl>
+      <dt>Status</dt><dd><span class="status"><i></i>${status}</span></dd>
+      <dt>Owns</dt><dd>${a.owns}</dd>
+      ${a.step ? `<dt>Workflow</dt><dd>${a.step}</dd>` : ""}
+      ${a.works ? `<dt>How</dt><dd>${a.works}</dd>` : ""}
+      <dt>Reports to</dt><dd>${reports}</dd>
+      <dt>Learns from</dt><dd>${g === "studio" ? "studio/brand/learnings.md" : g === "tech" ? "ops/LEARNINGS.md" : "Both lesson files"}</dd>
+      <dt>Agent file</dt><dd style="font-family:var(--mono);font-size:12.5px">${g === "core" ? CORE.where : g === "studio" ? `.claude/agents/${a.id}.md (studio)` : `.claude/agents/${a.id}.md (tiktok-viral-factory)`}</dd>
+    </dl>
+    <p class="hint">${g === "tech" ? "Tech fixes arrive as pull requests. Nothing reaches your main code until you merge." : g === "studio" ? "Start a project by asking MmannXdream, e.g. “start the Little Sunshine Sleep pilot”." : "Click any agent around the core to open its file."}</p>`;
+  applyState();
+}
+document.querySelectorAll(".filters button").forEach(b => b.addEventListener("click", () => {
+  filter = b.dataset.f;
+  document.querySelectorAll(".filters button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  applyState();
+}));
+document.getElementById("core").addEventListener("click", () => select("core"));
+document.getElementById("mcore").addEventListener("click", () => select("core"));
+
+/* Dispatch pulses: MmannXdream sending work out along the spokes */
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function pulse(){
+  if (calm || stage.offsetParent === null) return;
+  const pool = AGENTS.filter(a => filter === "all" || filter === a.g);
+  const a = pool[Math.floor(Math.random() * pool.length)], W = stage.clientWidth, c = W / 2;
+  const dot = document.createElementNS(NS, "circle");
+  dot.setAttribute("class", `pulse ${a.g}`); dot.setAttribute("r", 3); dot.setAttribute("cx", c); dot.setAttribute("cy", c);
+  sky.appendChild(dot);
+  const t0 = performance.now(), dur = 1400;
+  (function step(t){
+    const k = Math.min(1, (t - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    dot.setAttribute("cx", c + (a.x - c) * e); dot.setAttribute("cy", c + (a.y - c) * e);
+    dot.setAttribute("opacity", String(k < .85 ? 1 : (1 - k) / .15));
+    if (k < 1) requestAnimationFrame(step); else dot.remove();
+  })(t0);
+}
+setInterval(pulse, 700);
+
+buildList(); layout(); select("core");
+new ResizeObserver(() => layout()).observe(stage);
+</script>
