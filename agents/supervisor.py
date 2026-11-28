@@ -30,19 +30,30 @@ def _retry(fn, *args, **kwargs):
         return fn(*args, **kwargs)
 
 
-def build_graph(out_dir: Path, variations: int, render: bool, progress: Progress):
+def build_graph(out_dir: Path, variations: int, render: bool, progress: Progress,
+                preset: dict | None = None):
+    preset = preset or {}
     def n_research(st: AgentState) -> dict:
         progress("🔍 Research")
         r = st.request
-        return {"research": _retry(research.run, r.product, r.niche, r.target_audience), "current_agent": "research"}
+        brief = _retry(research.run, r.product, r.niche, r.target_audience)
+        if preset.get("product"):
+            merged = brief.product.model_dump()
+            merged.update({k: v for k, v in preset["product"].model_dump().items() if v})
+            brief.product = type(brief.product).model_validate(merged)
+        return {"research": brief, "current_agent": "research"}
 
     def n_strategy(st: AgentState) -> dict:
         progress("✍️  Strategy")
         return {"strategy": _retry(strategy.run, st.research, analytics.feedback_text()), "current_agent": "strategy"}
 
     def n_script(st: AgentState) -> dict:
-        progress("📝 Script writer (3 variations)")
-        pkg = _retry(script_writer.run, st.research, st.strategy)
+        if preset.get("scripts"):
+            progress("📝 Using provided scripts")
+            pkg = preset["scripts"]
+        else:
+            progress("📝 Script writer (3 variations)")
+            pkg = _retry(script_writer.run, st.research, st.strategy)
         pkg.variations = pkg.variations[:variations]
         return {"scripts": pkg, "current_agent": "script"}
 
@@ -53,7 +64,7 @@ def build_graph(out_dir: Path, variations: int, render: bool, progress: Progress
         first_seo = None
         for v in st.scripts.variations:
             progress(f"🏷️  SEO for variation {v.variation_id}")
-            seo_pkg = _retry(seo.run, st.research, v)
+            seo_pkg = preset.get("seo") or _retry(seo.run, st.research, v)
             first_seo = first_seo or seo_pkg
             if not render:
                 continue
@@ -94,11 +105,14 @@ def build_graph(out_dir: Path, variations: int, render: bool, progress: Progress
 
 
 def run_pipeline(request: ContentRequest, variations: int = 3, render: bool = True,
-                 progress: Progress = lambda m: None, out_dir: Path | None = None) -> AgentState:
+                 progress: Progress = lambda m: None, out_dir: Path | None = None,
+                 preset: dict | None = None) -> AgentState:
+    """preset may hold {"scripts": ScriptPackage, "seo": SEOPackage, "product": ProductData} written elsewhere
+    (e.g. by Claude) to skip the matching LLM steps."""
     out_dir = out_dir or (get_settings().output_path / "runs" /
                           f"{datetime.now():%Y%m%d-%H%M%S}-{_slug(request.product)}")
     out_dir.mkdir(parents=True, exist_ok=True)
-    graph = build_graph(out_dir, variations, render, progress)
+    graph = build_graph(out_dir, variations, render, progress, preset)
     result = graph.invoke(AgentState(request=request))
     state = AgentState.model_validate(result)
     (out_dir / "run.json").write_text(state.model_dump_json(indent=2, exclude={"messages"}), encoding="utf-8")

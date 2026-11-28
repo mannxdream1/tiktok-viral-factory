@@ -126,3 +126,21 @@ def test_mcp_servers_env_parsing(monkeypatch):
     a, b = s.parse_mcp_servers()
     assert a == {"name": "pw", "transport": "stdio", "command": "npx", "args": ["@playwright/mcp@latest"]}
     assert b["url"] == "http://x/mcp"
+
+
+def test_faceless_with_claude_written_script_file(tmp_path):
+    from typer.testing import CliRunner
+    from workflows import faceless
+    f = tmp_path / "s.json"
+    f.write_text(json.dumps({
+        "product": {"product_name": "Glad2Glow Moisturizer"},
+        "seo": {"caption": "Custom caption", "hashtags": ["#fyp", "#a", "#b", "#c", "#d"]},
+        "variations": [{"variation_id": "A", "segments": [
+            {"start_sec": 0, "end_sec": 3, "segment_role": "hook", "narration": "Ini custom hook dari Claude.",
+             "on_screen_text": "Custom hook"},
+            {"start_sec": 3, "end_sec": 6, "segment_role": "cta", "narration": "Cek keranjang kuning ya.",
+             "visual_type": "info_overlay"}]}]}))
+    r = CliRunner().invoke(faceless.app, ["--script-file", str(f), "--variations", "1"])
+    assert r.exit_code == 0, r.output
+    assert "Custom caption" in r.output and "Ini custom hook dari Claude." in r.output
+    assert "post_A" in r.output
