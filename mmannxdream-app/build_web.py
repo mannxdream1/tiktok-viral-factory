@@ -29,6 +29,7 @@ def main():
     (WEB / "globe.html").write_text(page(gl))
     (WEB / "hud.html").write_text(page((SRC / "hud.html").read_text()))
     (WEB / "command.html").write_text(page((SRC / "command-center.html").read_text()))
+    (WEB / "connectors.html").write_text(page((SRC / "connectors.html").read_text()))
     import io, qrcode, qrcode.image.svg
     buf = io.BytesIO(); qrcode.make(SITE, image_factory=qrcode.image.svg.SvgPathImage, box_size=10, border=1).save(buf)
     qr = re.sub(r"<\?xml[^>]*>", "", buf.getvalue().decode())
