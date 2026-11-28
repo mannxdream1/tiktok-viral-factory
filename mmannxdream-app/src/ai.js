@@ -9,9 +9,10 @@
     set(k, v) { try { localStorage.setItem("mx-conn:" + k, JSON.stringify(v)); } catch (e) {} },
     del(k) { try { localStorage.removeItem("mx-conn:" + k); } catch (e) {} },
   };
-  const TIER = { free: "Free", free_tier: "Free tier · limits", account: "Your free account", paid: "Paid", local: "Free · on your computer" };
+  const TIER = { free: "Free · built in", free_tier: "Free tier · limits", account: "Opens another app", paid: "Paid", local: "Free · on your computer" };
   // accepts: MIME prefixes the route can send to the model; everything else is described by name only.
   const ROUTES = {
+    "builtin":    { name: "Built-in planner", provider: "MmannXdream (offline, no AI)", kind: "builtin", tier: "free", accepts: [] },
     "chatgpt":    { name: "ChatGPT", provider: "OpenAI", kind: "handoff", tier: "account", accepts: [], url: (q) => "https://chatgpt.com/?q=" + encodeURIComponent(q) },
     "claude":     { name: "Claude", provider: "Anthropic", kind: "handoff", tier: "account", accepts: [], url: (q) => "https://claude.ai/new?q=" + encodeURIComponent(q) },
     "gemini":     { name: "Gemini", provider: "Google", kind: "direct", tier: "free_tier", def: "gemini-2.0-flash", accepts: ["image/", "application/pdf", "audio/", "video/", "text/"] },
@@ -30,10 +31,10 @@
   function ready(id) {
     if (id.startsWith("server:")) { const s = server(); return !!(s && s.providers && s.providers.some((p) => "server:" + p.id === id && p.configured)); }
     const r = ROUTES[id]; if (!r) return false;
-    return r.kind === "handoff" || r.kind === "local" || !!key(id);
+    return r.kind === "builtin" || r.kind === "handoff" || r.kind === "local" || !!key(id);
   }
   function list() {
-    const out = Object.entries(ROUTES).map(([id, r]) => ({ id, ...r, tierLabel: TIER[r.tier], ready: ready(id), model: r.kind === "handoff" ? "" : model(id) }));
+    const out = Object.entries(ROUTES).map(([id, r]) => ({ id, ...r, tierLabel: TIER[r.tier], ready: ready(id), model: r.kind === "handoff" || r.kind === "builtin" ? "" : model(id) }));
     const s = server();
     if (s && s.providers) for (const p of s.providers) out.push({ id: "server:" + p.id, name: p.name, provider: "Secure server", kind: "server", tier: SERVER_TIERS[p.id] || p.tier,
       tierLabel: TIER[SERVER_TIERS[p.id] || p.tier] + " · keys on server", accepts: p.accepts, ready: p.configured, model: S.get("model:server:" + p.id, p.defaultModel), def: p.defaultModel });
@@ -122,6 +123,9 @@
   async function refreshServerProviders() { const d = await serverFetch("/v1/ai/providers"); S.set("server", { ...server(), providers: d.providers }); return d.providers; }
   function forgetServer() { S.del("server"); }
 
-  window.MXAI = { list, ready, chat, model, setModel: (id, m) => S.set("model:" + id, m), TIER, ROUTES, store: S, server, pairServer, refreshServerProviders, forgetServer, accepts: (id, mime) => {
+  // where to get each free key (shown inside the app's model picker)
+  const KEY_HELP = { gemini: "https://aistudio.google.com/apikey", openrouter: "https://openrouter.ai/keys", groq: "https://console.groq.com/keys", github: "https://github.com/settings/personal-access-tokens" };
+  function setKey(id, k) { if (k) S.set("key:" + id, k.trim()); else S.del("key:" + id); }
+  window.MXAI = { KEY_HELP, setKey, list, ready, chat, model, setModel: (id, m) => S.set("model:" + id, m), TIER, ROUTES, store: S, server, pairServer, refreshServerProviders, forgetServer, accepts: (id, mime) => {
     const r = list().find((x) => x.id === id); return !!r && accepts(r, mime); } };
 })();

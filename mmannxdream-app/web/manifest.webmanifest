@@ -7,7 +7,7 @@
   "display": "standalone",
   "background_color": "#05020c",
   "theme_color": "#05020c",
-  "description": "MmannXdream's command app: the AI video workspace, Shadow Command, the Global Ops globe, the HUD and the command center.",
+  "description": "MmannXdream's command app: Shadow Command, the AI video workspace with in-app auto-clipping, video factory progress, the Global Ops globe, the HUD and the command center.",
   "icons": [
     {
       "src": "icons/icon-192.png",
@@ -28,8 +28,12 @@
   ],
   "shortcuts": [
     {
-      "name": "Shadow Command",
-      "url": "./shadow.html"
+      "name": "AI video workspace",
+      "url": "./workspace.html"
+    },
+    {
+      "name": "Video factory progress",
+      "url": "./progress.html"
     },
     {
       "name": "Global Ops globe",

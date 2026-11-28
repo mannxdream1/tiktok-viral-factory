@@ -26,6 +26,9 @@ import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import android.util.Base64;
 
 /**
  * Phone features the web pages can't do well inside a WebView, exposed to the bundled pages as window.MXNative:
@@ -137,6 +140,50 @@ public class NativeBridge {
         } catch (Exception e) {
             return "ERR:" + e.getClass().getSimpleName();
         }
+    }
+
+    // ---------- big files (rendered clips), sent in base64 chunks ----------
+    private final Map<String, OutputStream> open = new HashMap<>();
+    private final Map<String, String> where = new HashMap<>();
+
+    @JavascriptInterface
+    public String saveStart(String name, String mime) {
+        String safe = (name == null ? "clip.mp4" : name).replaceAll("[^A-Za-z0-9._-]", "_");
+        try {
+            String id = Long.toString(System.nanoTime(), 36);
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentValues cv = new ContentValues();
+                cv.put(MediaStore.MediaColumns.DISPLAY_NAME, safe);
+                cv.put(MediaStore.MediaColumns.MIME_TYPE, mime == null || mime.isEmpty() ? "video/mp4" : mime);
+                cv.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/MmannXdream");
+                Uri uri = activity.getContentResolver().insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, cv);
+                if (uri == null) return "ERR:could not create the file";
+                open.put(id, activity.getContentResolver().openOutputStream(uri));
+                where.put(id, "Movies/MmannXdream/" + safe);
+            } else {
+                File dir = activity.getExternalFilesDir(Environment.DIRECTORY_MOVIES);
+                if (dir == null) return "ERR:storage is not available";
+                File f = new File(dir, safe);
+                open.put(id, new FileOutputStream(f));
+                where.put(id, f.getAbsolutePath());
+            }
+            return id;
+        } catch (Exception e) { return "ERR:" + e.getClass().getSimpleName(); }
+    }
+
+    @JavascriptInterface
+    public boolean saveAppend(String id, String b64) {
+        OutputStream o = open.get(id);
+        if (o == null) return false;
+        try { o.write(Base64.decode(b64, Base64.DEFAULT)); return true; } catch (Exception e) { return false; }
+    }
+
+    @JavascriptInterface
+    public String saveFinish(String id) {
+        OutputStream o = open.remove(id);
+        String w = where.remove(id);
+        if (o == null) return "ERR:unknown file";
+        try { o.close(); return w; } catch (Exception e) { return "ERR:" + e.getClass().getSimpleName(); }
     }
 
     // ---------- copy & share ----------

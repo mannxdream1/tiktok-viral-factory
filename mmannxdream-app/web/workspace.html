@@ -1,0 +1,1129 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05020c"><meta name="color-scheme" content="dark">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="MmannXdream">
+<style>html,body{margin:0}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}[hidden]{display:none!important}</style>
+<script src="nav.js" defer></script>
+<title>MmannXdream · AI Video Workspace</title>
+<script src="ai.js"></script>
+<script src="planner.js"></script>
+<script src="clipstudio.js"></script>
+<style>
+:root{--bg:#05020c;--panel:rgba(16,9,34,.78);--panel2:rgba(24,14,48,.9);--line:rgba(170,140,255,.28);--line2:rgba(170,140,255,.5);
+  --txt:#ece6ff;--dim:#a99bc9;--vio:#9b6bff;--vio2:#c9a8ff;--cyan:#3fe0ff;--ok:#5ef0a8;--warn:#ffc65c;--bad:#ff6b8b;--r:26px}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--txt);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;overflow-x:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--cyan)}
+.bg{position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+  radial-gradient(60vmax 40vmax at 50% 108%,rgba(110,60,255,.28),transparent 60%),
+  radial-gradient(40vmax 30vmax at 85% -10%,rgba(63,224,255,.12),transparent 60%),
+  radial-gradient(40vmax 30vmax at 10% 0%,rgba(155,107,255,.14),transparent 60%),var(--bg)}
+.bg::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(170,140,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(170,140,255,.05) 1px,transparent 1px);
+  background-size:44px 44px;mask-image:radial-gradient(ellipse at 50% 60%,#000 20%,transparent 75%)}
+.ring{position:absolute;left:50%;top:44%;width:min(70vmin,620px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+  border:1px solid rgba(155,107,255,.18);box-shadow:0 0 80px rgba(110,60,255,.18) inset,0 0 60px rgba(63,224,255,.06);animation:spin 60s linear infinite}
+.ring::before,.ring::after{content:"";position:absolute;inset:9%;border-radius:50%;border:1px dashed rgba(63,224,255,.16)}
+.ring::after{inset:22%;border:1px solid rgba(155,107,255,.14)}
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;align-items:center;gap:12px;padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));
+  background:linear-gradient(rgba(5,2,12,.92),rgba(5,2,12,.6));backdrop-filter:blur(10px);border-bottom:1px solid rgba(170,140,255,.14)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.06em}
+.logo i{width:30px;height:30px;border-radius:50%;background:conic-gradient(from 0deg,var(--vio),var(--cyan),var(--vio));box-shadow:0 0 16px rgba(155,107,255,.7);
+  -webkit-mask:radial-gradient(circle,transparent 8px,#000 9px);mask:radial-gradient(circle,transparent 8px,#000 9px)}
+.logo small{display:block;font:500 11px system-ui;letter-spacing:.14em;color:var(--dim);text-transform:uppercase}
+.pages{flex:1;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.pages::-webkit-scrollbar{display:none}
+.pages a{flex:0 0 auto;padding:6px 11px;border-radius:999px;color:var(--dim);text-decoration:none;font-size:13px}
+.pages a:hover{color:var(--txt);background:rgba(155,107,255,.12)}
+.pages a[aria-current]{color:var(--txt);background:rgba(155,107,255,.22);box-shadow:inset 0 0 0 1px var(--line2)}
+.hbtn{border:1px solid var(--line);background:rgba(20,10,40,.6);border-radius:999px;padding:7px 14px;cursor:pointer;color:var(--txt);text-decoration:none;font-size:13px;white-space:nowrap}
+.hbtn:hover{border-color:var(--line2)}
+.supreme{font-size:12px;color:var(--dim);text-align:right;line-height:1.25}
+.supreme b{color:var(--vio2);display:block;font-size:13px}
+
+main{width:min(980px,100%);margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left))}
+.preview{margin:0 0 6px;padding:10px 14px;border-radius:14px;border:1px solid rgba(63,224,255,.35);background:rgba(63,224,255,.07);font-size:13px;color:var(--txt)}
+.intro{display:flex;flex-direction:column;gap:10px;padding:14px 0 12px}
+.intro h1{margin:0;font-size:clamp(19px,3.4vw,24px);letter-spacing:-.01em;background:linear-gradient(90deg,#fff,var(--vio2) 55%,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.army{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.army .cmdr{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:linear-gradient(135deg,rgba(155,107,255,.4),rgba(63,224,255,.18));border:1px solid var(--line2);font-size:13px}
+.army .cmdr small{color:var(--dim);font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+.army .ag{padding:5px 10px;border-radius:999px;border:1px solid var(--line);font-size:12px;color:var(--dim);background:rgba(20,10,40,.5)}
+.ideas{display:flex;flex-wrap:wrap;gap:6px}
+.ideas button{border:1px dashed var(--line);background:none;border-radius:999px;padding:5px 11px;cursor:pointer;font-size:13px;color:var(--txt)}
+.ideas button:hover{border-color:var(--cyan)}
+
+/* composer */
+.composer{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:15;border-radius:var(--r);padding:1px;background:linear-gradient(135deg,rgba(155,107,255,.75),rgba(63,224,255,.45) 50%,rgba(155,107,255,.35));
+  box-shadow:0 0 50px rgba(110,60,255,.25),0 20px 60px rgba(0,0,0,.5)}
+.composer-in{border-radius:calc(var(--r) - 1px);background:rgba(10,5,24,.96);padding:10px 12px 8px}
+.composer.drag .composer-in{background:rgba(30,16,64,.96)}
+.dropnote{position:absolute;inset:0;border-radius:var(--r);display:none;place-items:center;font-weight:600;color:var(--cyan);border:2px dashed var(--cyan);background:rgba(5,2,12,.75);z-index:3}
+.composer.drag .dropnote{display:grid}
+#prompt{display:block;width:100%;min-height:52px;max-height:34vh;resize:none;border:0;outline:0;background:transparent;padding:6px 6px 10px;font-size:16px;line-height:1.55}
+#prompt::placeholder{color:#8f81b3}
+.live{display:flex;align-items:center;gap:10px;margin:0 4px 8px;padding:8px 12px;border-radius:14px;background:rgba(255,80,120,.1);border:1px solid rgba(255,107,139,.35);font-size:13px}
+.live .dot{width:10px;height:10px;border-radius:50%;background:var(--bad);box-shadow:0 0 10px var(--bad);animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.live em{color:var(--dim);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.files{display:flex;gap:10px;overflow-x:auto;padding:2px 4px 10px}
+.file{position:relative;flex:0 0 auto;width:92px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);overflow:hidden}
+.file .th{height:64px;display:grid;place-items:center;background:#0d0720;font-size:24px}
+.file .th img{width:100%;height:100%;object-fit:cover}
+.file .nm{font-size:11px;padding:4px 6px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file .meta{font-size:10px;color:var(--dim);padding:0 6px 5px}
+.file .meta.warn{color:var(--warn)}
+.file .bar{height:3px;background:rgba(255,255,255,.08)}
+.file .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--vio),var(--cyan));transition:width .15s}
+.file .x{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;cursor:pointer;font-size:13px;line-height:22px;padding:0}
+.file.err{border-color:var(--bad)}
+.opts{display:flex;gap:6px;flex-wrap:wrap;padding:0 2px 8px}
+.kinds{display:flex;gap:6px;flex-wrap:wrap;padding:2px 2px 8px}
+.kinds button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:rgba(25,13,52,.5);color:var(--dim);border-radius:12px;padding:6px 11px;font-size:12.5px;cursor:pointer}
+.kinds button[aria-checked=true]{color:var(--txt);border-color:var(--cyan);background:linear-gradient(135deg,rgba(155,107,255,.32),rgba(63,224,255,.16));box-shadow:0 0 12px rgba(63,224,255,.25)}
+.kinds button .k{font-size:14px}
+.chip label{color:var(--dim);font-size:12px;margin-right:4px}
+.chip input[type=number]{width:52px;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:8px;color:var(--txt);font-size:12.5px;padding:3px 6px;margin:0 3px;-moz-appearance:textfield}
+.chip input[type=number]:focus{outline:2px solid var(--cyan);outline-offset:1px}
+.chip input[type=number].bad{border-color:var(--bad)}
+.info{width:20px;height:20px;border-radius:50%;border:1px solid var(--line2);background:rgba(155,107,255,.15);color:var(--vio2);font:italic 700 11.5px/18px Georgia,serif;cursor:pointer;padding:0;margin-left:4px;flex:0 0 auto;text-align:center}
+.info:hover,.info[aria-expanded=true]{background:var(--vio);color:#fff}
+.infopop{position:fixed;z-index:70;width:min(330px,calc(100vw - 24px));background:#120a2a;border:1px solid var(--line2);border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.5;box-shadow:0 0 30px rgba(110,60,255,.4),0 12px 40px rgba(0,0,0,.6)}
+.infopop b{color:var(--vio2)}
+.infopop ul{margin:6px 0 0;padding-left:18px}
+.guide h3{font-size:14px;color:var(--vio2);margin:16px 0 4px}
+.guide p,.guide li{font-size:13px;color:var(--txt);margin:3px 0}
+.guide ul{padding-left:18px;margin:4px 0}
+.intro .sub{margin:0;color:var(--dim);font-size:13px}
+.keyrow{display:grid;grid-template-columns:110px 1fr auto;gap:8px;align-items:center;margin:8px 0}
+.keyrow input{width:100%;border-radius:10px;border:1px solid var(--line);background:#120a28;padding:8px 10px;font-size:13px}
+.keyrow .ok{color:var(--ok);font-size:12px}
+.keyrow a{font-size:12px;white-space:nowrap}
+details.adv{margin-top:14px}details.adv summary{cursor:pointer;color:var(--dim);font-size:13px}
+.inkey{grid-column:1/3;display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.inkey input{flex:1;min-width:160px;border-radius:10px;border:1px solid var(--line);background:#120a28;padding:7px 10px;font-size:13px}
+/* clip studio */
+.cs{padding:12px 18px 16px;display:flex;flex-direction:column;gap:12px}
+.cs video{width:100%;max-height:300px;border-radius:14px;background:#000}
+.cs .status{font-size:13px;color:var(--dim);display:flex;align-items:center;gap:8px}
+.cs .pbar{height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}.cs .pbar i{display:block;height:100%;background:linear-gradient(90deg,var(--vio),var(--cyan));width:0}
+.clips{display:flex;flex-direction:column;gap:6px}
+.clip{display:grid;grid-template-columns:auto auto 1fr auto;gap:6px 10px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:8px 10px;background:rgba(20,10,40,.45)}
+.clip .tm{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--dim)}
+.clip .tm input{width:64px;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:3px 6px;font-size:12px;font-variant-numeric:tabular-nums}
+.clip .ti{grid-column:1/-1}.clip .ti input{width:100%;background:transparent;border:0;border-bottom:1px dashed var(--line);color:var(--txt);font-size:13px;padding:3px 0}
+.clip .acts{display:flex;gap:6px;align-items:center}
+.clip .acts .btn{padding:5px 10px;font-size:12px}
+.clip .rk{font-size:11px;color:var(--vio2);font-weight:700;width:28px}
+.clip .pb{grid-column:1/-1;height:4px;border-radius:9px;background:rgba(255,255,255,.07);overflow:hidden}.clip .pb i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--vio),var(--cyan))}
+.clip .len{font-variant-numeric:tabular-nums}
+@media (max-width:640px){.clip{grid-template-columns:auto 1fr}.clip .ti,.clip .acts{grid-column:1/-1}.keyrow{grid-template-columns:1fr}}
+.tools{display:flex;align-items:center;gap:6px}
+.ib{height:36px;min-width:36px;padding:0 9px;gap:6px;border-radius:999px;border:1px solid var(--line);background:rgba(25,13,52,.7);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:13px;color:var(--txt);flex:0 0 auto}
+.lbl{white-space:nowrap}
+@media (max-width:1000px){.ib .lbl,.hbtn .lbl{display:none}.ib{padding:0}}
+.ib:hover{border-color:var(--line2);background:rgba(45,24,90,.7)}
+.ib.rec{background:rgba(255,80,120,.2);border-color:var(--bad);box-shadow:0 0 14px rgba(255,107,139,.5)}
+.ib svg{width:18px;height:18px}
+.chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:rgba(25,13,52,.55);border-radius:999px;padding:0 4px 0 10px;height:32px;font-size:12px;color:var(--dim)}
+.chip select{background:transparent;border:0;color:var(--txt);font-size:12px;padding:4px 2px;cursor:pointer;outline:0}
+.chip select option{background:#140a2c}
+.seg{padding:2px}.seg button{border:0;background:none;border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer;color:var(--dim)}
+.seg button[aria-pressed=true]{background:rgba(155,107,255,.35);color:var(--txt)}
+.tools .sp{flex:1}
+.model-btn{display:flex;align-items:center;gap:8px;height:38px;border-radius:999px;border:1px solid var(--line2);background:rgba(40,20,80,.6);padding:0 10px 0 12px;cursor:pointer;max-width:260px}
+.model-btn .n{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.send{height:42px;min-width:42px;padding:0 16px;border-radius:999px;border:0;cursor:pointer;font-weight:700;color:#0a0418;
+  background:linear-gradient(135deg,var(--vio2),var(--cyan));box-shadow:0 0 18px rgba(63,224,255,.4);display:flex;align-items:center;gap:6px}
+.send:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+.send.stop{background:linear-gradient(135deg,#ff9bb0,var(--bad));color:#1a0010}
+.hint{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:11.5px;color:#8f81b3;padding:8px 6px 0}
+.badge{display:inline-block;font:700 10px/1 system-ui;letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:999px;white-space:nowrap}
+.b-free_tier{background:rgba(94,240,168,.14);color:var(--ok);border:1px solid rgba(94,240,168,.4)}
+.b-local,.b-free{background:rgba(94,240,168,.14);color:var(--ok);border:1px solid rgba(94,240,168,.4)}
+.b-account{background:rgba(63,224,255,.12);color:var(--cyan);border:1px solid rgba(63,224,255,.4)}
+.b-paid{background:rgba(255,198,92,.12);color:var(--warn);border:1px solid rgba(255,198,92,.45)}
+
+/* popovers */
+.pop{position:absolute;z-index:30;right:10px;bottom:calc(100% + 10px);width:min(420px,calc(100vw - 32px));max-height:min(70vh,560px);overflow:auto;
+  background:rgba(12,6,28,.98);border:1px solid var(--line2);border-radius:20px;box-shadow:0 0 40px rgba(110,60,255,.35),0 20px 60px rgba(0,0,0,.6);padding:8px}
+.pop.left{right:auto;left:10px}
+.pop h4{margin:10px 10px 4px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.opt{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;border:1px solid transparent;background:none;border-radius:14px;padding:9px 11px;cursor:pointer}
+.opt:hover,.opt:focus-visible,.opt.active{background:rgba(155,107,255,.14);border-color:var(--line);outline:0}
+.opt[aria-selected=true]{border-color:var(--cyan)}
+.opt[aria-disabled=true]{opacity:.55}
+.opt .t{font-weight:600}
+.opt .badge{align-self:start}
+.pop.below{bottom:auto;top:calc(100% + 10px)}
+.pop.sheet{position:fixed;left:50%;right:auto;top:auto;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);max-height:72vh}
+.opt .s{grid-column:1/3;font-size:12px;color:var(--dim)}
+.opt .caps{font-size:11px;color:var(--vio2)}
+.pop .foot{display:flex;gap:8px;flex-wrap:wrap;padding:10px 8px 4px;border-top:1px solid var(--line);margin-top:6px}
+.pop .foot a,.pop .foot button{font-size:12.5px}
+.list-item{display:flex;align-items:center;gap:6px;border-radius:12px;padding:2px}
+.list-item button.use{flex:1;text-align:left;border:0;background:none;padding:8px 10px;border-radius:10px;cursor:pointer;font-size:13px;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list-item button.use:hover{background:rgba(155,107,255,.14)}
+.list-item .mini{border:0;background:none;color:var(--dim);cursor:pointer;padding:6px;border-radius:8px}
+.list-item .mini:hover{color:var(--txt);background:rgba(255,255,255,.06)}
+.empty{color:var(--dim);font-size:13px;padding:8px 12px}
+.tabs{display:flex;gap:4px;padding:4px}
+.tabs button{flex:1;border:1px solid var(--line);background:none;border-radius:999px;padding:6px;cursor:pointer;font-size:12.5px}
+.tabs button[aria-selected=true]{background:rgba(155,107,255,.22);border-color:var(--line2)}
+
+/* runs */
+#runs{display:flex;flex-direction:column;gap:22px;margin-bottom:26px}
+.run{border:1px solid var(--line);border-radius:22px;background:var(--panel);backdrop-filter:blur(8px);overflow:hidden}
+.run-h{display:flex;gap:12px;align-items:flex-start;padding:16px 18px;border-bottom:1px solid rgba(170,140,255,.14)}
+.run-h .q{flex:1;white-space:pre-wrap;word-break:break-word}
+.run-h .meta{font-size:12px;color:var(--dim);margin-top:6px}
+.orch{display:flex;align-items:center;gap:10px;padding:12px 18px;background:linear-gradient(90deg,rgba(155,107,255,.14),transparent);font-size:13px}
+.orch .sig{width:26px;height:26px;border-radius:50%;flex:0 0 auto;background:radial-gradient(circle,#fff 0 12%,var(--vio) 35%,transparent 70%);box-shadow:0 0 14px var(--vio)}
+.orch.busy .sig{animation:pulse 1.2s infinite}
+.steps{padding:6px 10px 12px}
+.step{border-radius:16px;margin:6px 0;border:1px solid transparent}
+.step>button.sh{display:flex;width:100%;align-items:center;gap:10px;padding:10px;border:0;background:none;cursor:pointer;text-align:left;border-radius:16px}
+.step>button.sh:hover{background:rgba(155,107,255,.08)}
+.step .ic{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:rgba(155,107,255,.16);border:1px solid var(--line);font-size:15px;flex:0 0 auto}
+.step .nm{flex:1;font-weight:600}
+.step .nm small{display:block;font-weight:400;font-size:12px;color:var(--dim)}
+.st{font-size:12px;color:var(--dim);display:flex;align-items:center;gap:6px}
+.st.done{color:var(--ok)}.st.error{color:var(--bad)}.st.running{color:var(--cyan)}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid rgba(63,224,255,.25);border-top-color:var(--cyan);animation:spin2 .8s linear infinite}
+@keyframes spin2{to{transform:rotate(360deg)}}
+.step.running{border-color:rgba(63,224,255,.35);background:rgba(63,224,255,.04)}
+.step.error{border-color:rgba(255,107,139,.4)}
+.out{padding:2px 14px 14px 52px;overflow-wrap:anywhere}
+.out h1,.out h2,.out h3{font-size:15px;margin:14px 0 6px;color:var(--vio2)}
+.out p{margin:6px 0}.out ul,.out ol{margin:6px 0;padding-left:22px}
+.out details summary{cursor:pointer;color:var(--cyan);font-size:13px;margin:6px 0}
+.out pre{background:#0b0618;border:1px solid var(--line);border-radius:12px;padding:10px;overflow:auto;font-size:12.5px}
+.out code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+.out table{border-collapse:collapse;font-size:13px;display:block;overflow-x:auto}.out td,.out th{border:1px solid var(--line);padding:4px 8px}
+.errbox{margin:2px 14px 14px 52px;padding:10px 12px;border-radius:12px;background:rgba(255,107,139,.08);border:1px solid rgba(255,107,139,.35);font-size:13.5px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.btn{border:1px solid var(--line2);background:rgba(40,20,80,.55);border-radius:999px;padding:7px 14px;cursor:pointer;font-size:13px;color:var(--txt);text-decoration:none}
+.btn:hover{border-color:var(--cyan)}
+.btn.pri{background:linear-gradient(135deg,rgba(155,107,255,.55),rgba(63,224,255,.35));border-color:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.handoff{padding:4px 18px 16px}
+.handoff textarea{width:100%;min-height:140px;border-radius:14px;border:1px solid var(--line);background:#0b0618;padding:10px;resize:vertical}
+.exports{display:flex;gap:8px;flex-wrap:wrap;padding:0 18px 16px}
+.via{font-size:11.5px;color:#8f81b3;padding:0 14px 8px 52px}
+
+dialog{border:1px solid var(--line2);border-radius:22px;background:#0c0620;color:var(--txt);width:min(520px,calc(100vw - 32px));padding:0;box-shadow:0 0 60px rgba(110,60,255,.35)}
+dialog::backdrop{background:rgba(3,1,8,.7);backdrop-filter:blur(3px)}
+.dlg{padding:20px}
+.dlg h2{margin:0 0 4px;font-size:19px}
+.dlg label{display:block;font-size:13px;color:var(--dim);margin:14px 0 6px}
+.dlg input[type=text],.dlg input[type=url],.dlg select{width:100%;border-radius:12px;border:1px solid var(--line);background:#120a28;padding:10px 12px}
+.dlg .note{font-size:12.5px;color:var(--dim);margin:6px 0 0}
+.dlg fieldset{border:1px solid var(--line);border-radius:14px;margin:16px 0 0;padding:6px 14px 14px}
+.dlg legend{font-size:12px;color:var(--vio2);padding:0 6px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);transform:translateX(-50%);z-index:60;background:#170c33;border:1px solid var(--line2);
+  border-radius:999px;padding:10px 18px;font-size:13.5px;box-shadow:0 0 30px rgba(110,60,255,.4);max-width:calc(100vw - 32px)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+@media (max-width:640px){
+  header{gap:8px}.logo small,.logo div{display:none}
+  .composer-in{padding:8px 8px 6px}.army .ag{font-size:11px;padding:4px 8px}
+  .army,.ideas,.opts,.kinds{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-4px;padding-inline:4px}.army>*,.ideas>*,.opts>*,.kinds>*{flex:0 0 auto}.ideas button{white-space:nowrap}
+  .hint span:first-child{display:none}
+  .chip{height:30px}.tools{flex-wrap:wrap;gap:6px}.tools .sp{flex-basis:100%;height:0}.model-btn{flex:1;max-width:none;min-width:0;justify-content:space-between}.send span{display:none}.send{padding:0 12px}
+  main{padding-bottom:70px}.out{padding-left:14px}.errbox{margin-left:14px}.via{padding-left:14px}
+}
+</style>
+<body>
+<div class="bg" aria-hidden="true"><div class="ring"></div></div>
+<header>
+  <a class="logo" href="index.html" aria-label="Shadow Command home" style="text-decoration:none;color:inherit"><i aria-hidden="true"></i><div>MmannXdream<small>AI video workspace</small></div></a>
+  <nav class="pages" data-inline-nav aria-label="Pages">
+    <a href="index.html">Home</a><a href="workspace.html" aria-current="page">Workspace</a><a href="progress.html">Progress</a><a href="globe.html">Globe</a><a href="command.html">Command</a><a href="hud.html">HUD</a><a href="connectors.html">AI connectors</a><a href="install.html">Install</a>
+  </nav>
+  <button class="hbtn" id="settingsBtn" type="button" aria-haspopup="dialog" aria-label="Settings">⚙<span class="lbl"> Settings</span></button>
+</header>
+
+<main>
+  <p class="preview" id="previewNote" hidden>Web preview on claude.ai: the built-in planner and the clip studio work here; free AI models, voice and file saving need the installed app or the website.</p>
+  <section class="intro" id="intro">
+    <h1>What should the army create?</h1>
+    <p class="sub">Everything runs here in the app. Pick a video type below, set how many and how long, then press Generate.</p>
+    <div class="army" aria-label="Your creative team">
+      <span class="cmdr"><span aria-hidden="true">♛</span> <b id="supremeName">MmannXdream</b> <small>supreme</small></span>
+      <span class="ag">✎ Script</span><span class="ag">⌁ Video prompts</span><span class="ag">◈ Visuals</span><span class="ag">✂ Edit plan</span><span class="ag">♪ Voice</span><span class="ag">✓ QC</span>
+    </div>
+    <div class="ideas" id="ideas"></div>
+  </section>
+
+  <div id="runs" aria-live="polite"></div>
+
+  <form class="composer" id="composer" autocomplete="off">
+    <div class="dropnote" aria-hidden="true">Drop files to attach</div>
+    <div class="composer-in">
+      <div class="live" id="live" hidden><span class="dot" aria-hidden="true"></span><b id="liveT">Listening 0:00</b><em id="liveTxt">Speak now…</em>
+        <button type="button" class="btn" id="liveStop">Stop</button></div>
+      <div class="files" id="files" hidden aria-label="Attachments"></div>
+      <label for="prompt" class="sr">Video idea</label>
+      <textarea id="prompt" rows="3" placeholder="Describe your video idea, upload references, or tell your AI assistant what to create..."></textarea>
+      <div class="kinds" id="kinds" role="radiogroup" aria-label="Video type"></div>
+      <div class="opts" aria-label="Video settings">
+        <span class="chip" data-show="make"><label for="optCount">How many</label><input id="optCount" type="number" min="1" max="50" value="1" inputmode="numeric"><button type="button" class="info" data-info="count" aria-label="About: how many">i</button></span>
+        <span class="chip" data-show="len"><label for="optLen">Length</label><input id="optLen" type="number" min="5" max="600" value="30" inputmode="numeric"><span>s</span><button type="button" class="info" data-info="len" aria-label="About: length">i</button></span>
+        <span class="chip" data-show="long"><label for="optHours">Length</label><input id="optHours" type="number" min="0" max="24" value="0" inputmode="numeric" aria-label="Hours"><span>h</span><input id="optMins" type="number" min="0" max="59" value="10" inputmode="numeric" aria-label="Minutes"><span>min</span><button type="button" class="info" data-info="long" aria-label="About: long video length">i</button></span>
+        <span class="chip" data-show="clip"><label for="optClipCount">Clips</label><input id="optClipCount" type="number" min="1" max="50" value="10" inputmode="numeric"><button type="button" class="info" data-info="clipcount" aria-label="About: number of clips">i</button></span>
+        <span class="chip" data-show="clip"><label for="optClipMin">Clip length</label><input id="optClipMin" type="number" min="3" max="180" value="25" inputmode="numeric" aria-label="Shortest clip in seconds"><span>–</span><input id="optClipMax" type="number" min="3" max="180" value="35" inputmode="numeric" aria-label="Longest clip in seconds"><span>s</span><button type="button" class="info" data-info="cliplen" aria-label="About: clip length">i</button></span>
+        <span class="chip" data-show="clip"><label for="optCType" class="sr">Content type</label><select id="optCType" aria-label="Content type">
+          <option value="auto">Any content (25–35 s)</option><option value="funny">Funny (10–25 s)</option><option value="quote">Quote / motivation (15–30 s)</option><option value="educational">Tips / how-to (20–45 s)</option><option value="story">Story (30–60 s)</option><option value="podcast">Podcast / interview (30–60 s)</option><option value="promo">Promo (15–30 s)</option><option value="kids">Kids (15–40 s)</option><option value="trend">Trend / meme (7–20 s)</option></select><button type="button" class="info" data-info="ctype" aria-label="About: content type">i</button></span>
+        <span class="chip" data-show="clip"><select id="optFraming" aria-label="Framing"><option value="crop">Fill frame (crop)</option><option value="fit">Fit (blurred bars)</option></select><button type="button" class="info" data-info="framing" aria-label="About: framing">i</button></span>
+        <span class="chip"><select id="optAspect" aria-label="Aspect ratio"><option value="9:16" selected>9:16</option><option value="16:9">16:9</option><option value="1:1">1:1</option><option value="4:5">4:5</option></select><button type="button" class="info" data-info="aspect" aria-label="About: aspect ratio">i</button></span>
+        <span class="chip"><select id="optRes" aria-label="Resolution"><option>720p</option><option selected>1080p</option><option>4K</option></select><button type="button" class="info" data-info="res" aria-label="About: resolution">i</button></span>
+        <span class="chip" data-show="make"><select id="optStyle" aria-label="Style">
+          <option>Cinematic</option><option>Calm kids bedtime</option><option>Cartoon</option><option>Anime</option><option>Documentary</option><option>Product ad</option><option>Explainer</option><option>Faceless voiceover</option></select><button type="button" class="info" data-info="style" aria-label="About: style">i</button></span>
+        <span class="chip"><select id="optLang" aria-label="Language"><option value="English">English</option><option value="Hindi">Hindi</option><option value="Hinglish">Hinglish</option></select><button type="button" class="info" data-info="lang" aria-label="About: language">i</button></span>
+        <span class="chip seg" data-show="make" role="group" aria-label="How the team works"><button type="button" data-mode="team" aria-pressed="true">Full team</button><button type="button" data-mode="fast" aria-pressed="false">Fast</button><button type="button" class="info" data-info="mode" aria-label="About: full team or fast">i</button></span>
+      </div>
+      <div class="tools">
+        <button type="button" class="ib" id="attachBtn" title="Attach images, video, PDF, text or audio" aria-label="Attach files">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Attach</span></button>
+        <input type="file" id="fileIn" multiple hidden accept="image/*,video/*,audio/*,application/pdf,text/*,.md,.txt,.csv,.json,.srt,.vtt">
+        <input type="file" id="reattachIn" hidden accept="video/*">
+        <button type="button" class="ib" id="micBtn" aria-pressed="false" aria-label="Voice input" title="Voice input">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="lbl">Voice</span></button>
+        <button type="button" class="ib" id="histBtn" aria-haspopup="true" aria-expanded="false" aria-label="Prompt history and saved prompts" title="History and saved prompts">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span class="lbl">History</span></button>
+        <button type="button" class="ib" id="saveBtn" aria-label="Save this prompt" title="Save this prompt">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span class="lbl">Save</span></button>
+        <button type="button" class="ib" id="clearBtn" aria-label="Clear prompt and attachments" title="Clear">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span class="lbl">Clear</span></button>
+        <button type="button" class="ib" id="guideBtn" aria-label="Guide to every feature" title="Guide"><span aria-hidden="true" style="font:700 15px Georgia,serif">i</span><span class="lbl">Guide</span></button>
+        <span class="sp"></span>
+        <button type="button" class="info" data-info="model" aria-label="About: AI model">i</button>
+        <button type="button" class="model-btn" id="modelBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Choose AI model">
+          <span class="n" id="modelName">ChatGPT</span><span class="badge" id="modelBadge"></span><span aria-hidden="true">▾</span></button>
+        <button type="submit" class="send" id="sendBtn" aria-label="Generate"><span>Generate</span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </div>
+      <div class="hint"><span id="kindHint">Enter to generate · Shift+Enter for a new line · paste or drop files</span><span id="routeHint"></span></div>
+    </div>
+    <div class="pop" id="modelPop" role="listbox" aria-label="AI models" hidden></div>
+    <div class="pop left" id="histPop" hidden></div>
+    <div class="infopop" id="infoPop" role="dialog" aria-modal="false" hidden></div>
+  </form>
+</main>
+
+<dialog id="settings" aria-labelledby="setT">
+  <form method="dialog" class="dlg" id="setForm">
+    <h2 id="setT">Workspace settings</h2>
+    <p class="note">Stored on this device only.</p>
+    <label for="setName">Supreme super agent name <button type="button" class="info" data-info="name" aria-label="About: name">i</button></label>
+    <input type="text" id="setName" maxlength="40" placeholder="MmannXdream">
+    <p class="note">The commander who briefs and reviews the team. Your own choice of name stays on this device.</p>
+    <label for="setMode">How the team works <button type="button" class="info" data-info="mode" aria-label="About: full team or fast">i</button></label>
+    <select id="setMode">
+      <option value="team">Full team: brief + 6 agents (7 AI calls, best quality)</option>
+      <option value="fast">Fast: one AI call writes every section (saves free limits)</option>
+    </select>
+    <p class="note">The built-in planner and every free AI model run inside this app. Nothing opens another page unless you pick "Opens another app".</p>
+    <fieldset>
+      <legend>Free AI keys (used inside this app) <button type="button" class="info" data-info="keys" aria-label="About: free AI keys">i</button></legend>
+      <div id="keyRows"></div>
+      <p class="note">Each key is stored on this device only and sent only to its own provider.</p>
+    </fieldset>
+    <details class="adv"><summary>Advanced: secure server for paid APIs</summary>
+    <fieldset>
+      <legend>Secure server (for paid APIs) <button type="button" class="info" data-info="server" aria-label="About: secure server">i</button></legend>
+      <div id="srvState" class="note">Not connected.</div>
+      <label for="srvUrl">Server address</label>
+      <input type="url" id="srvUrl" placeholder="https://mx-control.your-name.workers.dev">
+      <label for="srvCode">Pairing code (from <code>npm run pair</code> on the server)</label>
+      <input type="text" id="srvCode" placeholder="ABCD-1234" autocapitalize="characters">
+      <div class="row"><button type="button" class="btn pri" id="srvPair">Pair this device</button><button type="button" class="btn" id="srvForget">Disconnect</button></div>
+      <p class="note">Paid keys (Claude API, OpenAI API) live only on your server. This app never holds them. Add this site to the server's <code>ALLOWED_ORIGINS</code>.</p>
+    </fieldset></details>
+    <div class="row" style="justify-content:flex-end;margin-top:18px"><button class="btn pri" value="ok">Done</button></div>
+  </form>
+</dialog>
+<dialog id="guide" aria-labelledby="guideT"><div class="dlg"><h2 id="guideT">Guide</h2><p class="note">Every feature in the workspace, in one place.</p><div id="guideBody" class="guide"></div>
+  <div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="btn pri" id="guideClose">Close</button></div></div></dialog>
+<div class="sr" id="say" aria-live="assertive"></div>
+
+<script>
+(() => {
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem("mx-ws:" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("mx-ws:" + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+};
+const say = (t) => { $("#say").textContent = ""; setTimeout(() => ($("#say").textContent = t), 30); };
+let toastT; function toast(t) { let el = $(".toast"); if (!el) { el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); document.body.append(el); }
+  el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (el.hidden = true), 3200); }
+
+// ---------------- the team ----------------
+const supreme = () => (LS.get("supreme", "") || "MmannXdream").slice(0, 40);
+const TEAM = [
+  { id: "brief", icon: "♛", name: "Mission brief", by: "supreme", files: true,
+    task: "Read the idea and any attached references. Write the creative brief: working title, one-line logline, audience, goal, tone, the hook idea, a scene count that fits the length, must-include and must-avoid items, and a short summary of what each reference file shows. End with clear orders for each specialist." },
+  { id: "script", icon: "✎", name: "Story & Script", task: "Write the full script with a 1–2 second hook, the main beats and a payoff/CTA. Use a table: time range, narration (spoken words), on-screen text. Fit the exact length and language." },
+  { id: "prompts", icon: "⌁", name: "Video prompt engineer", task: "For every scene, write a production-ready text-to-video prompt (subject, action, setting, camera move, lens, lighting, mood, style, aspect ratio, duration) plus a negative prompt. Number them to match the script." },
+  { id: "visuals", icon: "◈", name: "Image & visuals", task: "Write a text-to-image prompt per key frame, a consistent character/style sheet (colours, wardrobe, palette hex codes), and 2 thumbnail concepts with headline text of at most 4 words." },
+  { id: "edit", icon: "✂", name: "Scene & edit plan", task: "Write the edit decision list: shot order with in/out times, transitions, B-roll, caption style, pacing notes for retention, music cue points and the export settings for the chosen aspect ratio and resolution." },
+  { id: "voice", icon: "♪", name: "Voiceover & audio", task: "Write the voiceover direction (voice type, pace, emotion per line), SSML-free clean narration lines, the music brief (mood, BPM, no copyrighted tracks) and sound effects per time code." },
+  { id: "qc", icon: "✓", name: "Final review & QC", task: "Review all team output against the brief. List problems and fixes (hook strength, timing, consistency, platform rules, originality and rights, Made-for-Kids if relevant). Give a 0–10 readiness score. Then output the final package as ONE ```json code block in this exact shape: {\"product\":{\"product_name\":\"<title>\",\"category\":\"<category>\"},\"seo\":{\"caption\":\"...\",\"hashtags\":[\"#...\"]},\"variations\":[{\"variation_id\":\"A\",\"title\":\"...\",\"hook_formula\":\"curiosity_gap\",\"segments\":[{\"start_sec\":0,\"end_sec\":3,\"segment_role\":\"hook\",\"narration\":\"...\",\"visual_type\":\"ai_generated\",\"kling_prompt\":\"...\",\"on_screen_text\":\"...\",\"sfx_type\":\"whoosh\"}]}]}. visual_type is one of stock_footage, ai_generated, info_overlay, product_screenshot, mixed. hook_formula is one of bold_statement, curiosity_gap, social_proof, pattern_interrupt, negative_hook, before_after. sfx_type is one of dramatic_boom, whoosh, splash, ding, cash_register, error_buzz, magical_chime, notification, none." },
+];
+const RULES = "House rules: original characters and music only (never copy a franchise, real creator or copyrighted song unless the user says they own it); kids' content stays calm, safe and Made-for-Kids compliant; be specific and production-ready; write in the requested language; no preamble.";
+const sysFor = (a) => a.by === "supreme"
+  ? `You are ${supreme()}, the supreme super agent of the MmannXdream creative studio. You command a team of AI specialists (script, video prompts, visuals, edit, voice, QC). ${RULES}`
+  : `You are the ${a.name} specialist in the MmannXdream creative studio, working under ${supreme()}, the supreme super agent. ${RULES}`;
+const settingsText = (s) => {
+  if (!s.type) return `Video settings: length ${s.dur} seconds, aspect ratio ${s.aspect}, resolution ${s.res}, style "${s.style}", language ${s.lang}.`;
+  const long = s.seconds >= 600;
+  return `Video type: ${s.typeName}. Number of videos: ${s.count}${s.count > 1 ? ` (label them Video 1 to Video ${s.count}, each with its own hook and angle; the final JSON must contain ${s.count} variations)` : ""}. ` +
+    `Length of each video: ${long ? s.dur + ` (${s.seconds} seconds). Write a chapter outline with timestamps, then the narration chapter by chapter` : s.seconds + " seconds"}. ` +
+    `Aspect ratio ${s.aspect}, resolution ${s.res}, style "${s.style}", language ${s.lang}.`;
+};
+const IDEAS = ["A calm 60s bedtime story about a sleepy moon bunny for kids 2–5", "A 30s product ad for a steel water bottle, faceless, 9:16",
+  "Explain black holes in 45 seconds for curious teens", "Turn my attached photo into a 15s cinematic intro"];
+
+// ---------------- state ----------------
+let files = [];               // {id,file,name,mime,size,data,progress,thumb,error}
+let runs = LS.get("runs", []);
+let current = LS.get("model", null) || (["gemini", "groq", "openrouter", "github"].find((id) => MXAI.ready(id)) || "builtin");
+let busy = null;              // {run, cancel}
+const prompt = $("#prompt");
+
+// ---------------- prompt box ----------------
+function grow() { prompt.style.height = "auto"; prompt.style.height = Math.min(prompt.scrollHeight, innerHeight * 0.34) + "px"; }
+prompt.value = LS.get("draft", ""); grow();
+prompt.addEventListener("input", () => { grow(); LS.set("draft", prompt.value); syncSend(); });
+prompt.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#composer").requestSubmit(); }
+  if (e.key === "ArrowUp" && !prompt.value) { const h = LS.get("history", []); if (h[0]) { prompt.value = h[0]; grow(); syncSend(); e.preventDefault(); } }
+});
+function syncSend() {
+  const b = $("#sendBtn");
+  if (busy) { b.disabled = false; b.classList.add("stop"); b.querySelector("span").textContent = "Stop"; b.setAttribute("aria-label", "Stop generating"); return; }
+  b.classList.remove("stop"); b.querySelector("span").textContent = "Generate"; b.setAttribute("aria-label", "Generate");
+  b.disabled = !prompt.value.trim() && !files.length || files.some((f) => f.progress < 1 && !f.error);
+}
+for (const t of IDEAS) { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = () => { prompt.value = t; grow(); syncSend(); prompt.focus(); }; $("#ideas").append(b); }
+
+// ---------------- video type, count and length ----------------
+const KINDS = [
+  { id: "reels", k: "▮", name: "Reels / Shorts", show: "len", len: 30, aspect: "9:16" },
+  { id: "short", k: "▶", name: "Short video", show: "len", len: 90, aspect: "9:16" },
+  { id: "long", k: "▬", name: "Long video", show: "long", mins: 10, aspect: "16:9" },
+  { id: "autoclip", k: "✂", name: "Auto-clip reels", show: "clip", min: 25, max: 35, ctype: "auto", aspect: "9:16" },
+  { id: "podcast", k: "🎙", name: "Podcast clips", show: "clip", min: 30, max: 60, ctype: "podcast", aspect: "9:16" },
+  { id: "kids", k: "☾", name: "Kids story", show: "len", len: 120, aspect: "16:9", style: "Calm kids bedtime" },
+  { id: "ad", k: "◆", name: "Product ad", show: "len", len: 30, aspect: "9:16", style: "Product ad" },
+  { id: "explainer", k: "◎", name: "Explainer", show: "len", len: 60, aspect: "16:9", style: "Explainer" },
+];
+const isClip = (id) => (KINDS.find((k) => k.id === id) || {}).show === "clip";
+const FIELDS = { count: "#optCount", len: "#optLen", hours: "#optHours", mins: "#optMins", clipCount: "#optClipCount", clipMin: "#optClipMin", clipMax: "#optClipMax", ctype: "#optCType", framing: "#optFraming", aspect: "#optAspect", res: "#optRes", style: "#optStyle", lang: "#optLang" };
+let kind = LS.get("kind", "reels");
+const savedOpts = LS.get("opts2", {});
+for (const [k, sel] of Object.entries(FIELDS)) { if (savedOpts[k] !== undefined) $(sel).value = savedOpts[k]; $(sel).addEventListener("change", () => { validate(); LS.set("opts2", rawOpts()); }); $(sel).addEventListener("input", validate); }
+function rawOpts() { const o = {}; for (const [k, sel] of Object.entries(FIELDS)) o[k] = $(sel).value; return o; }
+$("#kinds").innerHTML = KINDS.map((k) => `<button type="button" role="radio" data-kind="${k.id}" aria-checked="false"><span class="k" aria-hidden="true">${k.k}</span>${k.name}</button>`).join("") +
+  `<button type="button" class="info" data-info="kinds" aria-label="About: video types" style="align-self:center">i</button>`;
+function setKind(id, applyDefaults) {
+  const k = KINDS.find((x) => x.id === id) || KINDS[0]; kind = k.id; LS.set("kind", kind);
+  document.querySelectorAll("#kinds [data-kind]").forEach((b) => { b.setAttribute("aria-checked", String(b.dataset.kind === kind)); b.tabIndex = b.dataset.kind === kind ? 0 : -1; });
+  document.querySelectorAll(".opts [data-show]").forEach((el) => { const sh = el.dataset.show; el.hidden = sh === "make" ? k.show === "clip" : sh !== k.show; });
+  if (applyDefaults) {
+    if (k.len) $("#optLen").value = k.len;
+    if (k.mins) { $("#optHours").value = Math.floor(k.mins / 60); $("#optMins").value = k.mins % 60; }
+    if (k.min) { $("#optClipMin").value = k.min; $("#optClipMax").value = k.max; $("#optCType").value = k.ctype; }
+    if (k.aspect) $("#optAspect").value = k.aspect;
+    if (k.style) $("#optStyle").value = k.style;
+    LS.set("opts2", rawOpts());
+  }
+  $("#kindHint").textContent = k.show === "clip" ? "Attach your long video (and its .srt subtitles if you have them), then Generate. The clips are cut here in the app."
+    : "Enter to generate · Shift+Enter for a new line · paste or drop files";
+  $("#prompt").placeholder = k.show === "clip" ? "Optional: what should the clips focus on? (e.g. the funniest moments, every tip about sleep)" : "Describe your video idea, upload references, or tell your AI assistant what to create...";
+  validate(); syncSend();
+}
+$("#kinds").addEventListener("click", (e) => { const b = e.target.closest("[data-kind]"); if (b) setKind(b.dataset.kind, true); });
+$("#kinds").addEventListener("keydown", (e) => { if (!/Arrow(Left|Right)/.test(e.key)) return; const i = KINDS.findIndex((k) => k.id === kind); const n = KINDS[(i + (e.key === "ArrowRight" ? 1 : KINDS.length - 1)) % KINDS.length]; setKind(n.id, true); $(`#kinds [data-kind="${n.id}"]`).focus(); e.preventDefault(); });
+$("#optCType").addEventListener("change", () => { const r = MXClip.TYPES[$("#optCType").value]; if (r) { $("#optClipMin").value = r[0]; $("#optClipMax").value = r[1]; validate(); LS.set("opts2", rawOpts()); } });
+const num = (sel) => Number($(sel).value);
+function validate() {
+  const bad = []; const mark = (sel, ok) => { $(sel).classList.toggle("bad", !ok); if (!ok) bad.push(sel); };
+  const k = KINDS.find((x) => x.id === kind);
+  if (k.show === "clip") { const a = num("#optClipMin"), b = num("#optClipMax"); mark("#optClipMin", a >= 3 && a <= 180); mark("#optClipMax", b >= 3 && b <= 180 && b >= a); mark("#optClipCount", num("#optClipCount") >= 1 && num("#optClipCount") <= 50); }
+  else { mark("#optCount", num("#optCount") >= 1 && num("#optCount") <= 50);
+    if (k.show === "len") mark("#optLen", num("#optLen") >= 5 && num("#optLen") <= 600);
+    if (k.show === "long") { const t = num("#optHours") * 60 + num("#optMins"); mark("#optHours", num("#optHours") >= 0 && num("#optHours") <= 24 && t >= 1); mark("#optMins", num("#optMins") >= 0 && num("#optMins") <= 59 && t >= 1); } }
+  return bad;
+}
+const BAD_MSG = { "#optClipMin": "Shortest clip: 3–180 seconds.", "#optClipMax": "Longest clip: 3–180 seconds, and not shorter than the shortest.", "#optClipCount": "Clips: 1–50.", "#optCount": "How many: 1–50 videos.", "#optLen": "Length: 5–600 seconds (10 min). For longer, pick Long video.", "#optHours": "Long video: 1 minute up to 24 hours.", "#optMins": "Minutes: 0–59." };
+function readOpts() {
+  const o = rawOpts(); const k = KINDS.find((x) => x.id === kind);
+  o.type = kind; o.typeName = k.name;
+  o.seconds = k.show === "long" ? num("#optHours") * 3600 + num("#optMins") * 60 : num("#optLen");
+  o.count = k.show === "clip" ? num("#optClipCount") : num("#optCount");
+  o.dur = k.show === "long" ? `${num("#optHours") ? num("#optHours") + " h " : ""}${num("#optMins")} min` : k.show === "clip" ? `${o.clipMin}–${o.clipMax} s clips` : `${o.seconds} s`;
+  return o;
+}
+function describe(o) { return o.type ? `${o.count} × ${o.typeName} · ${o.dur} · ${o.aspect} · ${o.res}${isClip(o.type) ? "" : " · " + o.style} · ${o.lang}` : `${o.dur}s · ${o.aspect} · ${o.res} · ${o.style} · ${o.lang}`; }
+
+// ---------------- info and guide ----------------
+const INFO = {
+  kinds: "<b>Video types</b><ul><li><b>Reels / Shorts</b>: vertical videos up to 3 min (Instagram Reels, YouTube Shorts); TikTok allows up to 10 min.</li><li><b>Short video</b>: a standalone short, usually 1–3 min.</li><li><b>Long video</b>: YouTube-style; set any length up to 24 h. The team writes chapters with timestamps.</li><li><b>Auto-clip reels</b>: attach your long video; the app finds the best moments and cuts them into reels right here.</li><li><b>Podcast clips</b>: the same, tuned for talk (30–60 s).</li><li><b>Kids story</b>, <b>Product ad</b>, <b>Explainer</b>: presets with the right style and length.</li></ul>",
+  count: "<b>How many</b>: the team makes this many separate videos (1–50), each with its own hook. The video-factory script gets one variation per video.",
+  len: "<b>Length</b> of each video in seconds (5–600). Typical: Reels/Shorts 15–60 s (max 3 min), TikTok up to 10 min. For anything longer, pick <b>Long video</b>.",
+  long: "<b>Long video length</b>: hours and minutes, from 1 minute up to 24 hours. Videos over 10 min get a chapter outline with timestamps.",
+  clipcount: "<b>Clips</b>: how many reels to cut from your video (1–50). The best moments are picked first and never overlap.",
+  cliplen: "<b>Clip length</b>: the shortest and longest each clip may be, 3–180 s (3 min). Popular: 25–35 s for most reels, up to 60 s for stories and podcasts, up to 2 min when the moment needs it. Clips start on the hook and end after the payoff.",
+  ctype: "<b>Content type</b> sets a proven length range: funny 10–25 s, quotes 15–30 s, tips 20–45 s, stories and podcasts 30–60 s, promos 15–30 s, kids 15–40 s, trends 7–20 s. You can still change the numbers.",
+  framing: "<b>Framing</b>: <b>Fill</b> crops the centre so the subject fills the vertical frame. <b>Fit</b> keeps the whole picture and fills the bars with a blurred copy.",
+  aspect: "<b>Aspect ratio</b>: 9:16 for Reels, Shorts and TikTok; 16:9 for YouTube; 1:1 and 4:5 for feed posts.",
+  res: "<b>Resolution</b> of the result. 1080p is the standard for every platform. Clips cut in the app are made at up to 1080p.",
+  style: "<b>Style</b> guides the look, voice, pacing and music the team plans.",
+  lang: "<b>Language</b> for the script, captions and voice input.",
+  mode: "<b>Full team</b>: the supreme agent writes the brief, then 6 specialists work one after another (7 AI calls, best quality). <b>Fast</b>: one AI call writes every section (saves free limits).",
+  model: "<b>AI model</b>: who does the thinking.<ul><li><b>Built-in planner</b>: free, offline, no key. Ready-to-use structure, timings and prompts; template wording.</li><li><b>Free tier</b> (Gemini, Groq, OpenRouter, GitHub Models): real AI writing inside this app with your own free key. Daily limits apply.</li><li><b>Paid</b>: Claude API and OpenAI API, only through your own secure server.</li><li><b>Opens another app</b>: your ChatGPT or Claude account in a new tab; you paste the answer back.</li></ul>",
+  keys: "<b>Free AI keys</b>: get one in a minute from the provider's site, paste it here, and that model works inside this app. Keys stay on this device. Gemini is the best free choice: it also reads images, PDFs, audio and video.",
+  server: "<b>Secure server</b>: your own MmannXdream Control Center on Cloudflare's free plan. It holds paid keys so they never sit in the app.",
+  name: "<b>Supreme super agent name</b>: the commander shown in the workspace and used in the team's instructions. Stays on this device.",
+};
+const GUIDE = [
+  ["Make videos", ["Pick a <b>video type</b>, set <b>how many</b> and the <b>length</b>, choose aspect, resolution, style and language, describe the idea, then press <b>Generate</b>.", "The supreme agent writes the brief; Script, Video prompts, Visuals, Edit plan, Voice and QC follow. Download the plan (.md) or the video-factory script (.json)."]],
+  ["Auto-clip reels from a long video", ["Pick <b>Auto-clip reels</b> or <b>Podcast clips</b>, attach the video (any size; it never leaves your device) and, if you have them, its <b>.srt</b> subtitles.", "Set the number of clips and the clip length (3 s to 3 min). Press Generate: moments are found, you can adjust each start and end, preview, then <b>Render</b> them in the app with the hook title and captions burned in.", "Rendering plays each clip once in real time (a 30 s clip takes about 30 s). Keep the app open."]],
+  ["Models", ["<b>Built-in planner</b> works with no key and no internet.", "For written scripts, add a free key in <b>Settings → Free AI keys</b> (Gemini recommended) or right from the model picker.", "Paid models are always labelled Paid and only run through your own server."]],
+  ["Prompt box", ["<b>Attach</b> (or drag and drop, or paste) images, video, PDF, text and audio. <b>Voice</b> turns speech into text. <b>History</b> and <b>Save</b> keep your prompts. <b>Clear</b> empties the box.", "Enter generates; Shift+Enter adds a new line. Switching model keeps your prompt and files."]],
+  ["Results", ["Each step shows its progress; a failed step has <b>Retry</b> and <b>Switch model</b>.", "Runs are kept on this device. <b>Reuse</b> puts a prompt back in the box."]],
+];
+$("#guideBody").innerHTML = GUIDE.map(([h, ps]) => `<h3>${h}</h3><ul>${ps.map((x) => `<li>${x}</li>`).join("")}</ul>`).join("");
+$("#guideBtn").onclick = () => $("#guide").showModal(); $("#guideClose").onclick = () => $("#guide").close();
+let infoFor = null;
+function showInfo(btn) {
+  const pop = $("#infoPop"); if (infoFor === btn && !pop.hidden) return hideInfo();
+  hideInfo(); infoFor = btn; btn.setAttribute("aria-expanded", "true");
+  pop.innerHTML = INFO[btn.dataset.info] || ""; pop.hidden = false;
+  const host = btn.closest("dialog"); if (host && pop.parentElement !== host) host.append(pop); else if (!host && pop.parentElement !== document.body) document.body.append(pop);
+  const r = btn.getBoundingClientRect(); const w = pop.offsetWidth, h = pop.offsetHeight;
+  let x = Math.min(innerWidth - w - 12, Math.max(12, r.left + r.width / 2 - w / 2)); let y = r.top - h - 8; if (y < 8) y = r.bottom + 8;
+  pop.style.left = x + "px"; pop.style.top = Math.min(y, innerHeight - h - 8) + "px";
+}
+function hideInfo() { $("#infoPop").hidden = true; if (infoFor) infoFor.setAttribute("aria-expanded", "false"); infoFor = null; }
+document.addEventListener("click", (e) => { const b = e.target.closest(".info"); if (b) { e.preventDefault(); e.stopPropagation(); showInfo(b); return; } if (!e.target.closest("#infoPop")) hideInfo(); }, true);
+addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#infoPop").hidden) { const b = infoFor; hideInfo(); b && b.focus(); } });
+addEventListener("scroll", hideInfo, { passive: true });
+
+// ---------------- attachments ----------------
+const MAX_FILE = 8 * 1024 * 1024, MAX_FILES = 10;
+const iconFor = (m) => m.startsWith("video/") ? "🎬" : m.startsWith("audio/") ? "🎵" : m === "application/pdf" ? "📄" : m.startsWith("image/") ? "🖼" : "📝";
+const human = (n) => n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+function guessMime(f) {
+  if (/\.(srt|vtt|md|txt|csv)$/i.test(f.name || "")) return /\.vtt$/i.test(f.name) ? "text/vtt" : "text/plain";
+  if (f.type) return f.type;
+  const ext = (f.name.split(".").pop() || "").toLowerCase();
+  return { md: "text/markdown", txt: "text/plain", csv: "text/csv", json: "application/json", srt: "text/plain", vtt: "text/vtt" }[ext] || "application/octet-stream";
+}
+function addFiles(list) {
+  for (const f of list) {
+    if (files.length >= MAX_FILES) { toast(`Up to ${MAX_FILES} files per prompt.`); break; }
+    let mime = guessMime(f); if (mime === "application/json") mime = "text/plain";
+    const ok = /^(image|video|audio|text)\//.test(mime) || mime === "application/pdf";
+    const item = { id: Math.random().toString(36).slice(2), file: f, name: f.name || "pasted-image.png", mime, size: f.size, data: null, progress: 0, thumb: null, error: null };
+    if (!ok) item.error = "Unsupported type";
+    else if (f.size > MAX_FILE && mime.startsWith("video/")) { item.local = true; item.progress = 1; }   // big videos stay on the device (clip studio); not sent to AI
+    else if (f.size > MAX_FILE) item.error = "Over 8 MB";
+    files.push(item);
+    if (item.local) videoThumb(item); else if (!item.error) read(item);
+  }
+  renderFiles(); syncSend();
+}
+function read(item) {
+  const r = new FileReader();
+  r.onprogress = (e) => { if (e.lengthComputable) { item.progress = Math.min(0.99, e.loaded / e.total); bar(item); } };
+  r.onerror = () => { item.error = "Couldn't read file"; renderFiles(); syncSend(); };
+  r.onload = () => { item.data = String(r.result).split(",")[1] || ""; item.progress = 1; renderFiles(); syncSend(); };
+  r.readAsDataURL(item.file);
+  if (item.mime.startsWith("image/")) item.thumb = URL.createObjectURL(item.file);
+  else if (item.mime.startsWith("video/")) videoThumb(item);
+}
+function videoThumb(item) {
+  const v = document.createElement("video"); v.muted = true; v.preload = "metadata"; v.src = URL.createObjectURL(item.file);
+  v.onloadeddata = () => { v.currentTime = Math.min(0.5, (v.duration || 1) / 2); };
+  v.onseeked = () => { try { const c = document.createElement("canvas"); c.width = 184; c.height = 128; const g = c.getContext("2d");
+    const s = Math.max(c.width / v.videoWidth, c.height / v.videoHeight); g.drawImage(v, (c.width - v.videoWidth * s) / 2, (c.height - v.videoHeight * s) / 2, v.videoWidth * s, v.videoHeight * s);
+    item.thumb = c.toDataURL("image/jpeg", 0.7); renderFiles(); } catch (e) {} const u = v.src; v.onseeked = null; v.removeAttribute("src"); v.load(); URL.revokeObjectURL(u); };
+}
+function bar(item) { const el = document.querySelector(`[data-f="${item.id}"] .bar i`); if (el) el.style.width = Math.round(item.progress * 100) + "%"; }
+function renderFiles() {
+  const box = $("#files"); box.hidden = !files.length;
+  box.innerHTML = files.map((f) => {
+    const canRead = MXAI.accepts(current, f.mime) || (f.mime.startsWith("text/") && MXAI.ROUTES[current] && MXAI.ROUTES[current].kind !== "handoff");
+    const meta = f.error ? f.error : f.progress < 1 ? "Reading…" : f.local ? human(f.size) + " · on device" : isClip(kind) && f.mime.startsWith("video/") ? human(f.size) + " · to clip" : canRead ? human(f.size) : "Name only on this model";
+    return `<div class="file${f.error ? " err" : ""}" data-f="${f.id}" title="${esc(f.name)}">
+      <div class="th">${f.thumb ? `<img src="${esc(f.thumb)}" alt="">` : iconFor(f.mime)}</div>
+      <div class="nm">${esc(f.name)}</div><div class="meta${f.error || (!canRead && !f.local && !isClip(kind)) ? " warn" : ""}">${esc(meta)}</div>
+      <div class="bar"><i style="width:${Math.round(f.progress * 100)}%"></i></div>
+      <button type="button" class="x" aria-label="Remove ${esc(f.name)}" data-x="${f.id}">✕</button></div>`;
+  }).join("");
+}
+$("#files").addEventListener("click", (e) => { const id = e.target.closest("[data-x]")?.dataset.x; if (!id) return;
+  const f = files.find((x) => x.id === id); if (f && f.thumb && f.thumb.startsWith("blob:")) URL.revokeObjectURL(f.thumb);
+  files = files.filter((x) => x.id !== id); renderFiles(); syncSend(); prompt.focus(); });
+$("#attachBtn").onclick = () => $("#fileIn").click();
+$("#fileIn").onchange = (e) => { addFiles(e.target.files); e.target.value = ""; };
+prompt.addEventListener("paste", (e) => { const fl = [...(e.clipboardData?.files || [])]; if (fl.length) { e.preventDefault(); addFiles(fl); toast(`Attached ${fl.length} pasted file${fl.length > 1 ? "s" : ""}.`); } });
+let dragDepth = 0; const comp = $("#composer");
+addEventListener("dragenter", (e) => { if ([...(e.dataTransfer?.types || [])].includes("Files")) { dragDepth++; comp.classList.add("drag"); } });
+addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; comp.classList.remove("drag"); } });
+addEventListener("dragover", (e) => { if ([...(e.dataTransfer?.types || [])].includes("Files")) e.preventDefault(); });
+addEventListener("drop", (e) => { if (!e.dataTransfer?.files?.length) return; e.preventDefault(); dragDepth = 0; comp.classList.remove("drag"); addFiles(e.dataTransfer.files); });
+
+// ---------------- model selector ----------------
+const CAPS = (r) => { const a = r.accepts || []; const c = [];
+  if (a.some((x) => x.startsWith("image"))) c.push("images"); if (a.includes("application/pdf")) c.push("PDF");
+  if (a.some((x) => x.startsWith("audio"))) c.push("audio"); if (a.some((x) => x.startsWith("video"))) c.push("video");
+  return r.kind === "handoff" ? "attach files in the tab it opens" : c.length ? "reads " + c.join(", ") + ", text" : "reads text files"; };
+const SUB = { builtin: "Works right here with no key and no internet. Structure, timings and prompts; template wording.", handoff: "Opens a new tab in your own account; you paste the answer back here.", direct: "Runs inside this app with your free key (sent only to this provider).", local: "Runs on your computer.", server: "Runs through your secure server." };
+function routes() {
+  const all = MXAI.list(); const s = MXAI.server();
+  if (!s || !s.providers) {
+    all.push({ id: "paid:anthropic", name: "Claude API (Opus 5.5)", provider: "Anthropic", kind: "server", tier: "paid", tierLabel: "Paid", ready: false, accepts: [], locked: "Needs your secure server and your own paid key." });
+    all.push({ id: "paid:openai", name: "OpenAI API", provider: "OpenAI", kind: "server", tier: "paid", tierLabel: "Paid", ready: false, accepts: [], locked: "Needs your secure server and your own paid key." });
+  }
+  return all;
+}
+const GROUPS = [["builtin", "In this app, no key"], ["direct", "Free AI in this app (your free key)"], ["local", "On your computer"], ["server", "Secure server"], ["handoff", "Opens another app"]];
+function cur() { return routes().find((r) => r.id === current) || routes()[0]; }
+function renderModelBtn() {
+  const r = cur(); current = r.id;
+  $("#modelName").textContent = r.name; const b = $("#modelBadge"); b.className = "badge b-" + r.tier; b.textContent = r.tierLabel;
+  $("#routeHint").textContent = r.kind === "handoff" ? `${r.name}: opens another app` : r.kind === "builtin" ? "Runs in this app · no key" : !r.ready ? `${r.name}: add your free key` : `${r.name}${r.model ? " · " + r.model : ""} · in this app`;
+  renderFiles();
+}
+function openModels() {
+  const pop = $("#modelPop"); const list = routes();
+  pop.innerHTML = GROUPS.map(([k, label]) => { const rs = list.filter((r) => r.kind === k); if (!rs.length) return "";
+    return `<h4>${label}</h4>` + rs.map((r) => `<button type="button" class="opt" role="option" data-id="${esc(r.id)}" aria-selected="${r.id === current}" ${r.locked ? 'aria-disabled="true"' : ""}>
+      <span class="t">${esc(r.name)} <span class="caps">· ${esc(r.provider)}</span></span><span class="badge b-${esc(r.tier)}">${esc(r.tierLabel)}</span>
+      <span class="s">${esc(r.locked || (r.ready ? SUB[r.kind] : "Tap to add your free key, right here."))} <span class="caps">${esc(r.locked || r.kind === "builtin" ? "" : CAPS(r))}${r.model ? " · " + esc(r.model) : ""}</span></span></button>
+      ${keyFor === r.id ? `<div class="inkey"><label class="sr" for="inkey-${r.id}">${esc(r.name)} key</label><input id="inkey-${r.id}" type="password" autocomplete="off" placeholder="Paste your free ${esc(r.name)} key">
+        <button type="button" class="btn pri" data-savekey="${r.id}">Save &amp; use</button><a class="btn" href="${esc(MXAI.KEY_HELP[r.id] || "#")}" target="_blank" rel="noopener noreferrer">Get a free key ↗</a></div>` : ""}`).join(""); }).join("") +
+    `<div class="foot"><button type="button" class="btn" id="popKeys">All keys…</button><button type="button" class="btn" id="popServer">Secure server…</button></div>
+     <p class="empty" style="font-size:11.5px">Free tiers have daily or per-minute limits. Paid models are never labelled free. Switching keeps your prompt and files.</p>`;
+  pop.hidden = false; $("#modelBtn").setAttribute("aria-expanded", "true"); place(pop);
+  (pop.querySelector('[aria-selected="true"]') || pop.querySelector(".opt")).focus();
+  $("#popServer").onclick = () => { closePops(); openSettings(true); }; $("#popKeys").onclick = () => { closePops(); openSettings(); };
+  if (keyFor) { const i = $("#inkey-" + keyFor); if (i) i.focus(); }
+}
+let keyFor = null;
+$("#modelPop").addEventListener("click", (e) => {
+  const sk = e.target.closest("[data-savekey]"); if (sk) { const id = sk.dataset.savekey; const v = $("#inkey-" + id).value.trim(); if (v.length < 10) return toast("That key looks too short."); MXAI.setKey(id, v); keyFor = null; pick(id); toast("Key saved on this device. " + MXAI.ROUTES[id].name + " now runs in the app."); return; }
+  const o = e.target.closest(".opt"); if (!o) return;
+  const r = routes().find((x) => x.id === o.dataset.id);
+  if (r && r.kind === "direct" && !r.ready) { keyFor = keyFor === r.id ? null : r.id; openModels(); return; }
+  pick(o.dataset.id); });
+$("#modelPop").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches(".inkey input")) { e.preventDefault(); e.target.parentElement.querySelector("[data-savekey]").click(); } });
+$("#modelPop").addEventListener("keydown", (e) => {
+  const opts = [...$("#modelPop").querySelectorAll(".opt")]; const i = opts.indexOf(document.activeElement);
+  if (e.key === "ArrowDown") { e.preventDefault(); opts[(i + 1) % opts.length].focus(); }
+  if (e.key === "ArrowUp") { e.preventDefault(); opts[(i - 1 + opts.length) % opts.length].focus(); }
+  if (e.key === "Home") { e.preventDefault(); opts[0].focus(); } if (e.key === "End") { e.preventDefault(); opts[opts.length - 1].focus(); }
+});
+function pick(id) {
+  const r = routes().find((x) => x.id === id); if (!r) return;
+  if (r.locked) { toast(r.locked + " Open Settings → Secure server."); return; }
+  current = id; LS.set("model", id); renderModelBtn(); closePops(); $("#modelBtn").focus();
+  say(`${r.name} selected. ${r.tierLabel}.`);
+  if (r.kind === "handoff") toast(`${r.name} opens in a new tab in your account. Pick Built-in or a free AI model to stay in this app.`);
+}
+$("#modelBtn").onclick = () => $("#modelPop").hidden ? (closePops(), openModels()) : closePops();
+function place(pop) {
+  const r = $("#composer").getBoundingClientRect(); const above = r.top - 70, below = innerHeight - r.bottom - 16;
+  const sheet = Math.max(above, below) < 360; pop.classList.toggle("sheet", sheet);
+  const down = !sheet && above < 320 && below > above; pop.classList.toggle("below", down);
+  pop.style.maxHeight = sheet ? "" : Math.max(200, Math.min(560, down ? below : above)) + "px";
+}
+function closePops() { keyFor = null; for (const p of ["#modelPop", "#histPop"]) $(p).hidden = true; $("#modelBtn").setAttribute("aria-expanded", "false"); $("#histBtn").setAttribute("aria-expanded", "false"); }
+addEventListener("click", (e) => { if (e.target.isConnected && !e.target.closest(".pop,#modelBtn,#histBtn")) closePops(); });
+addEventListener("keydown", (e) => { if (e.key === "Escape" && (!$("#modelPop").hidden || !$("#histPop").hidden)) { closePops(); prompt.focus(); } });
+
+// ---------------- history & saved ----------------
+let histTab = "history";
+function pushHistory(t) { const h = LS.get("history", []).filter((x) => x !== t); h.unshift(t); LS.set("history", h.slice(0, 50)); }
+function openHist() {
+  const pop = $("#histPop"); const list = LS.get(histTab, []);
+  pop.innerHTML = `<div class="tabs" role="tablist"><button type="button" role="tab" data-tab="history" aria-selected="${histTab === "history"}">Recent</button><button type="button" role="tab" data-tab="saved" aria-selected="${histTab === "saved"}">Saved</button></div>` +
+    (list.length ? list.map((t, i) => `<div class="list-item"><button type="button" class="use" data-i="${i}" title="${esc(t)}">${esc(t)}</button>
+      ${histTab === "history" ? `<button type="button" class="mini" data-star="${i}" aria-label="Save prompt">☆</button>` : ""}<button type="button" class="mini" data-del="${i}" aria-label="Delete">✕</button></div>`).join("")
+      : `<p class="empty">${histTab === "history" ? "Prompts you generate appear here." : "Save a prompt with the bookmark button."}</p>`);
+  pop.hidden = false; $("#histBtn").setAttribute("aria-expanded", "true"); place(pop);
+}
+$("#histBtn").onclick = () => $("#histPop").hidden ? (closePops(), openHist()) : closePops();
+$("#histPop").addEventListener("click", (e) => {
+  const t = e.target.closest("button"); if (!t) return; e.stopPropagation(); const list = LS.get(histTab, []);
+  if (t.dataset.tab) { histTab = t.dataset.tab; openHist(); }
+  else if (t.dataset.i) { prompt.value = list[+t.dataset.i]; grow(); syncSend(); LS.set("draft", prompt.value); closePops(); prompt.focus(); }
+  else if (t.dataset.del) { list.splice(+t.dataset.del, 1); LS.set(histTab, list); openHist(); }
+  else if (t.dataset.star) { savePrompt(list[+t.dataset.star]); openHist(); }
+});
+function savePrompt(t) { if (!t || !t.trim()) { toast("Write a prompt first."); return; } const s = LS.get("saved", []).filter((x) => x !== t); s.unshift(t); LS.set("saved", s.slice(0, 100)); toast("Prompt saved."); }
+$("#saveBtn").onclick = () => savePrompt(prompt.value.trim());
+$("#clearBtn").onclick = () => { if (!prompt.value && !files.length) return; prompt.value = ""; LS.set("draft", ""); files = []; renderFiles(); grow(); syncSend(); prompt.focus(); toast("Cleared."); };
+
+// ---------------- voice ----------------
+// The desktop and Android apps open links in the system browser, and their built-in speech service isn't available, so they record and transcribe instead.
+const APP_SHELL = /Electron|; wv\)/.test(navigator.userAgent);
+const SR = APP_SHELL ? null : window.SpeechRecognition || window.webkitSpeechRecognition;
+const NATIVE = window.MXNative || null;               // Android app: native speech, Downloads, copy, share
+const LANG_CODE = () => ({ English: "en-US", Hindi: "hi-IN", Hinglish: "en-IN" }[$("#optLang").value] || navigator.language);
+let mic = null;
+function setRec(on, label) { $("#micBtn").classList.toggle("rec", on); $("#micBtn").setAttribute("aria-pressed", String(on)); $("#live").hidden = !on; if (label) $("#liveTxt").textContent = label; }
+function tick() { if (!mic) return; const s = Math.floor((Date.now() - mic.t0) / 1000); $("#liveT").textContent = `${mic.kind === "sr" ? "Listening" : "Recording"} ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
+function startMic() {
+  if (mic) return stopMic();
+  if (window.__MX_PREVIEW) return toast("Voice works in the installed app and on the website, not in this preview.");
+  if (NATIVE && NATIVE.speechAvailable()) return startNative();
+  if (SR && !LS.get("srBroken", false)) return startSR();
+  startRecorder();
+}
+function startNative() {
+  const base = prompt.value ? prompt.value.replace(/\s*$/, " ") : ""; let finalTxt = "", silent = 0;
+  mic = { kind: "native", t0: Date.now(), stopping: false, timer: setInterval(tick, 500) };
+  const restart = () => { if (mic && mic.kind === "native" && !mic.stopping) NATIVE.startSpeech(LANG_CODE()); else cleanupMic(); };
+  window.__mxNative = (type, text) => {
+    if (!mic || mic.kind !== "native") return;
+    if (type === "start") $("#liveTxt").textContent = finalTxt ? finalTxt.slice(-80) : "Speak now… your words appear in the box and stay editable.";
+    else if (type === "partial") { prompt.value = base + finalTxt + text; grow(); syncSend(); $("#liveTxt").textContent = text || "Listening…"; }
+    else if (type === "final") { if (text) { finalTxt += text + " "; silent = 0; } prompt.value = base + finalTxt; grow(); syncSend(); LS.set("draft", prompt.value); }
+    else if (type === "end") restart();
+    else if (type === "error") {
+      if ((text === "no_match" || text === "speech_timeout") && !mic.stopping && ++silent < 3) return restart();
+      const why = { insufficient_permissions: "Microphone permission was denied. Allow it in Android Settings → Apps → MmannXdream.", network: "Speech service needs internet, or a downloaded offline language.", busy: "The speech service is busy. Try again.", audio: "The microphone is in use by another app." }[text];
+      cleanupMic(); if (why) toast(why); else if (text !== "no_match" && text !== "speech_timeout") toast("Voice input error: " + text);
+    }
+  };
+  setRec(true, "Starting…"); say("Listening"); NATIVE.startSpeech(LANG_CODE());
+}
+function startSR() {
+  const rec = new SR(); rec.continuous = true; rec.interimResults = true;
+  rec.lang = LANG_CODE();
+  const base = prompt.value ? prompt.value.replace(/\s*$/, " ") : ""; let finalTxt = "";
+  mic = { kind: "sr", rec, t0: Date.now(), stopping: false, timer: setInterval(tick, 500) };
+  rec.onresult = (e) => { let interim = ""; for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) finalTxt += r[0].transcript; else interim += r[0].transcript; }
+    prompt.value = base + finalTxt + interim; grow(); syncSend(); $("#liveTxt").textContent = interim || finalTxt.slice(-80) || "Listening…"; };
+  rec.onerror = (e) => {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") { cleanupMic(); toast("Microphone permission was denied. Allow it in your browser or app settings."); }
+    else if (e.error === "network" || e.error === "language-not-supported") { LS.set("srBroken", true); cleanupMic(); toast("Live captions aren't available here. Switching to recording mode."); startRecorder(); }
+    else if (e.error !== "no-speech" && e.error !== "aborted") toast("Voice input error: " + e.error);
+  };
+  rec.onend = () => { if (mic && mic.rec === rec && !mic.stopping) { try { rec.start(); } catch (err) { cleanupMic(); } } else if (mic && mic.rec === rec) cleanupMic(); };
+  try { rec.start(); setRec(true, "Speak now… your words appear in the box and stay editable."); say("Listening"); } catch (err) { cleanupMic(); startRecorder(); }
+}
+async function startRecorder() {
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { toast("This browser has no microphone support."); return; }
+  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { toast("Microphone permission was denied."); return; }
+  const mr = new MediaRecorder(stream); const chunks = [];
+  mic = { kind: "mr", mr, stream, t0: Date.now(), timer: setInterval(tick, 500) };
+  mr.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  mr.onstop = async () => {
+    stream.getTracks().forEach((t) => t.stop());
+    const type = mr.mimeType || "audio/webm"; const ext = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm";
+    const file = new File([new Blob(chunks, { type })], `voice-note.${ext}`, { type: type.split(";")[0] });
+    cleanupMic();
+    const gem = MXAI.ready("gemini") ? "gemini" : MXAI.ready("server:gemini") ? "server:gemini" : null;
+    if (!gem) { addFiles([file]); toast("Recording attached. Connect Gemini (free) to turn speech into text."); return; }
+    toast("Transcribing…");
+    try {
+      const b64 = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(file); });
+      const res = await MXAI.chat(gem, "You transcribe speech. Return only the words spoken, no notes.", [{ role: "user", parts: [{ type: "file", mime: file.type, name: file.name, data: b64 }, { type: "text", text: "Transcribe this recording." }] }]);
+      prompt.value = (prompt.value ? prompt.value.replace(/\s*$/, " ") : "") + res.text.trim(); grow(); syncSend(); LS.set("draft", prompt.value); prompt.focus(); toast("Transcribed. Edit it before you send.");
+    } catch (e) { addFiles([file]); toast("Couldn't transcribe (" + e.message + "). The recording is attached instead."); }
+  };
+  mr.start(); setRec(true, "Recording… press Stop to transcribe."); say("Recording");
+}
+function stopMic() { if (!mic) return;
+  if (mic.kind === "native") { mic.stopping = true; NATIVE.stopSpeech(); const m = mic; setTimeout(() => { if (mic === m) cleanupMic(); }, 1500); return; }
+  if (mic.kind === "sr") { mic.stopping = true; try { mic.rec.stop(); } catch (e) { cleanupMic(); } } else mic.mr.state !== "inactive" && mic.mr.stop(); }
+function cleanupMic() { if (mic) clearInterval(mic.timer); mic = null; setRec(false); LS.set("draft", prompt.value); }
+$("#micBtn").onclick = startMic; $("#liveStop").onclick = stopMic;
+
+// ---------------- markdown (safe) ----------------
+function md(src) {
+  const blocks = String(src || "").split(/```/); let out = "";
+  blocks.forEach((b, i) => {
+    if (i % 2) { const nl = b.indexOf("\n"); const code = nl >= 0 ? b.slice(nl + 1) : b; const n = code.split("\n").length; const lang = nl > 0 ? b.slice(0, nl).trim() : "";
+      const pre = `<pre><code>${esc(code)}</code></pre>`; out += n > 14 ? `<details><summary>${esc(lang ? lang.toUpperCase() : "Code")} · ${n} lines (tap to show)</summary>${pre}</details>` : pre; return; }
+    const lines = b.split("\n"); let list = null, para = [], table = [];
+    const inl = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>").replace(/(^|\s)\*(\S[^*]*?)\*(?=\s|$)/g, "$1<i>$2</i>");
+    const flush = () => { if (para.length) { out += `<p>${para.map(inl).join("<br>")}</p>`; para = []; } if (list) { out += `</${list}>`; list = null; }
+      if (table.length) { const rows = table.filter((r) => !/^\|?\s*:?-{2,}/.test(r)); out += "<table>" + rows.map((r, j) => "<tr>" + r.replace(/^\||\|$/g, "").split("|").map((c) => j ? `<td>${inl(c.trim())}</td>` : `<th>${inl(c.trim())}</th>`).join("") + "</tr>").join("") + "</table>"; table = []; } };
+    for (const l of lines) {
+      let m;
+      if (/^\s*\|.*\|\s*$/.test(l)) { if (para.length || list) { const t = table; table = []; flush(); table = t; } table.push(l.trim()); continue; } else if (table.length) flush();
+      if ((m = l.match(/^(#{1,4})\s+(.*)/))) { flush(); out += `<h3>${inl(m[2])}</h3>`; }
+      else if ((m = l.match(/^\s*[-*•]\s+(.*)/))) { if (para.length) { const p = para; para = []; out += `<p>${p.map(inl).join("<br>")}</p>`; } if (list !== "ul") { if (list) out += `</${list}>`; out += "<ul>"; list = "ul"; } out += `<li>${inl(m[1])}</li>`; }
+      else if ((m = l.match(/^\s*\d+[.)]\s+(.*)/))) { if (para.length) { const p = para; para = []; out += `<p>${p.map(inl).join("<br>")}</p>`; } if (list !== "ol") { if (list) out += `</${list}>`; out += "<ol>"; list = "ol"; } out += `<li>${inl(m[1])}</li>`; }
+      else if (!l.trim()) flush();
+      else { if (list) { out += `</${list}>`; list = null; } para.push(l); }
+    }
+    flush();
+  });
+  return out;
+}
+
+// ---------------- runs ----------------
+function saveRuns() { while (!LS.set("runs", runs.slice(0, 12))) { if (!runs.length) break; runs = runs.slice(0, Math.max(0, Math.min(runs.length, 12) - 1)); } }
+function renderRuns() {
+  $("#ideas").hidden = runs.length > 0;
+  const playing = [...document.querySelectorAll("#runs video")].filter((v) => !v.paused).map((v) => v.id);
+  $("#runs").innerHTML = runs.slice().reverse().map((r) => r.kind === "clips" ? `<article class="run" id="run-${r.id}">${clipHTML(r)}</article>` : runHTML(r)).join("");
+  for (const id of playing) { const v = document.getElementById(id); if (v) v.play().catch(() => {}); }
+}
+function stepHTML(run, s) {
+  const a = TEAM.find((t) => t.id === s.id) || { icon: "•", name: s.id };
+  const st = s.status === "running" ? `<span class="st running"><span class="spin" aria-hidden="true"></span>Working…</span>`
+    : s.status === "done" ? `<span class="st done">✓ Done</span>` : s.status === "error" ? `<span class="st error">⚠ Failed</span>`
+    : s.status === "waiting" ? `<span class="st">Waiting for your paste</span>` : `<span class="st">Queued</span>`;
+  const open = s.open ?? (s.status === "error" || (s.status === "done" && s.id === "qc"));
+  const by = a.by === "supreme" ? supreme() : "Specialist";
+  return `<div class="step ${s.status}" data-run="${run.id}" data-step="${s.id}">
+    <button type="button" class="sh" aria-expanded="${!!open}" data-toggle="1"><span class="ic" aria-hidden="true">${a.icon}</span>
+      <span class="nm">${esc(a.name)}<small>${esc(by)}</small></span>${st}</button>
+    ${open && s.text ? `<div class="out">${md(s.text)}</div>${s.via ? `<div class="via">via ${esc(s.via)}</div>` : ""}` : ""}
+    ${s.status === "error" ? `<div class="errbox" role="alert">${esc(s.error)}<div class="row"><button type="button" class="btn pri" data-retry="1">Retry</button>
+      <button type="button" class="btn" data-switch="1">Switch model</button>${s.setup ? `<a class="btn" href="connectors.html">Set up keys</a>` : ""}</div></div>` : ""}</div>`;
+}
+function runHTML(run) {
+  const done = run.steps.every((s) => s.status === "done"); const working = run.steps.some((s) => s.status === "running");
+  const json = done ? extractJSON(run) : null;
+  return `<article class="run" id="run-${run.id}">
+    <div class="run-h"><div style="flex:1"><div class="q">${esc(run.prompt)}</div>
+      <div class="meta">${esc(run.routeName)} · ${esc(run.mode === "fast" ? "Fast" : "Full team")} · ${esc(describe(run.opts))}${run.files.length ? " · 📎 " + esc(run.files.join(", ")) : ""}</div></div>
+      <button type="button" class="btn" data-reuse="${run.id}" title="Put this prompt back in the box">Reuse</button><button type="button" class="btn" data-remove="${run.id}" aria-label="Delete this run">✕</button></div>
+    <div class="orch${working ? " busy" : ""}"><span class="sig" aria-hidden="true"></span><span><b>${esc(run.supreme || supreme())}</b> ${working ? "is commanding the team…" : done ? "approved the package." : run.steps.some((s) => s.status === "waiting") ? "is waiting for your answer from " + esc(run.routeName) + "." : "paused the team."}</span></div>
+    ${run.handoff && run.steps.some((s) => s.status === "waiting") ? `<div class="handoff"><p class="note" style="color:var(--dim);font-size:13px">Open ${esc(run.routeName)} in a new tab with the full brief. ${run.files.length ? "Attach your files there too. " : ""}When it answers, copy the whole reply and paste it here.</p>
+      <div class="row" style="margin:0 0 8px"><a class="btn pri" target="_blank" rel="noopener noreferrer" href="${esc(MXAI.ROUTES[run.route].url(run.handoffPrompt))}">Open ${esc(run.routeName)} with this brief ↗</a><button type="button" class="btn" data-copy="${run.id}">Copy prompt</button></div>
+      <label class="sr" for="paste-${run.id}">Paste the answer</label><textarea id="paste-${run.id}" placeholder="Paste ${esc(run.routeName)}'s answer here…"></textarea>
+      <div class="row"><button type="button" class="btn pri" data-paste="${run.id}">Use this answer</button></div></div>` : ""}
+    <div class="steps">${run.steps.map((s) => stepHTML(run, s)).join("")}</div>
+    ${done ? `<div class="exports"><button type="button" class="btn pri" data-md="${run.id}">Download plan (.md)</button>
+      <button type="button" class="btn" data-json="${run.id}" ${json ? "" : 'disabled title="QC did not return valid JSON. Retry QC."'}>Download tvf script (.json)</button>
+      <button type="button" class="btn" data-copyall="${run.id}">Copy all</button>${NATIVE || navigator.share ? `<button type="button" class="btn" data-share="${run.id}">Share</button>` : ""}</div>` : ""}
+  </article>`;
+}
+function extractJSON(run) {
+  const qc = run.steps.find((s) => s.id === "qc"); if (!qc || !qc.text) return null;
+  const m = qc.text.match(/```(?:json)?\s*([\s\S]*?)```/); const raw = m ? m[1] : (qc.text.match(/\{[\s\S]*\}/) || [])[0];
+  try { const j = JSON.parse(raw); return j && Array.isArray(j.variations) ? j : null; } catch (e) { return null; }
+}
+function fullMarkdown(run) {
+  return `# ${run.prompt.split("\n")[0].slice(0, 90)}\n\n_${run.routeName} · ${describe(run.opts)} · commanded by ${run.supreme}_\n\n**Idea:** ${run.prompt}\n\n` +
+    run.steps.map((s) => `## ${(TEAM.find((t) => t.id === s.id) || {}).name || s.id}\n\n${s.text || "_(empty)_"}\n`).join("\n");
+}
+async function copyText(t) { if (NATIVE) return NATIVE.copy(t); await navigator.clipboard.writeText(t); return true; }
+function download(name, text, type) {
+  if (NATIVE) { const r = NATIVE.saveFile(name, type, text); toast(r.startsWith("ERR:") ? "Couldn't save: " + r.slice(4) : "Saved to " + r); return; } const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+const slug = (t) => (t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "video");
+
+$("#runs").addEventListener("click", async (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const stepEl = b.closest(".step"); const run = runs.find((r) => r.id === (b.dataset.reuse || b.dataset.remove || b.dataset.md || b.dataset.json || b.dataset.copyall || b.dataset.share || b.dataset.paste || b.dataset.reopen || b.dataset.copy || stepEl?.dataset.run));
+  if (!run) return;
+  if (b.dataset.toggle) { const s = run.steps.find((x) => x.id === stepEl.dataset.step); s.open = !(s.open ?? (s.status === "error" || (s.status === "done" && s.id === "qc"))); renderRuns(); return; }
+  if (b.dataset.reuse) { prompt.value = run.prompt; grow(); syncSend(); LS.set("draft", prompt.value); prompt.focus(); return; }
+  if (b.dataset.remove) { if (busy && busy.run === run) return toast("Stop this run first."); runs = runs.filter((r) => r !== run); saveRuns(); renderRuns(); return; }
+  if (b.dataset.md) return download(slug(run.prompt) + "-plan.md", fullMarkdown(run), "text/markdown");
+  if (b.dataset.json) { const j = extractJSON(run); if (j) download(slug(run.prompt) + "-tvf-script.json", JSON.stringify(j, null, 2), "application/json"); return; }
+  if (b.dataset.copyall) { try { await copyText(fullMarkdown(run)); toast("Copied."); } catch (err) { toast("Copy blocked by the browser."); } return; }
+  if (b.dataset.share) { const title = run.prompt.split("\n")[0].slice(0, 80); if (NATIVE) NATIVE.share(title, fullMarkdown(run)); else navigator.share({ title, text: fullMarkdown(run) }).catch(() => {}); return; }
+  if (b.dataset.copy) { try { await copyText(run.handoffPrompt); toast("Prompt copied."); } catch (err) { toast("Copy blocked by the browser."); } return; }
+  if (b.dataset.reopen) { openHandoff(run); return; }
+  if (b.dataset.paste) { const t = $("#paste-" + run.id).value.trim(); if (!t) return toast("Paste the answer first."); applyFast(run, t, run.routeName + " (your account)"); return; }
+  if (b.dataset.retry) { if (busy) return toast("Wait for the current run, or stop it."); const s = run.steps.find((x) => x.id === stepEl.dataset.step);
+    if (run.handoff) { s.status = "waiting"; s.error = ""; renderRuns(); openHandoff(run); return; }
+    run.route = current; run.routeName = cur().name; execute(run, s.id); return; }
+  if (b.dataset.switch) { $("#modelBtn").scrollIntoView({ block: "center" }); openModels(); }
+});
+
+// ---------------- orchestration ----------------
+function partsFor(run, withFiles) {
+  const p = []; if (withFiles) for (const f of run.payload || []) p.push({ type: "file", mime: f.mime, name: f.name, data: f.data });
+  p.push({ type: "text", text: `${settingsText(run.opts)}\n\nVideo idea from the owner:\n${run.prompt}${run.files.length && !withFiles ? "\n\nAttached references: " + run.files.join(", ") : ""}` });
+  return p;
+}
+function teamContext(run, upto) {
+  return run.steps.filter((s) => s.text && TEAM.findIndex((t) => t.id === s.id) < TEAM.findIndex((t) => t.id === upto))
+    .map((s) => `### ${TEAM.find((t) => t.id === s.id).name}\n${s.text}`).join("\n\n");
+}
+const FAST_HEADS = TEAM.map((t) => t.name.toUpperCase());
+function fastInstructions() {
+  return "Work as the whole team in one answer. Use exactly these section headings, in this order, each on its own line starting with '## ':\n" +
+    TEAM.map((t, i) => `## ${FAST_HEADS[i]}\n${t.task}`).join("\n\n");
+}
+function splitFast(text) {
+  const out = {}; const re = /^#{1,3}\s*(?:\d+[.)]\s*)?(.+?)\s*$/gm; let m; const marks = [];
+  while ((m = re.exec(text))) { const h = m[1].toUpperCase().replace(/[*_]/g, "").trim(); const i = FAST_HEADS.findIndex((x) => h.startsWith(x) || h.includes(x)); if (i >= 0 && !marks.some((k) => k.i === i)) marks.push({ i, start: m.index, end: re.lastIndex }); }
+  marks.sort((a, b) => a.start - b.start);
+  marks.forEach((k, j) => { out[TEAM[k.i].id] = text.slice(k.end, j + 1 < marks.length ? marks[j + 1].start : undefined).trim(); });
+  return out;
+}
+function applyFast(run, text, via) {
+  const parts = splitFast(text);
+  if (!Object.keys(parts).length) { run.steps[0].text = text; run.steps[0].status = "done"; run.steps[0].via = via;
+    for (const s of run.steps.slice(1)) { s.status = "error"; s.error = "The answer didn't use the team's section headings, so it's all under Mission brief. Retry, or switch to Full team."; } }
+  else for (const s of run.steps) { if (parts[s.id]) { s.text = parts[s.id]; s.status = "done"; s.via = via; s.error = ""; } else { s.status = "error"; s.error = "This section was missing from the answer. Retry to ask again."; } }
+  saveRuns(); renderRuns(); say("Answer received.");
+}
+function openHandoff(run) {
+  const r = MXAI.ROUTES[run.route]; const w = window.open(r.url(run.handoffPrompt), "_blank");
+  if (w) { try { w.opener = null; } catch (e) {} } else if (!APP_SHELL) toast("Press “Open " + r.name + " with this brief” below.");
+}
+
+$("#composer").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (busy) { busy.cancel = true; toast("Stopping after the current step…"); return; }
+  const text = prompt.value.trim(); if (!text && !files.length) return;
+  if (files.some((f) => f.progress < 1 && !f.error)) return toast("Files are still loading.");
+  const bad = validate(); if (bad.length) { $(bad[0]).focus(); return toast(BAD_MSG[bad[0]]); }
+  if (isClip(kind)) return startClipRun(text);
+  const r = cur();
+  if (r.locked) return toast(r.locked);
+  if (!r.ready) { keyFor = r.id; openModels(); toast(`Paste your free ${r.name} key to run it here, or pick Built-in planner.`); return; }
+  closePops();
+  const good = files.filter((f) => !f.error && !f.local);
+  const run = { id: Date.now().toString(36), prompt: text || "Create a video from the attached references.", opts: readOpts(), route: r.id, routeName: r.name,
+    mode: r.kind === "handoff" ? "fast" : r.kind === "builtin" ? "team" : LS.get("mode", "team"), supreme: supreme(), files: good.map((f) => f.name), created: Date.now(),
+    steps: TEAM.map((t) => ({ id: t.id, status: "queued", text: "" })) };
+  Object.defineProperty(run, "payload", { value: good.map((f) => ({ name: f.name, mime: f.mime, data: f.data })), enumerable: false, writable: true });
+  if (text) pushHistory(text);
+  runs.push(run); if (runs.length > 12) runs.shift();
+  prompt.value = ""; LS.set("draft", ""); files = []; renderFiles(); grow();
+  saveRuns(); renderRuns(); $("#run-" + run.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (r.kind === "handoff") {
+    run.handoff = true;
+    run.handoffPrompt = `${sysFor(TEAM[0])}\n\n${settingsText(run.opts)}\n\nVideo idea:\n${run.prompt}${run.files.length ? `\n\n(I'm attaching: ${run.files.join(", ")})` : ""}\n\n${fastInstructions()}`;
+    for (const s of run.steps) s.status = "waiting"; saveRuns(); renderRuns(); openHandoff(run); return;
+  }
+  execute(run);
+});
+
+// ---------------- clip studio runs ----------------
+const clipVideos = new Map();   // run id -> File (kept in memory only)
+async function startClipRun(text) {
+  const vid = files.find((f) => !f.error && f.mime.startsWith("video/"));
+  if (!vid) { toast("Attach the long video you want to clip (any size; it stays on your device)."); $("#attachBtn").focus(); return; }
+  const subs = files.find((f) => !f.error && /\.(srt|vtt)$/i.test(f.name));
+  let cues = [];
+  if (subs) { try { cues = MXClip.parseCues(await subs.file.text()); } catch (e) {} }
+  const o = readOpts();
+  const run = { id: Date.now().toString(36), kind: "clips", prompt: text || `Cut ${o.count} reels from ${vid.name}`, opts: o, video: vid.name, videoSize: vid.size, subs: subs ? subs.name : "",
+    cueCount: cues.length, supreme: supreme(), files: [vid.name].concat(subs ? [subs.name] : []), created: Date.now(), route: current, routeName: cur().name, status: "finding", clips: [], steps: [] };
+  Object.defineProperty(run, "cues", { value: cues, enumerable: false, writable: true });
+  clipVideos.set(run.id, vid.file);
+  if (text) pushHistory(text);
+  runs.push(run); if (runs.length > 12) runs.shift();
+  prompt.value = ""; LS.set("draft", ""); files = []; renderFiles(); grow();
+  saveRuns(); renderRuns(); $("#run-" + run.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  findClips(run);
+}
+async function findClips(run) {
+  const file = clipVideos.get(run.id); if (!file) return;
+  const o = { count: run.opts.count, min: +run.opts.clipMin, max: +run.opts.clipMax, ctype: run.opts.ctype, cues: run.cues || [] };
+  run.status = "finding"; run.note = ""; setClipStatus(run, "Finding the best moments…", 0.02);
+  try {
+    const r = MXAI.list().find((x) => x.id === run.route);
+    let res;
+    if (o.cues.length >= 5 && r && r.ready && /direct|server|local/.test(r.kind)) {
+      setClipStatus(run, `${r.name} is reading the transcript…`, 0.2);
+      const { duration } = await MXClip.probe(file); const q = MXClip.aiRequest(o.cues, o);
+      try { const a = await MXAI.chat(run.route, q.sys, [{ role: "user", parts: [{ type: "text", text: (run.prompt ? "Focus: " + run.prompt + "\n\n" : "") + q.text }] }]);
+        res = { duration, method: "ai", clips: MXClip.parseAi(a.text, duration, o) }; }
+      catch (e) { run.note = "AI pick failed (" + e.message + "); used the built-in finder instead."; }
+    }
+    if (!res) res = await MXClip.findMoments(file, o, (msg, f) => setClipStatus(run, msg, f));
+    run.duration = res.duration; run.method = res.method;
+    run.clips = res.clips.map((c, i) => ({ ...c, on: true, status: "ready" }));
+    run.status = "found";
+    if (run.clips.length < o.count) run.note = (run.note ? run.note + " " : "") + `Found ${run.clips.length} of ${o.count}: the video only has room for that many non-overlapping ${o.min}–${o.max} s clips.`;
+  } catch (e) { run.status = "error"; run.error = e.message; }
+  saveRuns(); renderRuns();
+}
+function setClipStatus(run, msg, f) { const el = $("#cs-status-" + run.id); if (el) { el.querySelector("span").textContent = msg; const b = el.parentElement.querySelector(".pbar i"); if (b) b.style.width = Math.round((f || 0) * 100) + "%"; } }
+const clipOut = new Map();     // `${run.id}:${i}` -> {url, blob, ext}
+function clipHTML(run) {
+  const file = clipVideos.get(run.id); const n = run.clips.filter((c) => c.on).length;
+  const head = `<div class="run-h"><div style="flex:1"><div class="q">${esc(run.prompt)}</div>
+      <div class="meta">Clip studio · ${esc(describe(run.opts))} · 🎬 ${esc(run.video)}${run.subs ? " + " + esc(run.subs) : ""}</div></div>
+      <button type="button" class="btn" data-remove="${run.id}" aria-label="Delete this run">✕</button></div>
+    <div class="orch${run.status === "finding" || run.status === "rendering" ? " busy" : ""}"><span class="sig" aria-hidden="true"></span><span><b>${esc(run.supreme || supreme())}</b> ${run.status === "finding" ? "is scanning the video for moments…" : run.status === "rendering" ? "is cutting your reels…" : run.status === "error" ? "hit a problem." : `found ${run.clips.length} moments${run.method === "ai" ? " (AI, from the transcript)" : run.method === "transcript" ? " (from the transcript)" : run.method === "audio" ? " (from the audio energy)" : ""}.`}</span></div>`;
+  if (!file) return head + `<div class="cs"><p class="status">The video isn't loaded (it stays on the device and isn't kept after the app closes). Reattach <b>${esc(run.video)}</b> to preview and render.</p><div class="row"><button type="button" class="btn pri" data-reattach="${run.id}">Reattach video</button>${run.clips.length ? `<button type="button" class="btn" data-plan="${run.id}">Download clip plan (.json)</button>` : ""}</div></div>`;
+  if (run.status === "finding") return head + `<div class="cs"><div class="status" id="cs-status-${run.id}"><span class="spin" aria-hidden="true"></span><span>Finding the best moments…</span></div><div class="pbar"><i></i></div></div>`;
+  if (run.status === "error") return head + `<div class="cs"><div class="errbox" style="margin:0" role="alert">${esc(run.error)}<div class="row"><button type="button" class="btn pri" data-refind="${run.id}">Try again</button></div></div></div>`;
+  return head + `<div class="cs">
+    <video controls preload="metadata" playsinline id="cs-v-${run.id}" src="${esc(videoURL(run.id))}"></video>
+    ${run.note ? `<p class="status">${esc(run.note)}</p>` : ""}
+    <div class="clips">${run.clips.map((c, i) => { const out = clipOut.get(run.id + ":" + i);
+      return `<div class="clip" data-i="${i}">
+        <input type="checkbox" ${c.on ? "checked" : ""} data-on="${i}" aria-label="Include clip ${i + 1}">
+        <span class="rk">#${c.rank || i + 1}</span>
+        <span class="tm"><label class="sr" for="cs-a-${run.id}-${i}">Start</label><input id="cs-a-${run.id}-${i}" data-a="${i}" value="${MXClip.fmt(c.start)}">–<label class="sr" for="cs-b-${run.id}-${i}">End</label><input id="cs-b-${run.id}-${i}" data-b="${i}" value="${MXClip.fmt(c.end)}"><span class="len">${Math.round(c.end - c.start)} s</span></span>
+        <span class="acts"><button type="button" class="btn" data-prev="${i}" aria-label="Preview clip ${i + 1}">▶ Preview</button>${out ? `<button type="button" class="btn pri" data-save="${i}">Save ${out.ext.toUpperCase()}</button>${NATIVE || navigator.share ? "" : ""}<button type="button" class="btn" data-watch="${i}">Watch</button>` : c.status === "rendering" ? `<span class="st running"><span class="spin"></span>Cutting…</span>` : c.status === "error" ? `<span class="st error" title="${esc(c.error || "")}">⚠ ${esc(c.error || "Failed")}</span>` : ""}</span>
+        <span class="ti"><label class="sr" for="cs-t-${run.id}-${i}">Hook title</label><input id="cs-t-${run.id}-${i}" data-t="${i}" value="${esc(c.hook || c.title || "")}" placeholder="Hook title shown for the first 3 s (optional)"></span>
+        <div class="pb"><i id="cs-p-${run.id}-${i}" style="width:${out ? 100 : 0}%"></i></div></div>`; }).join("")}</div>
+    <div class="row">
+      ${run.status === "rendering" ? `<button type="button" class="btn pri" data-stoprender="${run.id}">Stop</button>` : `<button type="button" class="btn pri" data-render="${run.id}" ${n && MXClip.canRender() ? "" : "disabled"}>Render ${n} clip${n === 1 ? "" : "s"} here</button>`}
+      <label class="chip" style="height:34px"><input type="checkbox" data-captions="${run.id}" ${run.captions === false || !run.cueCount ? "" : "checked"} ${run.cueCount ? "" : "disabled"}> Captions${run.cueCount ? "" : " (needs .srt)"}</label>
+      <button type="button" class="btn" data-plan="${run.id}">Download clip plan (.json)</button>
+      <button type="button" class="btn" data-refind="${run.id}">Find again</button>
+    </div>
+    <p class="status">${MXClip.canRender() ? "Rendering plays each clip once in real time. Keep the app open until it finishes." : "This browser can't record video; use the MmannXdream app, Chrome or Edge to render. You can still download the clip plan for the video factory."}</p>
+  </div>`;
+}
+const vURLs = new Map(); function videoURL(id) { if (!vURLs.has(id)) vURLs.set(id, URL.createObjectURL(clipVideos.get(id))); return vURLs.get(id); }
+function clipRun(el) { const art = el.closest(".run"); return art && runs.find((r) => "run-" + r.id === art.id); }
+$("#runs").addEventListener("change", (e) => {
+  const run = clipRun(e.target); if (!run || run.kind !== "clips") return; const t = e.target;
+  if (t.dataset.on) { run.clips[+t.dataset.on].on = t.checked; saveRuns(); const b = $(`#run-${run.id} [data-render]`); const n = run.clips.filter((c) => c.on).length; if (b) { b.textContent = `Render ${n} clip${n === 1 ? "" : "s"} here`; b.disabled = !n; } return; }
+  if (t.dataset.captions) { run.captions = t.checked; saveRuns(); return; }
+  if (t.dataset.t) { run.clips[+t.dataset.t].hook = t.value.trim(); saveRuns(); return; }
+  if (t.dataset.a || t.dataset.b) { const i = +(t.dataset.a || t.dataset.b); const c = run.clips[i]; const v = MXClip.parseTime(t.value);
+    if (!(v >= 0) || (run.duration && v > run.duration)) { toast("Use a time like 1:23.5 inside the video."); t.value = MXClip.fmt(t.dataset.a ? c.start : c.end); return; }
+    if (t.dataset.a) c.start = v; else c.end = v; if (c.end <= c.start) { toast("End must be after start."); if (t.dataset.a) c.start = Math.max(0, c.end - 1); else c.end = c.start + 1; }
+    clipOut.delete(run.id + ":" + i); saveRuns(); renderRuns(); }
+});
+let renderCtl = null;
+async function renderClips(run) {
+  const file = clipVideos.get(run.id); if (!file) return;
+  run.status = "rendering"; renderCtl = new AbortController(); renderRuns();
+  const list = run.clips.map((c, i) => [c, i]).filter(([c]) => c.on);
+  let done = 0;
+  for (const [c, i] of list) {
+    if (renderCtl.signal.aborted) break;
+    c.status = "rendering"; renderRuns(); const bar = () => $(`#cs-p-${run.id}-${i}`);
+    try {
+      const r = await MXClip.render(file, c, { aspect: run.opts.aspect, res: run.opts.res, framing: run.opts.framing, captions: run.captions !== false, cues: run.cues || [] }, (f) => { const b = bar(); if (b) b.style.width = Math.round(f * 100) + "%"; }, renderCtl.signal);
+      const prev = clipOut.get(run.id + ":" + i); if (prev) URL.revokeObjectURL(prev.url);
+      clipOut.set(run.id + ":" + i, { ...r, url: URL.createObjectURL(r.blob) }); c.status = "done"; done++;
+    } catch (e) { c.status = renderCtl.signal.aborted ? "ready" : "error"; c.error = e.message; }
+  }
+  run.status = "found"; renderCtl = null; saveRuns(); renderRuns();
+  toast(done ? `${done} clip${done === 1 ? "" : "s"} ready. Press Save on each.` : "No clips were rendered.");
+}
+async function saveBlob(name, blob) {
+  if (NATIVE && NATIVE.saveStart) {
+    const id = NATIVE.saveStart(name, blob.type); if (id.startsWith("ERR:")) return toast("Couldn't save: " + id.slice(4));
+    const CH = 384 * 1024; for (let o = 0; o < blob.size; o += CH) { const b64 = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.readAsDataURL(blob.slice(o, o + CH)); });
+      if (!NATIVE.saveAppend(id, b64)) return toast("Couldn't save the file."); }
+    const where = NATIVE.saveFinish(id); return toast(where.startsWith("ERR:") ? "Couldn't save: " + where.slice(4) : "Saved to " + where);
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function clipPlan(run) { return { source: run.video, clips: run.clips.filter((c) => c.on).map((c) => ({ start: c.start, end: c.end, content_type: run.opts.ctype === "auto" ? "general" : run.opts.ctype, title: c.title || "", hook_text: c.hook || "", score: Math.round((c.score || 0.5) * 100) / 100 })) }; }
+$("#runs").addEventListener("click", async (e) => {
+  const b = e.target.closest("button"); if (!b) return; const run = clipRun(b); if (!run || run.kind !== "clips") return;
+  const d = b.dataset;
+  if (d.prev !== undefined) { const c = run.clips[+d.prev]; const v = $("#cs-v-" + run.id); if (!v) return; v.currentTime = c.start; v.play(); const stop = () => { if (v.currentTime >= c.end) { v.pause(); v.removeEventListener("timeupdate", stop); } }; v.addEventListener("timeupdate", stop); v.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+  else if (d.watch !== undefined) { const o = clipOut.get(run.id + ":" + d.watch); const v = $("#cs-v-" + run.id); if (o && v) { v.src = o.url; v.play(); } }
+  else if (d.save !== undefined) { const o = clipOut.get(run.id + ":" + d.save); if (o) saveBlob(`${slug(run.video.replace(/\.[^.]+$/, ""))}-clip-${+d.save + 1}.${o.ext}`, o.blob); }
+  else if (d.render) { if (renderCtl) return toast("Already rendering."); renderClips(run); }
+  else if (d.stoprender) { renderCtl && renderCtl.abort(); }
+  else if (d.plan) { download(slug(run.video.replace(/\.[^.]+$/, "")) + "-clip-plan.json", JSON.stringify(clipPlan(run), null, 2), "application/json"); }
+  else if (d.refind) { if (renderCtl) return; findClips(run); renderRuns(); }
+  else if (d.reattach) { const inp = $("#reattachIn"); inp.onchange = () => { const f = inp.files[0]; inp.value = ""; if (!f) return; if (f.name !== run.video) toast(`That's ${f.name}; the plan was made for ${run.video}. Times may not match.`); clipVideos.set(run.id, f); vURLs.delete(run.id); renderRuns(); }; inp.click(); }
+});
+
+async function execute(run, from) {
+  busy = { run, cancel: false }; syncSend();
+  const startAt = from ? TEAM.findIndex((t) => t.id === from) : 0;
+  try {
+    if (run.route === "builtin") {
+      const o = run.opts.type ? run.opts : { ...run.opts, type: "reels", typeName: "Video", count: 1, seconds: +run.opts.dur || 30 };
+      const out = MXPlanner.plan(o, run.prompt, run.supreme || supreme());
+      for (let i = startAt; i < TEAM.length; i++) {
+        if (busy.cancel) break; const s = run.steps[i]; s.status = "running"; renderRuns();
+        await new Promise((ok) => setTimeout(ok, 160));
+        s.text = out[s.id]; s.via = "Built-in planner (offline)"; s.status = "done"; s.error = ""; saveRuns(); renderRuns();
+      }
+      if (run.steps.every((s) => s.status === "done")) toast("Plan ready. For a fully written script, pick a free AI model.");
+      return;
+    }
+    if (run.mode === "fast") {
+      const s0 = run.steps[0]; for (const s of run.steps) if (s.status !== "done" || !from) s.status = "running"; renderRuns();
+      const parts = partsFor(run, true); parts.push({ type: "text", text: fastInstructions() });
+      try { const res = await MXAI.chat(run.route, sysFor(TEAM[0]), [{ role: "user", parts }]); applyFast(run, res.text, `${res.via} · ${res.model}`); }
+      catch (err) { for (const s of run.steps) if (s.status === "running") { s.status = "error"; s.error = err.message; s.setup = !!err.setup; } s0.open = true; saveRuns(); renderRuns(); say("Failed: " + err.message); }
+      return;
+    }
+    for (let i = startAt; i < TEAM.length; i++) {
+      const a = TEAM[i]; const s = run.steps[i];
+      if (from && i > startAt && s.status === "done") continue;
+      if (busy.cancel) { for (const x of run.steps) if (x.status !== "done") { x.status = "error"; x.error = "Stopped by you."; } break; }
+      s.status = "running"; s.error = ""; delete s.open; renderRuns(); say(`${a.name} working`);
+      const ctx = teamContext(run, a.id);
+      const parts = partsFor(run, !!a.files && !!run.payload?.length);
+      parts.push({ type: "text", text: (ctx ? `Work so far from the team:\n\n${ctx}\n\n` : "") + `Your task (${a.name}): ${a.task}` });
+      let res, tries = 0;
+      while (true) {
+        try { res = await MXAI.chat(run.route, sysFor(a), [{ role: "user", parts }]); break; }
+        catch (err) {
+          if (err.retryable && err.status !== 429 && tries++ < 1 && !busy.cancel) { await new Promise((ok) => setTimeout(ok, 1500)); continue; }
+          s.status = "error"; s.error = err.message + (a.files && run.payload === undefined ? " (Attached files aren't kept after a reload; reattach them and run again.)" : ""); s.setup = !!err.setup;
+          for (const x of run.steps.slice(i + 1)) if (x.status !== "done") x.status = "queued";
+          saveRuns(); renderRuns(); say(`${a.name} failed: ${err.message}`); return;
+        }
+      }
+      s.text = res.text || "(empty answer)"; s.via = `${res.via} · ${res.model}`; s.status = "done"; saveRuns(); renderRuns();
+    }
+    if (run.steps.every((s) => s.status === "done")) { say("Package ready."); toast("Package ready: download the plan or the tvf script."); }
+  } finally { busy = null; saveRuns(); renderRuns(); syncSend(); }
+}
+
+// ---------------- run mode ----------------
+function syncMode() { const m = LS.get("mode", "team"); document.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === m))); }
+document.querySelectorAll(".seg button").forEach((b) => (b.onclick = () => { LS.set("mode", b.dataset.mode); syncMode(); toast(b.dataset.mode === "fast" ? "Fast: one AI call (saves free limits)." : "Full team: brief + 6 specialists."); }));
+syncMode();
+
+// ---------------- settings ----------------
+function srvState() { const s = MXAI.server(); $("#srvState").textContent = s ? `Connected to ${s.url} · ${(s.providers || []).filter((p) => p.configured).length} model(s) with keys` : "Not connected."; if (s) $("#srvUrl").value = s.url; }
+function keyRows() {
+  $("#keyRows").innerHTML = ["gemini", "groq", "openrouter", "github"].map((id) => { const r = MXAI.ROUTES[id]; const has = MXAI.ready(id);
+    return `<div class="keyrow"><label for="k-${id}">${esc(r.name.replace(" free models", ""))}</label><input id="k-${id}" type="password" autocomplete="off" placeholder="${has ? "Saved on this device" : "Paste free key"}">
+      <span>${has ? `<span class="ok">✓ Ready</span> <button type="button" class="btn" data-delkey="${id}" style="padding:4px 9px;font-size:12px">Remove</button>` : `<a href="${MXAI.KEY_HELP[id]}" target="_blank" rel="noopener noreferrer">Get free key ↗</a>`}</span></div>`; }).join("");
+}
+$("#keyRows").addEventListener("click", (e) => { const b = e.target.closest("[data-delkey]"); if (b) { MXAI.setKey(b.dataset.delkey, ""); keyRows(); renderModelBtn(); } });
+function openSettings(server) { $("#setName").value = LS.get("supreme", ""); $("#setMode").value = LS.get("mode", "team"); srvState(); keyRows(); if (server) $("details.adv").open = true; $("#settings").showModal(); }
+$("#settingsBtn").onclick = openSettings;
+$("#settings").addEventListener("close", () => {
+  for (const id of ["gemini", "groq", "openrouter", "github"]) { const v = $("#k-" + id).value.trim(); if (v) MXAI.setKey(id, v); }
+  LS.set("supreme", $("#setName").value.trim()); LS.set("mode", $("#setMode").value); syncMode(); applyName(); renderModelBtn(); renderRuns();
+});
+$("#srvPair").onclick = async () => { const b = $("#srvPair"); b.disabled = true; $("#srvState").textContent = "Pairing…";
+  try { await MXAI.pairServer($("#srvUrl").value, $("#srvCode").value); $("#srvCode").value = ""; srvState(); renderModelBtn(); toast("Server paired."); }
+  catch (e) { $("#srvState").textContent = "Couldn't pair: " + e.message; } finally { b.disabled = false; } };
+$("#srvForget").onclick = () => { MXAI.forgetServer(); if (current.startsWith("server:")) current = "builtin"; srvState(); renderModelBtn(); toast("Server disconnected from this device."); };
+function applyName() { const n = supreme(); $("#supremeName").textContent = n; }
+
+// ---------------- boot ----------------
+// a run interrupted by a reload can't resume mid-call; mark it
+for (const r of runs) { for (const s of r.steps || []) if (s.status === "running") { s.status = "error"; s.error = "Interrupted (the page was closed). Retry to continue."; }
+  if (r.kind === "clips") { if (r.status === "finding" || r.status === "rendering") r.status = r.clips && r.clips.length ? "found" : "error", r.error = r.error || "Interrupted. Reattach the video and try again."; (r.clips || []).forEach((c) => { if (c.status === "rendering") c.status = "ready"; }); } }
+setKind(kind, false);
+function fromHash() { const h = location.hash.slice(1); if (KINDS.some((k) => k.id === h)) setKind(h, true); else if (h === "guide") $("#guide").showModal(); }
+fromHash(); addEventListener("hashchange", fromHash);
+if (window.__MX_PREVIEW) { $("#previewNote").hidden = false; if (!/^(builtin|chatgpt|claude)$/.test(current)) current = "builtin"; }
+applyName(); renderModelBtn(); renderRuns(); syncSend();
+if (MXAI.server()) MXAI.refreshServerProviders().then(renderModelBtn).catch(() => {});
+addEventListener("storage", (e) => { if (e.key && e.key.startsWith("mx-conn:")) renderModelBtn(); });
+addEventListener("pageshow", renderModelBtn);
+if (matchMedia("(min-width:700px)").matches) prompt.focus();
+})();
+</script>
+</body>
+
+</html>

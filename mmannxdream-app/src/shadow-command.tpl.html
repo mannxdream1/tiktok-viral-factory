@@ -46,6 +46,29 @@ body{background:var(--night);color:var(--ink);font-family:var(--body);overflow:h
 .top b{color:var(--violet-hi);font-weight:400}
 .top button{font:600 12px var(--display);letter-spacing:.2em;color:var(--night);background:var(--violet-hi);border:0;padding:8px 14px;cursor:pointer;box-shadow:0 0 18px rgba(155,107,255,.7)}
 .top button:hover{background:#fff}
+/* Summon panel: everything in one place */
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(3,1,8,.55);backdrop-filter:blur(2px)}
+.drawer{position:fixed;z-index:41;top:0;right:0;bottom:0;width:min(360px,100vw);display:flex;flex-direction:column;gap:12px;overflow-y:auto;
+  padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) 16px;
+  background:linear-gradient(180deg,#120a26,#0a0517);border-left:1px solid var(--edge);box-shadow:-20px 0 60px rgba(0,0,0,.6),0 0 40px rgba(155,107,255,.15);font-family:var(--body)}
+@media (prefers-reduced-motion:no-preference){.drawer:not([hidden]){animation:slidein .28s cubic-bezier(.2,.8,.2,1)}}
+@keyframes slidein{from{transform:translateX(100%)}}
+.dh{display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid rgba(155,107,255,.18)}
+.av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:700 20px var(--title);color:var(--night);background:linear-gradient(135deg,var(--violet-hi),var(--violet));box-shadow:0 0 16px rgba(155,107,255,.6)}
+.who{flex:1;min-width:0}.who b{display:block;font:600 17px var(--display);letter-spacing:.04em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who small{color:var(--mute);font-size:12px}
+.dx{width:36px;height:36px;border-radius:10px;border:1px solid var(--edge);background:none;color:var(--ink);font-size:16px;cursor:pointer}
+.stats{display:flex;flex-direction:column;gap:6px}
+.sr2{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;border-radius:10px;background:rgba(255,255,255,.04);font-size:14px}
+.sr2 span{color:var(--mute)}.sr2 b{font:600 17px var(--display);color:var(--ink);font-variant-numeric:tabular-nums}.sr2 b.sm{font-size:13.5px;color:var(--tech);text-align:right}
+.dl{display:flex;flex-direction:column;gap:7px;padding-top:12px;border-top:1px solid rgba(155,107,255,.18)}
+.di{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--edge);background:rgba(12,6,28,.6);color:var(--ink);text-decoration:none;cursor:pointer;font:inherit}
+.di:hover,.di:focus-visible{border-color:var(--violet-hi);background:rgba(155,107,255,.12);outline:0}
+.di svg{width:24px;height:24px;flex:0 0 auto;fill:none;stroke:var(--violet-hi);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.di b{display:block;font:600 14.5px var(--body)}.di small{display:block;color:var(--mute);font-size:12px;margin-top:1px}
+.enter{margin-top:auto;display:flex;justify-content:center;align-items:center;gap:8px;padding:13px;border-radius:10px;text-decoration:none;font:600 14px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--night);background:linear-gradient(135deg,var(--violet-hi),var(--violet));box-shadow:0 0 22px rgba(155,107,255,.55)}
+.enter:hover{filter:brightness(1.1)}
+
 .top .acts{display:flex;gap:10px;align-items:center}
 .top a.ws{font:600 12px var(--display);letter-spacing:.2em;color:var(--violet-hi);text-decoration:none;border:1px solid var(--violet-hi);padding:7px 13px;background:rgba(10,5,24,.6);box-shadow:0 0 14px rgba(155,107,255,.45)}
 .top a.ws:hover,.top a.ws:focus-visible{color:var(--night);background:var(--violet-hi)}
@@ -86,8 +109,24 @@ button:focus-visible{outline:2px solid var(--violet-hi);outline-offset:3px}
   <h1>SHADOW COMMAND</h1>
   <span>COMPANIONS <b>27 / 27</b> · STUDIO <b>7</b> · TECH <b>20</b></span>
   <span>NEXT SWEEP <b id="sweep">--</b></span>
-  <span class="acts"><a class="ws" href="__WORKSPACE__">AI workspace ✦</a><button type="button" id="summon">Summon</button></span>
+  <button type="button" id="summon" aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false">Summon</button>
 </div>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dName" hidden data-inline-nav>
+  <div class="dh"><span class="av" aria-hidden="true" id="dAv">M</span><div class="who"><b id="dName">MmannXdream</b><small>Supreme super agent</small></div>
+    <button type="button" class="dx" id="dClose" aria-label="Close">✕</button></div>
+  <div class="stats">
+    <div class="sr2"><span>Companions awake</span><b>27 / 27</b></div>
+    <div class="sr2"><span>Videos planned</span><b id="stVideos">0</b></div>
+    <div class="sr2"><span>Clips found</span><b id="stClips">0</b></div>
+    <div class="sr2"><span>AI model</span><b id="stModel" class="sm">Built-in planner</b></div>
+  </div>
+  <nav class="dl" aria-label="Features"><a class="di" href="workspace.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H4z"/><path d="M8 20h8M12 16v4"/><path d="M10 8.5l4 2.5-4 2.5z"/></svg><span><b>AI video workspace</b><small>Make reels, shorts and long videos with the team</small></span></a><a class="di" href="workspace.html#autoclip"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.6 7.6 20 18M8.6 16.4 20 6"/></svg><span><b>Auto-clip reels</b><small>Cut your long video into reels, in the app</small></span></a><a class="di" href="progress.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span><b>Video factory progress</b><small>Every plan, clip and render on this device</small></span></a><a class="di" href="globe.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span><b>Global Ops globe</b><small>Zoom into teams and agent job cards</small></span></a><a class="di" href="command.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="4.5" cy="6" r="2"/><circle cx="19.5" cy="6" r="2"/><circle cx="12" cy="20.5" r="2"/><path d="M6.3 7.2 9.6 10.4M17.7 7.2l-3.3 3.2M12 15v3.5"/></svg><span><b>Command center</b><small>MmannXdream and both teams</small></span></a><a class="di" href="hud.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h3M8 17h6"/><path d="M15 14l2 2 3-3"/></svg><span><b>HUD and downloads</b><small>Live status and the downloads bay</small></span></a><a class="di" href="connectors.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7V3M15 7V3"/><rect x="6" y="7" width="12" height="7" rx="2"/><path d="M12 14v3a4 4 0 0 1-4 4"/></svg><span><b>AI connectors</b><small>Free AI keys and accounts</small></span></a><a class="di" href="install.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><span><b>Install on other devices</b><small>Mac, Windows, Android, iPhone</small></span></a><a class="di" href="workspace.html#guide"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span><b>Guide</b><small>What every feature does</small></span></a>
+    <button type="button" class="di" id="dHero"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg><span><b>Choose hero image</b><small>Stays on this device only</small></span></button>
+  </nav>
+  <a class="enter" href="workspace.html">Enter the workspace <span aria-hidden="true">→</span></a>
+</aside>
 <div class="hud legend" aria-hidden="true">
   <span style="color:var(--violet-hi)"><i style="background:var(--violet-hi)"></i>Super agent</span>
   <span style="color:var(--studio)"><i style="background:var(--studio)"></i>Studio companions · 7</span>
@@ -211,7 +250,24 @@ function select(id) {
 }
 document.getElementById("hero").addEventListener("click", () => select("core"));
 document.getElementById("hero").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select("core"); } });
-document.getElementById("summon").addEventListener("click", summon);
+// ---------- Summon: open the panel with every feature ----------
+const drawer = document.getElementById("drawer"), scrim = document.getElementById("scrim"), sumBtn = document.getElementById("summon");
+function ls(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+function fillStats() {
+  const runs = ls("mx-ws:runs", []); let vids = 0, clips = 0;
+  for (const r of runs) { if (r.kind === "clips") clips += (r.clips || []).length; else vids += (r.opts && +r.opts.count) || 1; }
+  document.getElementById("stVideos").textContent = vids; document.getElementById("stClips").textContent = clips;
+  const m = ls("mx-ws:model", "builtin"); const names = { builtin: "Built-in planner", gemini: "Gemini", groq: "Groq", openrouter: "OpenRouter", github: "GitHub Models", ollama: "Ollama", chatgpt: "ChatGPT (opens app)", claude: "Claude (opens app)" };
+  document.getElementById("stModel").textContent = names[m] || String(m).replace("server:", "") + " (server)";
+  const n = (ls("mx-ws:supreme", "") || "MmannXdream").slice(0, 40); document.getElementById("dName").textContent = n; document.getElementById("dAv").textContent = n.charAt(0).toUpperCase();
+}
+function openDrawer() { fillStats(); drawer.hidden = false; scrim.hidden = false; sumBtn.setAttribute("aria-expanded", "true"); setTimeout(() => drawer.querySelector(".di").focus(), 50); }
+function closeDrawer() { drawer.hidden = true; scrim.hidden = true; sumBtn.setAttribute("aria-expanded", "false"); sumBtn.focus(); }
+sumBtn.addEventListener("click", () => { summon(); openDrawer(); });
+document.getElementById("dClose").addEventListener("click", closeDrawer); scrim.addEventListener("click", closeDrawer);
+addEventListener("keydown", (e) => { if (drawer.hidden) return; if (e.key === "Escape") closeDrawer();
+  if (e.key === "Tab") { const f = [...drawer.querySelectorAll("a,button")]; if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); } } });
+document.getElementById("dHero").addEventListener("click", () => { const b = document.getElementById("mx-pick"); if (b) b.click(); });
 function sweep() {
   const now = new Date();
   for (let k = 0; k <= 7; k++) { const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), now.getUTCHours() + k, 21)); if (d.getUTCHours() % 6 === 0 && d > now) { const ms = d - now; document.getElementById("sweep").textContent = `${Math.floor(ms / 3.6e6)}h ${String(Math.floor(ms % 3.6e6 / 6e4)).padStart(2, "0")}m`; return; } }
