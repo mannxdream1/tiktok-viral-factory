@@ -187,3 +187,29 @@ def cut_vertical_with_audio(src: str | Path, dst: str | Path, start: float, end:
 def thumbnail(src: str | Path, dst: str | Path, at: float = 1.0) -> Path:
     run(["-ss", f"{at:.3f}", "-i", str(src), "-frames:v", "1", "-q:v", "3", str(dst)])
     return Path(dst)
+
+
+def cut_ranges_vertical(src: str | Path, dst: str | Path, ranges: list[tuple[float, float]],
+                        ass_subs: Path | None = None) -> Path:
+    """Join several [start, end] ranges of a source (jump cuts), reframe to 9:16, keep audio, burn subtitles."""
+    if not ranges:
+        raise FFmpegError("no ranges to cut")
+    t0 = max(0.0, min(a for a, _ in ranges) - 1.0)
+    t1 = max(b for _, b in ranges) + 1.0
+    parts, labels = [], []
+    for i, (a, b) in enumerate(ranges):
+        a, b = a - t0, b - t0
+        parts.append(f"[0:v]trim=start={a:.3f}:end={b:.3f},setpts=PTS-STARTPTS[v{i}];"
+                     f"[0:a]atrim=start={a:.3f}:end={b:.3f},asetpts=PTS-STARTPTS,"
+                     f"afade=t=in:d=0.02,afade=t=out:st={max(0.0, b - a - 0.02):.3f}:d=0.02[a{i}]")
+        labels.append(f"[v{i}][a{i}]")
+    vf = _vertical_filter()
+    if ass_subs:
+        vf += f",ass='{_escape_filter_path(ass_subs)}'"
+        if font_path():
+            vf += f":fontsdir='{_escape_filter_path(Path(font_path()).parent)}'"
+    graph = ";".join(parts) + f";{''.join(labels)}concat=n={len(ranges)}:v=1:a=1[cv][ca];[cv]{vf}[vout]"
+    run(["-ss", f"{t0:.3f}", "-t", f"{t1 - t0:.3f}", "-i", str(src), "-filter_complex", graph,
+         "-map", "[vout]", "-map", "[ca]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+         "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(dst)])
+    return Path(dst)

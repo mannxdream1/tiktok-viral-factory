@@ -50,11 +50,45 @@ Prefer writing the script yourself. It is better than the template fallback and 
 
 Quick alternative without writing a script: `"$SKILL_DIR/scripts/tvf" faceless --product "<name or URL>" --variations 1` (uses OpenAI if configured, otherwise templates).
 
-## 3. Long video → clips
+## 3. Long video → reels (clipping)
 
-`"$SKILL_DIR/scripts/tvf" clipping --source "<YouTube URL or file path>" --count 3 [--language id|en] [--cta "<end text>"]`
+**Rights first.** Only clip videos the user made, or ones they have written permission to clip (for example, a creator's official clipping program). Gameplay or streams by other creators get copyright claims and channel strikes when reposted. If the source isn't theirs, say so and ask before going further.
 
-The first run downloads the Whisper speech model. Clips land in `output/clips/<run>/clip_N.mp4` with `clips.json` (start, end, hook, reason). Only clip videos the user owns or has permission to reuse; if the source is someone else's, say so and suggest crediting them in the caption.
+**Two-step mode (preferred: you choose the moments):**
+1. `"$SKILL_DIR/scripts/tvf" clipping --source "<file or URL>" --transcribe-only [--language hi|en]` writes `transcript.txt`, with timestamped lines in seconds. The first run downloads the Whisper model, and a multi-hour stream takes a while on a CPU.
+2. Read the transcript and write `plan.json`: `{"clips": [{"start", "end", "content_type", "title", "hook_text", "payoff", "score", "cold_open"}]}`.
+3. `"$SKILL_DIR/scripts/tvf" clipping --source "<same>" --plan-file plan.json [--cold-open] [--cta "What do you think?"]`
+
+The transcript is cached, so step 3 doesn't transcribe again. Automatic mode: `clipping --source ... --count 50`, which uses the LLM if one is configured and a heuristic otherwise.
+
+**How to choose clips:**
+
+| content_type | Length (s) | Typical use |
+|---|---|---|
+| `trend` | 7-20 | High-energy trend or meme |
+| `funny` | 10-25 | Joke or reaction |
+| `quote` | 15-30 | Strong quote, motivation |
+| `promo` | 15-30 | Product or service |
+| `kids` | 15-40 | Baby, cartoon, character |
+| `educational` | 20-45 | Tip or how-to |
+| `podcast` | 30-60 | Interview exchange |
+| `story` | 30-60 | Story or emotional moment |
+
+- Start on the most interesting line (the hook in the first 1-2 s), never on greetings or setup. End right after the payoff: punchline, conclusion, reaction or answer.
+- Use the shortest length that delivers the whole idea. Never pad a clip to reach a length.
+- For a first batch, mix the tiers: about 30% at 15-20 s, 45% at 25-35 s, and 25% at 45-60 s, so performance shows which length works.
+- `cold_open`: an optional `[start, end]` 1-3 s teaser line from inside the clip, shown first (enable it with `--cold-open`).
+- Skip sponsor reads, ads, dead air, and anything that needs earlier context to make sense.
+- `hook_text`: up to 7 words, in the video's language, creating curiosity without lying.
+
+**What the renderer does:**
+- jump-cuts out pauses over 0.45 s and filler words like "um" and "uh" (turn this off with `--no-tighten`)
+- reframes to 9:16 (center crop)
+- burns in karaoke captions and the hook overlay
+
+**Output:** `clips/<run>/NN_<type>_<len>s.mp4`, plus `clips.csv`, a review sheet with each clip's tier, length, source timecode, hook and reason. Preview a few clips with `preview.sh` before handing them over.
+
+**After posting:** log average watch time, completion %, replays, shares, saves and follows. If viewers leave before the end, shorten the clip or improve the hook. If they finish and engage, test a slightly longer cut.
 
 ## 4. Batch
 

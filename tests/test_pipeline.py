@@ -144,3 +144,48 @@ def test_faceless_with_claude_written_script_file(tmp_path):
     assert r.exit_code == 0, r.output
     assert "Custom caption" in r.output and "Ini custom hook dari Claude." in r.output
     assert "post_A" in r.output
+
+
+def test_tighten_removes_fillers_and_pauses():
+    from agents.clipper import remap_words, tighten
+    words = [{"word": "This", "start": 0.0, "end": 0.3}, {"word": "um,", "start": 0.4, "end": 0.7},
+             {"word": "is", "start": 0.8, "end": 1.0}, {"word": "big.", "start": 3.0, "end": 3.4}]
+    ranges = tighten(words, 0.0, 4.0)
+    assert len(ranges) == 2  # the 2 s pause is cut
+    kept = sum(b - a for a, b in ranges)
+    assert kept < 2.5
+    remapped = remap_words([w for w in words if "um" not in w["word"]], ranges)
+    assert remapped[-1]["end"] <= kept + 1e-6 and [w["word"] for w in remapped] == ["This", "is", "big."]
+
+
+def test_heuristic_mixes_tiers_without_overlap():
+    from agents.clipper import heuristic, tier_of
+    segs = []
+    t = 0.0
+    for i in range(240):  # 20 minutes of 5 s lines
+        txt = "Here is the biggest mistake nobody talks about!" if i % 9 == 0 else "and then we kept going with the plan."
+        segs.append({"start": t, "end": t + 5, "text": txt})
+        t += 5
+    picks = heuristic(segs, 12)
+    assert len(picks) == 12
+    tiers = {tier_of(p.duration) for p in picks}
+    assert {"short", "medium", "long"} <= tiers
+    spans = sorted((p.start, p.end) for p in picks)
+    assert all(a[1] <= b[0] for a, b in zip(spans, spans[1:]))
+
+
+def test_clipping_plan_file_with_cold_open(sample_video, monkeypatch, tmp_path):
+    import workflows.clipping as clipping
+    monkeypatch.setattr(clipping, "transcribe", lambda audio, lang=None: (FAKE_SEGMENTS, fake_words(FAKE_SEGMENTS), "en"))
+    plan = tmp_path / "plan.json"
+    plan.write_text(json.dumps({"clips": [
+        {"start": 14, "end": 38, "content_type": "educational", "hook_text": "Stop doing this", "score": 0.9,
+         "cold_open": [30, 33]},
+        {"start": 38, "end": 54, "content_type": "quote", "hook_text": "Focus doubled", "score": 0.7}]}))
+    res = clipping.run_clipping(str(sample_video), plan_file=plan, cold_open=True, cta="What do you think?")
+    assert len(res) == 2 and all("error" not in r for r in res)
+    assert res[0]["file"].startswith("01_educational_24s") and res[0]["length_sec"] > 24  # teaser added
+    out = Path(res[0]["path"]).parent
+    assert (out / "clips.csv").exists() and (out / "transcript.txt").exists()
+    v = next(s for s in _probe(res[1]["path"]) if s["codec_type"] == "video")
+    assert (v["width"], v["height"]) == (1080, 1920)

@@ -58,8 +58,8 @@ def run_full_pipeline(product: str, audience: str = "cewek 18-25", variations: i
 
 
 @mcp.tool()
-def clip_video(source: str, count: int = 3) -> list[dict]:
-    """Cut vertical captioned clips from a YouTube URL or local video path."""
+def clip_video(source: str, count: int = 10) -> list[dict]:
+    """Cut vertical captioned reels (hook-first, pauses removed, length by content type) from a URL or file."""
     from workflows.clipping import run_clipping
     return run_clipping(source, count)
 
