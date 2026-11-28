@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <!-- Example mascot only: a sleepy little sun. Replace with the channel's real character. -->
+  <g fill="#ffcf5c">
+    <g id="r"><path d="M200 22 l16 46 h-32z"/></g>
+    <use href="#r" transform="rotate(45 200 200)"/><use href="#r" transform="rotate(90 200 200)"/>
+    <use href="#r" transform="rotate(135 200 200)"/><use href="#r" transform="rotate(180 200 200)"/>
+    <use href="#r" transform="rotate(225 200 200)"/><use href="#r" transform="rotate(270 200 200)"/>
+    <use href="#r" transform="rotate(315 200 200)"/>
+  </g>
+  <circle cx="200" cy="200" r="118" fill="#ffd966"/>
+  <circle cx="200" cy="200" r="118" fill="url(#g)"/>
+  <defs><radialGradient id="g" cx=".38" cy=".35" r=".7"><stop offset="0" stop-color="#fff6c9" stop-opacity=".9"/><stop offset="1" stop-color="#ffb938" stop-opacity=".2"/></radialGradient></defs>
+  <path d="M138 196 q20 18 40 0" stroke="#7a4a12" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <path d="M222 196 q20 18 40 0" stroke="#7a4a12" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <circle cx="142" cy="236" r="16" fill="#ff9a8a" opacity=".7"/><circle cx="258" cy="236" r="16" fill="#ff9a8a" opacity=".7"/>
+  <path d="M184 246 q16 12 32 0" stroke="#7a4a12" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <path d="M250 70 c40 -10 70 20 60 50 c-10 -18 -40 -26 -60 -50z" fill="#6c63ff"/>
+  <circle cx="318" cy="128" r="12" fill="#fff"/>
+  <text x="300" y="70" font-family="sans-serif" font-size="34" font-weight="700" fill="#cfd3ff">z</text>
+  <text x="330" y="40" font-family="sans-serif" font-size="24" font-weight="700" fill="#cfd3ff">z</text>
+</svg>

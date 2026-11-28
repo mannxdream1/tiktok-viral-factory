@@ -19,6 +19,7 @@ A 20-agent team in `.claude/agents/` looks after this project. A scheduled task 
 | **P4** | Ideas and housekeeping | Report only |
 
 ## Health checklist (every run)
+0. Everyone reads `ops/LEARNINGS.md` first and applies its rules. Skipping a known rule is a review failure.
 1. `ci-test-runner`: all test suites and builds.
 2. `secrets-guardian`: secret scan.
 3. `dependency-auditor`: vulnerabilities and breaking updates.
@@ -35,3 +36,11 @@ Problems go to their owners (see each agent's description). Every fix passes `co
 python3 -m venv .venv && .venv/bin/pip install -q -r requirements.txt   # ffmpeg must be on PATH
 .venv/bin/python -m pytest -q
 ```
+
+## Learning loop (how the team gets better)
+1. **Before work:** every agent reads `ops/LEARNINGS.md`.
+2. **After work:** the ops-commander runs a short retrospective. For each real problem found or fixed, and each mistake the team itself made, `incident-reporter` drafts a lesson in the LEARNINGS.md format: what happened, why, and the rule from now on.
+3. **Proposal, not self-edit:** lessons are added on the standing branch `ops/learnings` (create it from the checked branch if it doesn't exist) and kept in one open PR titled "Team learnings". You merge it when you agree. Don't open a new PR per lesson. A lesson that repeats an existing one updates that lesson instead.
+4. **Agent upgrades:** when a lesson shows an agent's instructions are wrong or missing a step, propose the change to that agent's `.claude/agents/<name>.md` in the same "Team learnings" PR.
+5. **Skills:** `upstream-watcher` checks the sources in `skills-registry/SKILLS.md` at most once a day. When a source has new commits, it reads the diff and proposes a pinned-version bump in the "Team learnings" PR, with a summary of what changed and any risk. It never installs unreviewed versions.
+6. **Measure:** `performance-cost-analyst` notes whether a rule worked: the same failure didn't recur, a check got faster. Rules that never trigger in 30 days get flagged for removal.
