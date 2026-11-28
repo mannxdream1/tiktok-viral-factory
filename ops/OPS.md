@@ -10,6 +10,15 @@ A 20-agent team in `.claude/agents/` looks after this project. A scheduled task 
 5. **Smallest correct fix.** Fix the root cause, one problem per PR, with a test that would have caught it.
 6. **Stay in scope.** Only this repository (and video-content-agent when checked out). No account changes, no deploys, no posting content, no purchases.
 
+## Control Center (the owner's app)
+When `MX_SERVER_URL` and `MX_AGENT_TOKEN` are configured, every run uses `control-center/agent-client/mx.py`. If they aren't, it exits 3; skip these steps and say so in the report.
+1. **First:** `python3 control-center/agent-client/mx.py control`. Exit code 2 means the owner pressed **Emergency Stop** or disabled this agent: stop immediately and take no actions. Reports are still allowed.
+2. **Read the owner's messages:** `mx.py messages --ack`. The owner's instructions take priority over this checklist, within the golden rules.
+3. **Before any action beyond opening a fix PR**, request approval with `mx.py request` and include what, why, expected result, risks, risk level and rollback. Examples: upgrading a major dependency, changing CI or config, generating files outside the repo, anything touching an external service. Then act only on approvals with status `approved`, on a later run, and record the outcome with `mx.py executed <id> --ok|--failed --summary "..."`.
+   - Opening a PR needs no approval, because the PR itself is the approval step.
+   - Never request approval for things the golden rules forbid.
+4. **Report:** the final summary goes through `mx.py report`. Use severity `urgent` for P1, or for anything waiting on the owner; `update` for P2/P3; `report` when all is healthy.
+
 ## Severity
 | Level | Meaning | Action |
 |---|---|---|
