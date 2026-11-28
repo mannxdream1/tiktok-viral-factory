@@ -4,3 +4,10 @@ JWT_SECRET=replace-with-at-least-32-random-characters
 ADMIN_BOOTSTRAP_SECRET=replace-with-at-least-32-random-characters
 # Optional: Expo access token if "enhanced push security" is enabled on your Expo account.
 # EXPO_ACCESS_TOKEN=
+# Optional AI routing keys for /v1/ai/chat (free tier: Gemini, OpenRouter, Groq, GitHub Models; paid: OpenAI, Anthropic)
+# GEMINI_API_KEY=
+# OPENROUTER_API_KEY=
+# GROQ_API_KEY=
+# GITHUB_MODELS_TOKEN=
+# OPENAI_API_KEY=
+# ANTHROPIC_API_KEY=

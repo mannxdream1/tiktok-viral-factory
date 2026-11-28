@@ -82,6 +82,8 @@ interface Control { paused: boolean; pausedAt?: string; pausedBy?: string; reaso
 | `GET /v1/control`; `POST /v1/control/pause {reason}`, `POST /v1/control/resume` | GET all; POST owner | The emergency stop. While paused, every agent write except `POST /v1/events` (reporting) returns 423 Locked. |
 | `POST /v1/push/register {expoPushToken, platform}` | owner, viewer | Stores the token for the session. |
 | `GET /v1/export` | owner | The full JSON export of the activity history (data-management). |
+| `GET /v1/ai/providers` | owner, viewer | `{providers:[{id, name, tier, defaultModel, accepts, configured}]}`. `tier` is `free_tier` or `paid`. Keys are never returned. |
+| `POST /v1/ai/chat {provider, model?, system, messages, maxTokens?}` | owner | Routes one chat call to `gemini`, `openrouter`, `groq`, `github`, `openai` or `anthropic` with the key held in Worker secrets. `messages[].parts` are `{type:"text",text}` or `{type:"file",mime,name,data(base64)}`, up to 20 parts and 40 messages, body up to 12 MB. Returns `{text, provider, model, stopReason?, note?}`. Errors: 409 `provider_not_configured`, 429 (`AI_RATE_LIMIT_PER_MINUTE` per user, default 20, or the provider's own limit), 502 `provider_key_rejected` / `provider_error`. Claude calls use the official SDK with server-side refusal fallback; a refusal comes back as `stopReason:"refusal"`. |
 
 ## Push
 Push uses the Expo push API (`https://exp.host/--/api/v2/push/send`) for events with severity `urgent` (all approval requests, errors, pauses) and optionally `update`. The payload is `{title, body, data:{eventId, refType, refId}}`. Push must never include secrets or long content. Invalid tokens are pruned when Expo reports `DeviceNotRegistered`.

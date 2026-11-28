@@ -6,8 +6,10 @@ import { expirePending } from "./lib/approvals";
 import { ApiError } from "./lib/errors";
 import authRoutes from "./routes/auth";
 import dataRoutes from "./routes/data";
+import aiRoutes from "./routes/ai";
 
 const MAX_BODY_BYTES = 64 * 1024;
+const AI_MAX_BODY_BYTES = 12 * 1024 * 1024;
 
 const SECURITY_HEADERS: Record<string, string> = {
   "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
@@ -46,16 +48,20 @@ app.use(
   }),
 );
 
-app.use(
-  "*",
-  bodyLimit({
-    maxSize: MAX_BODY_BYTES,
-    onError: (c) => c.json(errorJson("payload_too_large", `Body must be at most ${MAX_BODY_BYTES} bytes.`), 413),
-  }),
-);
+// AI requests may carry reference files (base64), so /v1/ai gets a 12 MB limit; everything else stays at 64 KB.
+const smallBody = bodyLimit({
+  maxSize: MAX_BODY_BYTES,
+  onError: (c) => c.json(errorJson("payload_too_large", `Body must be at most ${MAX_BODY_BYTES} bytes.`), 413),
+});
+const aiBody = bodyLimit({
+  maxSize: AI_MAX_BODY_BYTES,
+  onError: (c) => c.json(errorJson("payload_too_large", "Attachments are too large: keep the whole request under 12 MB."), 413),
+});
+app.use("*", (c, next) => (c.req.path.startsWith("/v1/ai/") ? aiBody(c, next) : smallBody(c, next)));
 
 app.get("/v1/health", (c) => c.json({ ok: true, version: c.env.APP_VERSION ?? "1.0.0" }));
 app.route("/v1", authRoutes);
+app.route("/v1", aiRoutes);
 app.route("/v1", dataRoutes);
 
 app.notFound((c) => c.json(errorJson("not_found", "No such endpoint."), 404));

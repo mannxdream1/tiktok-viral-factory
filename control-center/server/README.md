@@ -104,9 +104,18 @@ npm run db:migrate:remote                       # = wrangler d1 migrations apply
 npx wrangler secret put JWT_SECRET              # paste 48+ random bytes (base64url)
 npx wrangler secret put ADMIN_BOOTSTRAP_SECRET  # a different long random value
 npx wrangler secret put EXPO_ACCESS_TOKEN       # optional, only if Expo enhanced push security is on
+# AI routing for the video workspace (each optional; add only the ones you use):
+npx wrangler secret put GEMINI_API_KEY          # free tier (aistudio.google.com)
+npx wrangler secret put OPENROUTER_API_KEY      # free tier (:free models)
+npx wrangler secret put GROQ_API_KEY            # free tier
+npx wrangler secret put GITHUB_MODELS_TOKEN     # free tier (GitHub token with models:read)
+npx wrangler secret put OPENAI_API_KEY          # PAID: billed by OpenAI
+npx wrangler secret put ANTHROPIC_API_KEY       # PAID: billed by Anthropic
 # Edit [vars] in wrangler.toml: ALLOWED_ORIGINS (browser origins only; native apps send no Origin)
 npm run deploy                                  # = wrangler deploy
 ```
+
+Paid keys stay in Worker secrets: the app only ever sees `/v1/ai/providers` (names, tiers, configured yes/no). `AI_RATE_LIMIT_PER_MINUTE` in `[vars]` caps AI calls per user (default 20). Add the workspace's site to `ALLOWED_ORIGINS` so the browser can call the server.
 
 Then pair your phone with `SERVER_URL=https://… npm run pair -- --name "My iPhone"`. The cron (`*/15 * * * *`) expires stale approvals and cleans up rate-limit buckets.
 

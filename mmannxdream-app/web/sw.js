@@ -1,6 +1,6 @@
 // Offline support: app files are cached at install; fonts are cached when first used.
-const CACHE = "mmannxdream-a2dce4408e";
-const FILES = ["./", "command.html", "connectors.html", "globe.html", "hud.html", "icons/apple-touch-icon.png", "icons/favicon-32.png", "icons/icon-1024.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon.icns", "icons/icon.ico", "icons/maskable-512.png", "index.html", "install.html", "manifest.webmanifest", "nav.js", "vendor/three.LICENSE", "vendor/three.min.js"];
+const CACHE = "mmannxdream-a71a18bd22";
+const FILES = ["./", "ai.js", "command.html", "connectors.html", "globe.html", "hud.html", "icons/apple-touch-icon.png", "icons/favicon-32.png", "icons/icon-1024.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon.icns", "icons/icon.ico", "icons/maskable-512.png", "index.html", "install.html", "manifest.webmanifest", "nav.js", "shadow.html", "vendor/three.LICENSE", "vendor/three.min.js"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {

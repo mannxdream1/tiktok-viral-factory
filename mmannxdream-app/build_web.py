@@ -24,7 +24,9 @@ def main():
     hero = "data:image/svg+xml;base64," + base64.b64encode((SRC / "hero-default.svg").read_bytes()).decode()
     sc = (SRC / "shadow-command.tpl.html").read_text().replace("__THREE__", three)
     sc = sc.replace("--hero:url(data:image/jpeg;base64,__HERO__)", f"--hero:url({hero})")
-    (WEB / "index.html").write_text(page(sc))
+    (WEB / "shadow.html").write_text(page(sc))
+    (WEB / "index.html").write_text(page((SRC / "workspace.html").read_text()))
+    shutil.copy(SRC / "ai.js", WEB / "ai.js")
     gl = (SRC / "globe.tpl.html").read_text().replace("__THREE__", three).replace("__LAND__", (SRC / "land.b64").read_text().strip())
     (WEB / "globe.html").write_text(page(gl))
     (WEB / "hud.html").write_text(page((SRC / "hud.html").read_text()))
@@ -38,11 +40,11 @@ def main():
     (WEB / "manifest.webmanifest").write_text(json.dumps({
         "name": "MmannXdream", "short_name": "MmannXdream", "id": "./", "start_url": "./index.html", "scope": "./",
         "display": "standalone", "background_color": "#05020c", "theme_color": "#05020c",
-        "description": "MmannXdream's command app: Shadow Command, the Global Ops globe, the HUD and the command center.",
+        "description": "MmannXdream's command app: the AI video workspace, Shadow Command, the Global Ops globe, the HUD and the command center.",
         "icons": [{"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
                   {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
                   {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],
-        "shortcuts": [{"name": "Global Ops globe", "url": "./globe.html"}, {"name": "HUD", "url": "./hud.html"}]}, indent=2))
+        "shortcuts": [{"name": "Shadow Command", "url": "./shadow.html"}, {"name": "Global Ops globe", "url": "./globe.html"}, {"name": "HUD", "url": "./hud.html"}]}, indent=2))
     files = sorted(str(p.relative_to(WEB)) for p in WEB.rglob("*") if p.is_file() and p.name != "sw.js")
     ver = hashlib.sha256(b"".join((WEB / f).read_bytes() for f in files)).hexdigest()[:10]
     (WEB / "sw.js").write_text((SRC / "sw.tpl.js").read_text().replace("__VERSION__", ver).replace("__FILES__", json.dumps(["./"] + files)))

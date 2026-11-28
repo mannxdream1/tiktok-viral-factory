@@ -1,6 +1,6 @@
 // Shared app chrome: page menu, hero image picker, service worker. Loaded by every page.
 (function () {
-  const PAGES = [["index.html", "Shadow Command"], ["globe.html", "Global Ops globe"], ["hud.html", "HUD and downloads"], ["command.html", "Command center"], ["connectors.html", "AI connectors (free)"], ["install.html", "Install on other devices"]];
+  const PAGES = [["index.html", "AI video workspace"], ["shadow.html", "Shadow Command"], ["globe.html", "Global Ops globe"], ["hud.html", "HUD and downloads"], ["command.html", "Command center"], ["connectors.html", "AI connectors (free)"], ["install.html", "Install on other devices"]];
   const here = location.pathname.split("/").pop() || "index.html";
   const css = `
   .mx-fab{position:fixed;z-index:1000;left:max(14px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:46px;height:46px;border-radius:50%;

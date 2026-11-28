@@ -1,12 +1,16 @@
 package io.github.mannxdream1.mmannxdream;
 
+import android.Manifest;
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.pm.PackageManager;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -16,7 +20,8 @@ import android.webkit.WebViewClient;
 
 /** MmannXdream for Android: the bundled web app (assets/web) in a full-screen WebView, fully offline. */
 public class MainActivity extends Activity {
-    private static final int PICK_IMAGE = 41;
+    private static final int PICK_FILE = 41, MIC = 42;
+    private PermissionRequest micRequest;
     private WebView web;
     private ValueCallback<Uri[]> pending;
 
@@ -49,12 +54,28 @@ public class MainActivity extends Activity {
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (pending != null) pending.onReceiveValue(null);
                 pending = cb;
-                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                Intent i = p.createIntent();               // honours the page's accept= types
                 i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("image/*");
-                try { startActivityForResult(Intent.createChooser(i, "Choose hero image"), PICK_IMAGE); }
+                String[] types = p.getAcceptTypes();
+                if (types.length > 1 || (types.length == 1 && types[0].contains(","))) { i.setType("*/*"); }
+                if (p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                try { startActivityForResult(Intent.createChooser(i, "Choose files"), PICK_FILE); }
                 catch (Exception e) { pending = null; return false; }
                 return true;
+            }
+
+            // Voice prompts: grant only the microphone, only to the bundled pages, only after Android's own permission prompt.
+            @Override
+            public void onPermissionRequest(PermissionRequest r) {
+                boolean audio = false;
+                for (String res : r.getResources()) if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) audio = true;
+                if (!audio || !"file".equals(r.getOrigin().getScheme())) { r.deny(); return; }
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                    r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                } else {
+                    micRequest = r;
+                    requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, MIC);
+                }
             }
         });
         setContentView(web);
@@ -63,13 +84,27 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
-        if (req == PICK_IMAGE && pending != null) {
-            Uri u = (res == RESULT_OK && data != null) ? data.getData() : null;
-            pending.onReceiveValue(u != null ? new Uri[]{u} : null);
+        if (req == PICK_FILE && pending != null) {
+            Uri[] out = null;
+            if (res == RESULT_OK && data != null) {
+                ClipData clip = data.getClipData();
+                if (clip != null) { out = new Uri[clip.getItemCount()]; for (int k = 0; k < out.length; k++) out[k] = clip.getItemAt(k).getUri(); }
+                else if (data.getData() != null) out = new Uri[]{data.getData()};
+            }
+            pending.onReceiveValue(out);
             pending = null;
             return;
         }
         super.onActivityResult(req, res, data);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] results) {
+        if (req == MIC && micRequest != null) {
+            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) micRequest.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+            else micRequest.deny();
+            micRequest = null;
+        }
     }
 
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }

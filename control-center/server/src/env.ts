@@ -7,6 +7,13 @@ export interface Env {
   ALLOWED_ORIGINS?: string;
   RATE_LIMIT_PER_MINUTE?: string;
   PUSH_UPDATES?: string;
+  GEMINI_API_KEY?: string;
+  OPENROUTER_API_KEY?: string;
+  GROQ_API_KEY?: string;
+  GITHUB_MODELS_TOKEN?: string;
+  OPENAI_API_KEY?: string;
+  ANTHROPIC_API_KEY?: string;
+  AI_RATE_LIMIT_PER_MINUTE?: string;
 }
 
 declare global {
@@ -21,6 +28,13 @@ declare global {
       ALLOWED_ORIGINS?: string;
       RATE_LIMIT_PER_MINUTE?: string;
       PUSH_UPDATES?: string;
+      GEMINI_API_KEY?: string;
+      OPENROUTER_API_KEY?: string;
+      GROQ_API_KEY?: string;
+      GITHUB_MODELS_TOKEN?: string;
+      OPENAI_API_KEY?: string;
+      ANTHROPIC_API_KEY?: string;
+      AI_RATE_LIMIT_PER_MINUTE?: string;
     }
   }
 }
