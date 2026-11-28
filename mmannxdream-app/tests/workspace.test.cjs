@@ -14,6 +14,7 @@ if (!fs.existsSync(FIX + "/sample.mp4")) require("child_process").execFileSync("
   for (let i = 1, t = 0; t < 60; i++, t += 3) out.push(`${i}\n${f(t)} --> ${f(Math.min(t + 3, 59.9))}\n${T[i % T.length]}\n`); fs.writeFileSync(FIX + "/sample.srt", out.join("\n")); }
 const srv = http.createServer((q, r) => { let p = path.join(ROOT, decodeURIComponent(q.url.split("?")[0].split("#")[0])); if (p.endsWith("/")) p += "index.html";
   fs.readFile(p, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "Content-Type": p.endsWith(".js") ? "text/javascript" : p.endsWith(".html") ? "text/html" : "application/octet-stream" }); r.end(d); }); });
+const expand = async (pg) => { if (await pg.locator("#composer.min").count()) await pg.click("#gripBtn"); };
 const fails = []; const ok = (c, m) => { if (!c) { fails.push(m); console.log("FAIL", m); } else console.log("ok", m); };
 const QC = 'Score 9/10.\n```json\n{"product":{"product_name":"Moon","category":"kids"},"seo":{"caption":"c","hashtags":["#k"]},"variations":[{"variation_id":"A","title":"t","hook_formula":"curiosity_gap","segments":[{"start_sec":0,"end_sec":3,"segment_role":"hook","narration":"Hi","visual_type":"ai_generated","on_screen_text":"Hi","sfx_type":"none"}]}]}\n```';
 const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEER\np\n## IMAGE & VISUALS\nv\n## SCENE & EDIT PLAN\ne\n## VOICEOVER & AUDIO\na\n## FINAL REVIEW & QC\n" + QC;
@@ -56,25 +57,33 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   await page.fill("#prompt", "Bedtime story about a sleepy moon bunny"); await page.click("#sendBtn");
   await page.waitForSelector("[data-md]", { timeout: 8000 });
   ok(await page.locator(".step.done").count() === 7, "built-in: 7 steps done");
+  ok(await page.locator("#composer.min").count() === 1, "prompt box shrinks after Generate");
+  ok(await page.locator("#kinds").isHidden() && await page.locator("#prompt").isVisible(), "shrunk box: one line, settings hidden");
+  await page.screenshot({ path: OUT + "/w3-min.png" });
+  await page.click("#gripBtn"); ok(await page.locator("#kinds").isVisible(), "arrow expands the box again");
+  await page.click("#gripBtn"); ok(await page.locator("#composer.min").count() === 1, "arrow shrinks it");
+  await expand(page);
   let [dl] = await Promise.all([page.waitForEvent("download"), page.click("[data-json]")]);
   let j = JSON.parse(fs.readFileSync(await dl.path(), "utf8")); ok(j.variations.length === 3, "built-in: 3 variations for 3 videos");
   ok(Math.abs(j.variations[0].segments.at(-1).end_sec - 45) < 0.2, "built-in: video length 45 s");
   await page.screenshot({ path: OUT + "/w2-builtin.png", fullPage: true });
 
   // 4. Long video 1 h 30 min
+  await expand(page);
   await page.click('[data-kind="long"]'); await page.fill("#optHours", "1"); await page.fill("#optMins", "30");
   await page.fill("#prompt", "History of rockets"); await page.click("#sendBtn"); await page.waitForTimeout(1600);
   [dl] = await Promise.all([page.waitForEvent("download"), page.locator("[data-json]").first().click()]);
   j = JSON.parse(fs.readFileSync(await dl.path(), "utf8")); ok(j.variations[0].segments.at(-1).end_sec === 5400, "long video: 1 h 30 min = 5400 s");
 
   // 5. Validation
+  await expand(page);
   await page.click('[data-kind="autoclip"]'); await page.fill("#optClipMin", "40"); await page.fill("#optClipMax", "20");
   await page.fill("#prompt", "x"); await page.click("#sendBtn"); await page.waitForTimeout(200);
   ok(/Longest clip/.test(await page.locator(".toast").innerText()), "validation message for min > max");
   ok(await page.locator("#optClipMax.bad").count() === 1, "invalid field highlighted");
 
   // 6. Gemini key added inside the model picker, Fast mode, 429 then retry
-  await page.click('[data-kind="reels"]'); await page.click("#modelBtn"); await page.click('.opt[data-id="gemini"]');
+  await expand(page); await page.click('[data-kind="reels"]'); await page.click("#modelBtn"); await page.click('.opt[data-id="gemini"]');
   ok(await page.locator("#inkey-gemini").isVisible(), "inline key box in model picker");
   await page.fill("#inkey-gemini", "AIzaTESTKEY1234567890"); await page.click('[data-savekey="gemini"]');
   ok((await page.locator("#modelName").innerText()) === "Gemini", "Gemini selected after key saved");
@@ -85,12 +94,23 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   ok(await page.locator(".run").first().locator(".step.done").count() === 7, "retry: Gemini fast run done");
   ok(!calls.some((c) => JSON.stringify(c).includes("chatgpt.com")), "no other app opened");
 
+  // YouTube link without a file gets a clear message
+  await expand(page); await page.click('[data-kind="autoclip"]'); await page.fill("#prompt", "https://www.youtube.com/live/abc create 10 reels"); await page.click("#sendBtn"); await page.waitForTimeout(150);
+  ok(/YouTube links can't be clipped/.test(await page.locator(".toast").innerText()), "YouTube link explained");
+  // ChatGPT-style answer with bold numbered headings is split into the 7 steps
+  await page.click('[data-kind="reels"]'); await page.click("#modelBtn"); await page.click('.opt[data-id="chatgpt"]');
+  await ctx.route("https://chatgpt.com/**", (r) => r.fulfill({ status: 200, contentType: "text/html", body: "ok" }));
+  await page.fill("#prompt", "Product ad"); const [pop] = await Promise.all([ctx.waitForEvent("page"), page.click("#sendBtn")]); await pop.close();
+  await page.locator(".handoff textarea").fill("Here you go!\n\n**1. Mission Brief**\nb\n\n**2. Story & Script:**\ns\n\n### Video Prompts\np\n\nIMAGE & VISUALS\nv\n\n**Edit plan**\ne\n\n## Voiceover and audio\na\n\n**Final review & QC**\n" + QC);
+  await page.click("[data-paste]"); await page.waitForTimeout(200);
+  ok(await page.locator(".run").first().locator(".step.done").count() === 7, "ChatGPT-style headings parsed into 7 steps");
+  await page.click("#modelBtn"); await page.click('.opt[data-id="builtin"]');
   // 7. Clip studio: transcript method, then render one clip
+  await expand(page);
   await page.click('[data-kind="autoclip"]'); await page.fill("#optClipCount", "3"); await page.fill("#optClipMin", "5"); await page.fill("#optClipMax", "8");
   await page.setInputFiles("#fileIn", [FIX + "/sample.mp4", FIX + "/sample.srt"]); await page.waitForTimeout(500);
   ok(/on device/.test(await page.locator(".file").first().innerText()), "15 MB video kept on device");
-  await page.fill("#prompt", ""); await page.click("#modelBtn"); await page.click('.opt[data-id="builtin"]');
-  await page.click("#sendBtn");
+  await page.fill("#prompt", ""); await page.click("#sendBtn");
   await page.waitForSelector(".clip", { timeout: 20000 });
   ok(await page.locator(".clip").count() === 3, "found 3 clips");
   const lens = await page.locator(".clip .len").allInnerTexts(); ok(lens.every((t) => { const n = parseInt(t); return n >= 5 && n <= 8; }), "clip lengths within 5–8 s: " + lens.join(","));
@@ -105,7 +125,7 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   [dl] = await Promise.all([page.waitForEvent("download"), page.locator("[data-plan]").first().click()]);
   const plan = JSON.parse(fs.readFileSync(await dl.path(), "utf8")); ok(plan.clips.length === 1 && plan.clips[0].hook_text === "THE BIGGEST MISTAKE", "clip plan JSON for the video factory");
   // audio method (no subtitles)
-  await page.setInputFiles("#fileIn", [FIX + "/sample.mp4"]); await page.fill("#optClipMin", "6"); await page.fill("#optClipMax", "9"); await page.click("#sendBtn");
+  await expand(page); await page.setInputFiles("#fileIn", [FIX + "/sample.mp4"]); await page.fill("#optClipMin", "6"); await page.fill("#optClipMax", "9"); await page.click("#sendBtn");
   await page.waitForFunction(() => document.querySelector(".run .orch")?.textContent.includes("audio energy"), null, { timeout: 30000 });
   const starts = await page.locator(".run").first().locator('[data-a]').evaluateAll((els) => els.map((e) => e.value));
   ok(starts.length === 3, "audio method found 3 clips: " + starts.join(" "));

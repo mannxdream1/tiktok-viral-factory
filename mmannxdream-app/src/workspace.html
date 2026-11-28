@@ -54,6 +54,18 @@ main{width:min(980px,100%);margin:0 auto;padding:0 max(16px,env(safe-area-inset-
 .composer{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:15;border-radius:var(--r);padding:1px;background:linear-gradient(135deg,rgba(155,107,255,.75),rgba(63,224,255,.45) 50%,rgba(155,107,255,.35));
   box-shadow:0 0 50px rgba(110,60,255,.25),0 20px 60px rgba(0,0,0,.5)}
 .composer-in{border-radius:calc(var(--r) - 1px);background:rgba(10,5,24,.96);padding:10px 12px 8px}
+.grip{position:absolute;left:50%;top:-15px;transform:translateX(-50%);z-index:4;width:46px;height:26px;border-radius:999px;border:1px solid var(--line2);background:#120a28;color:var(--vio2);cursor:pointer;display:grid;place-items:center;box-shadow:0 0 14px rgba(110,60,255,.4)}
+.grip svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.grip:hover{color:#fff;border-color:var(--cyan)}
+.composer.min .grip svg{transform:rotate(180deg)}
+.composer.min .composer-in{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px}
+.composer.min .tools{display:contents}
+.composer.min .kinds,.composer.min .opts,.composer.min .hint,.composer.min #histBtn,.composer.min #saveBtn,.composer.min #clearBtn,.composer.min #guideBtn,.composer.min .tools .info,.composer.min .tools .sp{display:none}
+.composer.min .files,.composer.min .live{flex-basis:100%;order:0}
+.composer.min #attachBtn{order:1}.composer.min #prompt{order:2;flex:1;min-width:0;min-height:40px;padding:9px 6px 6px;font-size:15px}
+.composer.min #micBtn{order:3}.composer.min .model-btn{order:4;max-width:170px}.composer.min .model-btn .badge{display:none}.composer.min .send{order:5}
+.composer.min .ib .lbl{display:none}.composer.min .ib{padding:0}
+@media (max-width:640px){.composer.min .model-btn{display:none}}
 .composer.drag .composer-in{background:rgba(30,16,64,.96)}
 .dropnote{position:absolute;inset:0;border-radius:var(--r);display:none;place-items:center;font-weight:600;color:var(--cyan);border:2px dashed var(--cyan);background:rgba(5,2,12,.75);z-index:3}
 .composer.drag .dropnote{display:grid}
@@ -217,7 +229,7 @@ dialog::backdrop{background:rgba(3,1,8,.7);backdrop-filter:blur(3px)}
 .dlg .note{font-size:12.5px;color:var(--dim);margin:6px 0 0}
 .dlg fieldset{border:1px solid var(--line);border-radius:14px;margin:16px 0 0;padding:6px 14px 14px}
 .dlg legend{font-size:12px;color:var(--vio2);padding:0 6px}
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);transform:translateX(-50%);z-index:60;background:#170c33;border:1px solid var(--line2);
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 110px);transform:translateX(-50%);z-index:60;background:#170c33;border:1px solid var(--line2);
   border-radius:999px;padding:10px 18px;font-size:13.5px;box-shadow:0 0 30px rgba(110,60,255,.4);max-width:calc(100vw - 32px)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
@@ -255,6 +267,7 @@ dialog::backdrop{background:rgba(3,1,8,.7);backdrop-filter:blur(3px)}
   <div id="runs" aria-live="polite"></div>
 
   <form class="composer" id="composer" autocomplete="off">
+    <button type="button" class="grip" id="gripBtn" aria-controls="composer" aria-expanded="true" aria-label="Shrink the prompt box" title="Shrink / expand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="dropnote" aria-hidden="true">Drop files to attach</div>
     <div class="composer-in">
       <div class="live" id="live" hidden><span class="dot" aria-hidden="true"></span><b id="liveT">Listening 0:00</b><em id="liveTxt">Speak now…</em>
@@ -391,8 +404,14 @@ let busy = null;              // {run, cancel}
 const prompt = $("#prompt");
 
 // ---------------- prompt box ----------------
-function grow() { prompt.style.height = "auto"; prompt.style.height = Math.min(prompt.scrollHeight, innerHeight * 0.34) + "px"; }
+function grow() { prompt.style.height = "auto"; prompt.style.height = Math.min(prompt.scrollHeight, $("#composer").classList.contains("min") ? 120 : innerHeight * 0.34) + "px"; }
+function setMin(on, quiet) {
+  const c = $("#composer"); c.classList.toggle("min", on); LS.set("composerMin", on);
+  const g = $("#gripBtn"); g.setAttribute("aria-expanded", String(!on)); g.setAttribute("aria-label", on ? "Expand the prompt box (video type, length and more)" : "Shrink the prompt box");
+  prompt.rows = on ? 1 : 3; prompt.placeholder = on ? (isClip(kind) ? "What should the clips focus on?" : "Message MmannXdream…") : isClip(kind) ? "Optional: what should the clips focus on? (e.g. the funniest moments, every tip about sleep)" : "Describe your video idea, upload references, or tell your AI assistant what to create..."; closePops(); hideInfo && hideInfo(); grow(); if (!quiet) say(on ? "Prompt box shrunk" : "Prompt box expanded");
+}
 prompt.value = LS.get("draft", ""); grow();
+$("#gripBtn").onclick = () => setMin(!$("#composer").classList.contains("min"));
 prompt.addEventListener("input", () => { grow(); LS.set("draft", prompt.value); syncSend(); });
 prompt.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#composer").requestSubmit(); }
@@ -439,7 +458,7 @@ function setKind(id, applyDefaults) {
   }
   $("#kindHint").textContent = k.show === "clip" ? "Attach your long video (and its .srt subtitles if you have them), then Generate. The clips are cut here in the app."
     : "Enter to generate · Shift+Enter for a new line · paste or drop files";
-  $("#prompt").placeholder = k.show === "clip" ? "Optional: what should the clips focus on? (e.g. the funniest moments, every tip about sleep)" : "Describe your video idea, upload references, or tell your AI assistant what to create...";
+  if (!$("#composer").classList.contains("min")) $("#prompt").placeholder = k.show === "clip" ? "Optional: what should the clips focus on? (e.g. the funniest moments, every tip about sleep)" : "Describe your video idea, upload references, or tell your AI assistant what to create...";
   validate(); syncSend();
 }
 $("#kinds").addEventListener("click", (e) => { const b = e.target.closest("[data-kind]"); if (b) setKind(b.dataset.kind, true); });
@@ -857,9 +876,19 @@ function fastInstructions() {
   return "Work as the whole team in one answer. Use exactly these section headings, in this order, each on its own line starting with '## ':\n" +
     TEAM.map((t, i) => `## ${FAST_HEADS[i]}\n${t.task}`).join("\n\n");
 }
+// Headings as ChatGPT/Claude/Gemini actually write them: "## Story & Script", "**2. Script:**", "SCRIPT", "Voiceover and audio".
+const ALIASES = { brief: ["MISSION BRIEF", "CREATIVE BRIEF", "BRIEF"], script: ["STORY & SCRIPT", "STORY AND SCRIPT", "SCRIPT"], prompts: ["VIDEO PROMPT ENGINEER", "VIDEO PROMPTS", "VIDEO PROMPT", "PROMPT ENGINEER", "TEXT-TO-VIDEO"],
+  visuals: ["IMAGE & VISUALS", "IMAGE AND VISUALS", "VISUALS", "IMAGE PROMPTS", "THUMBNAIL"], edit: ["SCENE & EDIT PLAN", "SCENE AND EDIT", "EDIT PLAN", "EDIT DECISION", "EDITING"], voice: ["VOICEOVER & AUDIO", "VOICEOVER AND AUDIO", "VOICEOVER", "VOICE", "AUDIO"], qc: ["FINAL REVIEW & QC", "FINAL REVIEW", "QUALITY CONTROL", "QC"] };
 function splitFast(text) {
-  const out = {}; const re = /^#{1,3}\s*(?:\d+[.)]\s*)?(.+?)\s*$/gm; let m; const marks = [];
-  while ((m = re.exec(text))) { const h = m[1].toUpperCase().replace(/[*_]/g, "").trim(); const i = FAST_HEADS.findIndex((x) => h.startsWith(x) || h.includes(x)); if (i >= 0 && !marks.some((k) => k.i === i)) marks.push({ i, start: m.index, end: re.lastIndex }); }
+  const out = {}; const re = /^[ \t]*(?:#{1,4}[ \t]*)?(?:\*\*|__)?[ \t]*(?:\d+[.)][ \t]*)?([^\n]{2,70}?)[ \t]*(?:\*\*|__)?[ \t]*:?[ \t]*$/gm; let m; const marks = [];
+  while ((m = re.exec(text))) {
+    const raw = m[0].trim(); const looksHeading = /^#|^\*\*|^__/.test(raw) || raw === raw.toUpperCase() || /:$/.test(raw);
+    if (!looksHeading) continue;
+    const h = m[1].toUpperCase().replace(/[*_#:]/g, "").replace(/\s+/g, " ").trim(); if (h.split(" ").length > 6) continue;
+    const id = TEAM.map((t) => t.id).find((k) => ALIASES[k].some((a) => h === a || h.startsWith(a) || (a.length > 4 && h.includes(a))));
+    const i = TEAM.findIndex((t) => t.id === id);
+    if (i >= 0 && !marks.some((k) => k.i === i)) marks.push({ i, start: m.index, end: re.lastIndex });
+  }
   marks.sort((a, b) => a.start - b.start);
   marks.forEach((k, j) => { out[TEAM[k.i].id] = text.slice(k.end, j + 1 < marks.length ? marks[j + 1].start : undefined).trim(); });
   return out;
@@ -895,6 +924,7 @@ $("#composer").addEventListener("submit", async (e) => {
   if (text) pushHistory(text);
   runs.push(run); if (runs.length > 12) runs.shift();
   prompt.value = ""; LS.set("draft", ""); files = []; renderFiles(); grow();
+  setMin(true, true);
   saveRuns(); renderRuns(); $("#run-" + run.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   if (r.kind === "handoff") {
     run.handoff = true;
@@ -908,7 +938,10 @@ $("#composer").addEventListener("submit", async (e) => {
 const clipVideos = new Map();   // run id -> File (kept in memory only)
 async function startClipRun(text) {
   const vid = files.find((f) => !f.error && f.mime.startsWith("video/"));
-  if (!vid) { toast("Attach the long video you want to clip (any size; it stays on your device)."); $("#attachBtn").focus(); return; }
+  if (!vid) {
+    if (/https?:\/\/\S+/.test(text)) toast(/youtu\.?be/i.test(text) ? "YouTube links can't be clipped inside the app: YouTube doesn't allow downloads. Attach the video file (from YouTube Studio for your own channel), and only clip videos you own or have permission to use." : "Links can't be clipped directly. Download the video file first, then attach it here.");
+    else toast("Attach the long video you want to clip (any size; it stays on your device).");
+    setMin(false, true); $("#attachBtn").focus(); return; }
   const subs = files.find((f) => !f.error && /\.(srt|vtt)$/i.test(f.name));
   let cues = [];
   if (subs) { try { cues = MXClip.parseCues(await subs.file.text()); } catch (e) {} }
@@ -920,6 +953,7 @@ async function startClipRun(text) {
   if (text) pushHistory(text);
   runs.push(run); if (runs.length > 12) runs.shift();
   prompt.value = ""; LS.set("draft", ""); files = []; renderFiles(); grow();
+  setMin(true, true);
   saveRuns(); renderRuns(); $("#run-" + run.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   findClips(run);
 }
@@ -1105,7 +1139,8 @@ function applyName() { const n = supreme(); $("#supremeName").textContent = n; }
 for (const r of runs) { for (const s of r.steps || []) if (s.status === "running") { s.status = "error"; s.error = "Interrupted (the page was closed). Retry to continue."; }
   if (r.kind === "clips") { if (r.status === "finding" || r.status === "rendering") r.status = r.clips && r.clips.length ? "found" : "error", r.error = r.error || "Interrupted. Reattach the video and try again."; (r.clips || []).forEach((c) => { if (c.status === "rendering") c.status = "ready"; }); } }
 setKind(kind, false);
-function fromHash() { const h = location.hash.slice(1); if (KINDS.some((k) => k.id === h)) setKind(h, true); else if (h === "guide") $("#guide").showModal(); }
+if (LS.get("composerMin", false)) setMin(true, true);
+function fromHash() { const h = location.hash.slice(1); if (KINDS.some((k) => k.id === h)) { setKind(h, true); setMin(false, true); } else if (h === "guide") $("#guide").showModal(); }
 fromHash(); addEventListener("hashchange", fromHash);
 if (window.__MX_PREVIEW) { $("#previewNote").hidden = false; if (!/^(builtin|chatgpt|claude)$/.test(current)) current = "builtin"; }
 applyName(); renderModelBtn(); renderRuns(); syncSend();

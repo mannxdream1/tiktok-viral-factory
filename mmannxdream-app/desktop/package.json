@@ -1,7 +1,7 @@
 {
   "name": "mmannxdream",
   "productName": "MmannXdream",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "MmannXdream command app: Shadow Command, the Global Ops globe, the HUD and the command center.",
   "main": "main.js",
   "license": "MIT",
