@@ -7,7 +7,7 @@ trap 'rm -rf "$STAGE"' EXIT
 cp -r "$ROOT/skill/tiktok-video-factory" "$STAGE/"
 mkdir -p "$STAGE/tiktok-video-factory/app"
 cd "$ROOT"
-git ls-files --cached --others --exclude-standard | grep -v '^skill/' | grep -v '^dist/' | while read -r f; do
+git ls-files --cached --others --exclude-standard | grep -v '^skill/' | grep -v '^dist/' | grep -v '^Super-Agent-Skill/' | grep -v '^\.claude/' | grep -v '^ops/' | grep -v '^CLAUDE.md$' | while read -r f; do
   [ -f "$f" ] || continue
   mkdir -p "$STAGE/tiktok-video-factory/app/$(dirname "$f")"
   cp "$f" "$STAGE/tiktok-video-factory/app/$f"
