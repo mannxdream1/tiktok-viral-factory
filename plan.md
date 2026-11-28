@@ -10,14 +10,14 @@
 
 | Phase | Description | Status |
 |---|---|---|
-| 1 | Core infrastructure (settings, LLM, schemas) | 🟡 In Progress |
-| 2 | MCP Bridge (Client + Server) | ⬜ Pending |
-| 3 | Tools layer (image search, TTS, FFmpeg, etc) | ⬜ Pending |
-| 4 | 7 Agents (supervisor + 6 workers) | ⬜ Pending |
-| 5 | Workflows (faceless, clipping, batch) | ⬜ Pending |
-| 6 | CLI entry point | ⬜ Pending |
-| 7 | TikTok integration (manual → auto-post) | ⬜ Pending |
-| 8 | Documentation | ⬜ Pending |
+| 1 | Core infrastructure (settings, LLM, schemas) | ✅ Done |
+| 2 | MCP Bridge (Client + Server) | ✅ Done (mcp 2.x `MCPServer`/`Client`) |
+| 3 | Tools layer (image search, TTS, FFmpeg, etc) | ✅ Done |
+| 4 | 7 Agents (supervisor + 6 workers) | ✅ Done (+ clipper agent) |
+| 5 | Workflows (faceless, clipping, batch) | ✅ Done |
+| 6 | CLI entry point | ✅ Done (`main.py` + `python -m workflows.*`) |
+| 7 | TikTok integration (manual → auto-post) | 🟡 Manual upload package done; auto-post pending |
+| 8 | Documentation | ✅ README updated |
 
 ---
 
