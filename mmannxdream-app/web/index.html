@@ -497,18 +497,39 @@ $("#clearBtn").onclick = () => { if (!prompt.value && !files.length) return; pro
 // The desktop and Android apps open links in the system browser, and their built-in speech service isn't available, so they record and transcribe instead.
 const APP_SHELL = /Electron|; wv\)/.test(navigator.userAgent);
 const SR = APP_SHELL ? null : window.SpeechRecognition || window.webkitSpeechRecognition;
+const NATIVE = window.MXNative || null;               // Android app: native speech, Downloads, copy, share
+const LANG_CODE = () => ({ English: "en-US", Hindi: "hi-IN", Hinglish: "en-IN" }[$("#optLang").value] || navigator.language);
 let mic = null;
 function setRec(on, label) { $("#micBtn").classList.toggle("rec", on); $("#micBtn").setAttribute("aria-pressed", String(on)); $("#live").hidden = !on; if (label) $("#liveTxt").textContent = label; }
 function tick() { if (!mic) return; const s = Math.floor((Date.now() - mic.t0) / 1000); $("#liveT").textContent = `${mic.kind === "sr" ? "Listening" : "Recording"} ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
 function startMic() {
   if (mic) return stopMic();
   if (window.__MX_PREVIEW) return toast("Voice works in the installed app and on the website, not in this preview.");
+  if (NATIVE && NATIVE.speechAvailable()) return startNative();
   if (SR && !LS.get("srBroken", false)) return startSR();
   startRecorder();
 }
+function startNative() {
+  const base = prompt.value ? prompt.value.replace(/\s*$/, " ") : ""; let finalTxt = "", silent = 0;
+  mic = { kind: "native", t0: Date.now(), stopping: false, timer: setInterval(tick, 500) };
+  const restart = () => { if (mic && mic.kind === "native" && !mic.stopping) NATIVE.startSpeech(LANG_CODE()); else cleanupMic(); };
+  window.__mxNative = (type, text) => {
+    if (!mic || mic.kind !== "native") return;
+    if (type === "start") $("#liveTxt").textContent = finalTxt ? finalTxt.slice(-80) : "Speak now… your words appear in the box and stay editable.";
+    else if (type === "partial") { prompt.value = base + finalTxt + text; grow(); syncSend(); $("#liveTxt").textContent = text || "Listening…"; }
+    else if (type === "final") { if (text) { finalTxt += text + " "; silent = 0; } prompt.value = base + finalTxt; grow(); syncSend(); LS.set("draft", prompt.value); }
+    else if (type === "end") restart();
+    else if (type === "error") {
+      if ((text === "no_match" || text === "speech_timeout") && !mic.stopping && ++silent < 3) return restart();
+      const why = { insufficient_permissions: "Microphone permission was denied. Allow it in Android Settings → Apps → MmannXdream.", network: "Speech service needs internet, or a downloaded offline language.", busy: "The speech service is busy. Try again.", audio: "The microphone is in use by another app." }[text];
+      cleanupMic(); if (why) toast(why); else if (text !== "no_match" && text !== "speech_timeout") toast("Voice input error: " + text);
+    }
+  };
+  setRec(true, "Starting…"); say("Listening"); NATIVE.startSpeech(LANG_CODE());
+}
 function startSR() {
   const rec = new SR(); rec.continuous = true; rec.interimResults = true;
-  rec.lang = { English: "en-US", Hindi: "hi-IN", Hinglish: "en-IN" }[$("#optLang").value] || navigator.language;
+  rec.lang = LANG_CODE();
   const base = prompt.value ? prompt.value.replace(/\s*$/, " ") : ""; let finalTxt = "";
   mic = { kind: "sr", rec, t0: Date.now(), stopping: false, timer: setInterval(tick, 500) };
   rec.onresult = (e) => { let interim = ""; for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) finalTxt += r[0].transcript; else interim += r[0].transcript; }
@@ -543,7 +564,9 @@ async function startRecorder() {
   };
   mr.start(); setRec(true, "Recording… press Stop to transcribe."); say("Recording");
 }
-function stopMic() { if (!mic) return; if (mic.kind === "sr") { mic.stopping = true; try { mic.rec.stop(); } catch (e) { cleanupMic(); } } else mic.mr.state !== "inactive" && mic.mr.stop(); }
+function stopMic() { if (!mic) return;
+  if (mic.kind === "native") { mic.stopping = true; NATIVE.stopSpeech(); const m = mic; setTimeout(() => { if (mic === m) cleanupMic(); }, 1500); return; }
+  if (mic.kind === "sr") { mic.stopping = true; try { mic.rec.stop(); } catch (e) { cleanupMic(); } } else mic.mr.state !== "inactive" && mic.mr.stop(); }
 function cleanupMic() { if (mic) clearInterval(mic.timer); mic = null; setRec(false); LS.set("draft", prompt.value); }
 $("#micBtn").onclick = startMic; $("#liveStop").onclick = stopMic;
 
@@ -605,7 +628,7 @@ function runHTML(run) {
     <div class="steps">${run.steps.map((s) => stepHTML(run, s)).join("")}</div>
     ${done ? `<div class="exports"><button type="button" class="btn pri" data-md="${run.id}">Download plan (.md)</button>
       <button type="button" class="btn" data-json="${run.id}" ${json ? "" : 'disabled title="QC did not return valid JSON. Retry QC."'}>Download tvf script (.json)</button>
-      <button type="button" class="btn" data-copyall="${run.id}">Copy all</button></div>` : ""}
+      <button type="button" class="btn" data-copyall="${run.id}">Copy all</button>${NATIVE || navigator.share ? `<button type="button" class="btn" data-share="${run.id}">Share</button>` : ""}</div>` : ""}
   </article>`;
 }
 function extractJSON(run) {
@@ -617,20 +640,23 @@ function fullMarkdown(run) {
   return `# ${run.prompt.split("\n")[0].slice(0, 90)}\n\n_${run.routeName} · ${run.opts.dur}s · ${run.opts.aspect} · ${run.opts.res} · ${run.opts.style} · ${run.opts.lang} · commanded by ${run.supreme}_\n\n**Idea:** ${run.prompt}\n\n` +
     run.steps.map((s) => `## ${(TEAM.find((t) => t.id === s.id) || {}).name || s.id}\n\n${s.text || "_(empty)_"}\n`).join("\n");
 }
-function download(name, text, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+async function copyText(t) { if (NATIVE) return NATIVE.copy(t); await navigator.clipboard.writeText(t); return true; }
+function download(name, text, type) {
+  if (NATIVE) { const r = NATIVE.saveFile(name, type, text); toast(r.startsWith("ERR:") ? "Couldn't save: " + r.slice(4) : "Saved to " + r); return; } const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 const slug = (t) => (t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "video");
 
 $("#runs").addEventListener("click", async (e) => {
   const b = e.target.closest("button"); if (!b) return;
-  const stepEl = b.closest(".step"); const run = runs.find((r) => r.id === (b.dataset.reuse || b.dataset.remove || b.dataset.md || b.dataset.json || b.dataset.copyall || b.dataset.paste || b.dataset.reopen || b.dataset.copy || stepEl?.dataset.run));
+  const stepEl = b.closest(".step"); const run = runs.find((r) => r.id === (b.dataset.reuse || b.dataset.remove || b.dataset.md || b.dataset.json || b.dataset.copyall || b.dataset.share || b.dataset.paste || b.dataset.reopen || b.dataset.copy || stepEl?.dataset.run));
   if (!run) return;
   if (b.dataset.toggle) { const s = run.steps.find((x) => x.id === stepEl.dataset.step); s.open = !(s.open ?? (s.status === "error" || (s.status === "done" && s.id === "qc"))); renderRuns(); return; }
   if (b.dataset.reuse) { prompt.value = run.prompt; grow(); syncSend(); LS.set("draft", prompt.value); prompt.focus(); return; }
   if (b.dataset.remove) { if (busy && busy.run === run) return toast("Stop this run first."); runs = runs.filter((r) => r !== run); saveRuns(); renderRuns(); return; }
   if (b.dataset.md) return download(slug(run.prompt) + "-plan.md", fullMarkdown(run), "text/markdown");
   if (b.dataset.json) { const j = extractJSON(run); if (j) download(slug(run.prompt) + "-tvf-script.json", JSON.stringify(j, null, 2), "application/json"); return; }
-  if (b.dataset.copyall) { try { await navigator.clipboard.writeText(fullMarkdown(run)); toast("Copied."); } catch (err) { toast("Copy blocked by the browser."); } return; }
-  if (b.dataset.copy) { try { await navigator.clipboard.writeText(run.handoffPrompt); toast("Prompt copied."); } catch (err) { toast("Copy blocked by the browser."); } return; }
+  if (b.dataset.copyall) { try { await copyText(fullMarkdown(run)); toast("Copied."); } catch (err) { toast("Copy blocked by the browser."); } return; }
+  if (b.dataset.share) { const title = run.prompt.split("\n")[0].slice(0, 80); if (NATIVE) NATIVE.share(title, fullMarkdown(run)); else navigator.share({ title, text: fullMarkdown(run) }).catch(() => {}); return; }
+  if (b.dataset.copy) { try { await copyText(run.handoffPrompt); toast("Prompt copied."); } catch (err) { toast("Copy blocked by the browser."); } return; }
   if (b.dataset.reopen) { openHandoff(run); return; }
   if (b.dataset.paste) { const t = $("#paste-" + run.id).value.trim(); if (!t) return toast("Paste the answer first."); applyFast(run, t, run.routeName + " (your account)"); return; }
   if (b.dataset.retry) { if (busy) return toast("Wait for the current run, or stop it."); const s = run.steps.find((x) => x.id === stepEl.dataset.step);

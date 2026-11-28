@@ -1,4 +1,4 @@
-// Workspace UI test with a stubbed Gemini: node tests/workspace.test.cjs (needs playwright + chromium).
+// Workspace UI test with a stubbed Gemini and a simulated Android bridge: node tests/workspace.test.cjs (needs playwright + chromium).
 const { chromium } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path");
 const ROOT = path.resolve(__dirname, "../web");   // run python3 build_web.py first
@@ -93,6 +93,41 @@ const QC = 'Score 9/10.\n```json\n{"product":{"product_name":"Moon Bunny","categ
   ok(await mp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no horizontal scroll mobile");
   await mp.click("#modelBtn"); await mp.waitForTimeout(100); await mp.screenshot({ path: OUT + "/7-mobile-models.png" });
   const bb = await mp.locator("#modelPop").boundingBox(); ok(bb.x >= 0 && bb.x + bb.width <= 390, "model popover fits mobile");
+  // Android bridge (simulated)
+  const an = await b.newContext({ viewport: { width: 390, height: 844 } });
+  await an.addInitScript(() => {
+    window.__calls = [];
+    window.MXNative = {
+      speechAvailable: () => true,
+      startSpeech: (l) => { __calls.push(["start", l]); const n = __calls.filter((c) => c[0] === "start").length;
+        setTimeout(() => window.__mxNative("start", ""), 10);
+        if (n === 1) { setTimeout(() => window.__mxNative("partial", "a sleepy"), 30); setTimeout(() => { window.__mxNative("final", "a sleepy bunny"); window.__mxNative("end", ""); }, 60); }
+        if (n === 2) setTimeout(() => window.__mxNative("partial", "under the moon"), 30); },
+      stopSpeech: () => { __calls.push(["stop"]); setTimeout(() => { window.__mxNative("final", "under the moon"); window.__mxNative("end", ""); }, 20); },
+      saveFile: (n, m, t) => { __calls.push(["save", n, m, t.length]); return "Downloads/MmannXdream/" + n; },
+      copy: (t) => { __calls.push(["copy", t.length]); return true; },
+      share: (ti, t) => __calls.push(["share", ti]),
+    };
+  });
+  await an.route("https://generativelanguage.googleapis.com/**", (route) => { const qc = JSON.stringify(route.request().postDataJSON()).includes("Final review & QC)");
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ candidates: [{ content: { parts: [{ text: "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEER\np\n## IMAGE & VISUALS\nv\n## SCENE & EDIT PLAN\ne\n## VOICEOVER & AUDIO\na\n## FINAL REVIEW & QC\n" + QC }] } }] }) }); });
+  const ap = await an.newPage(); ap.on("pageerror", (e) => errors.push(e.message));
+  await ap.goto("http://localhost:8765/index.html");
+  await ap.click("#micBtn"); await ap.waitForTimeout(200);
+  ok(!(await ap.locator("#live").isHidden()), "native: recording indicator");
+  ok((await ap.inputValue("#prompt")).startsWith("a sleepy bunny"), "native: final text kept, restarted");
+  await ap.click("#liveStop"); await ap.waitForTimeout(200);
+  ok((await ap.inputValue("#prompt")).trim() === "a sleepy bunny under the moon", "native: transcript complete");
+  ok(await ap.locator("#live").isHidden(), "native: stopped");
+  await ap.evaluate(() => { localStorage.setItem("mx-conn:key:gemini", JSON.stringify("k")); localStorage.setItem("mx-ws:model", JSON.stringify("gemini")); localStorage.setItem("mx-ws:mode", JSON.stringify("fast")); });
+  await ap.reload(); await ap.fill("#prompt", "bunny"); await ap.click("#sendBtn");
+  await ap.waitForSelector("[data-md]", { timeout: 5000 }).catch(() => {});
+  const st = await ap.evaluate(() => [...document.querySelectorAll(".step .st")].map((e) => e.textContent).join("|"));
+  if (await ap.locator("[data-md]").count()) {
+    await ap.click("[data-md]"); ok(/Saved to Downloads/.test(await ap.locator(".toast").innerText()), "native: saved toast"); await ap.click("[data-share]"); await ap.click("[data-copyall]"); await ap.waitForTimeout(100);
+    const calls = await ap.evaluate(() => __calls.map((c) => c[0]));
+    ok(calls.includes("save") && calls.includes("share") && calls.includes("copy"), "native: save, share, copy");
+  } else ok(false, "native: fast run finished (" + st + ")");
   // shadow page still works
   await mp.goto("http://localhost:8765/shadow.html"); await mp.waitForTimeout(500);
   ok(errors.length === 0, "no page errors: " + errors.join(" | "));

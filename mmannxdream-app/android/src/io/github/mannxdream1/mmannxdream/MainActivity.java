@@ -20,7 +20,8 @@ import android.webkit.WebViewClient;
 
 /** MmannXdream for Android: the bundled web app (assets/web) in a full-screen WebView, fully offline. */
 public class MainActivity extends Activity {
-    private static final int PICK_FILE = 41, MIC = 42;
+    private static final int PICK_FILE = 41, MIC = 42, MIC_SPEECH = 43;
+    private NativeBridge bridge;
     private PermissionRequest micRequest;
     private WebView web;
     private ValueCallback<Uri[]> pending;
@@ -78,6 +79,8 @@ public class MainActivity extends Activity {
                 }
             }
         });
+        bridge = new NativeBridge(this, web);
+        web.addJavascriptInterface(bridge, "MXNative");   // speech, save to Downloads, copy, share
         setContentView(web);
         if (saved != null) web.restoreState(saved); else web.loadUrl("file:///android_asset/web/index.html");
     }
@@ -100,12 +103,18 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int req, String[] perms, int[] results) {
+        if (req == MIC_SPEECH) {
+            bridge.onMicPermission(results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED);
+            return;
+        }
         if (req == MIC && micRequest != null) {
             if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) micRequest.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
             else micRequest.deny();
             micRequest = null;
         }
     }
+
+    void requestMicForSpeech() { requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, MIC_SPEECH); }
 
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
 
@@ -114,5 +123,5 @@ public class MainActivity extends Activity {
         if (web.canGoBack()) web.goBack(); else super.onBackPressed();
     }
 
-    @Override protected void onDestroy() { if (web != null) web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { if (bridge != null) bridge.destroy(); if (web != null) web.destroy(); super.onDestroy(); }
 }
