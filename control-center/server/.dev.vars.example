@@ -1,0 +1,6 @@
+# Copy to .dev.vars (gitignored) for local development. Never commit real values.
+# Generate each with: node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+JWT_SECRET=replace-with-at-least-32-random-characters
+ADMIN_BOOTSTRAP_SECRET=replace-with-at-least-32-random-characters
+# Optional: Expo access token if "enhanced push security" is enabled on your Expo account.
+# EXPO_ACCESS_TOKEN=
