@@ -18,6 +18,8 @@ For videos, run this one-time setup (needs Python 3.10+ and FFmpeg): `bash ~/.cl
 | `tech-team/` | Copy of the 20 tech-team agents, `OPS.md` rules and `LEARNINGS.md`. The live copies run from this repo's `.claude/agents/` and `ops/`. |
 | `skills/` | Bundled skills: tiktok-video-factory (ours), social-post, create-viral-content, frontend-slides, anatomy (all MIT) |
 | `registry/SKILLS.md` | Every skill with the exact reviewed version |
+| `memory/` | Long-term memory tool: PostgreSQL / Supabase migration, `mem.py`, `start.sh`. Your backups go in `memory/backup/`, which is kept private (never pushed to public repos). |
+| `knowledge/` | Your private project history and handbook. Kept local or in a private repo, never pushed to public repos. |
 | `install.sh` | Installs all of the above. It also downloads **wtf** and **better-codex** from their author: they have no license, so they aren't bundled. |
 | `build.sh` | Maintainers only: rebuilds `skills/` and `tech-team/` from their sources at the pinned versions |
 

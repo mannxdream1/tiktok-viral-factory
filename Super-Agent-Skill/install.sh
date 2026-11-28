@@ -11,7 +11,8 @@ echo "Installing into $DEST"
 # The super agent itself: SKILL.md + studio + tech team + registry
 mkdir -p "$TMP/super-agent"
 cp "$HERE/SKILL.md" "$HERE/README.md" "$TMP/super-agent/"
-cp -R "$HERE/studio" "$HERE/tech-team" "$HERE/registry" "$TMP/super-agent/"
+cp -R "$HERE/studio" "$HERE/tech-team" "$HERE/registry" "$HERE/memory" "$TMP/super-agent/"
+[ -d "$HERE/knowledge" ] && cp -R "$HERE/knowledge" "$TMP/super-agent/"
 put "$TMP/super-agent" super-agent
 
 # Bundled skills (MIT licensed or our own)
