@@ -104,7 +104,20 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   await page.locator(".handoff textarea").fill("Here you go!\n\n**1. Mission Brief**\nb\n\n**2. Story & Script:**\ns\n\n### Video Prompts\np\n\nIMAGE & VISUALS\nv\n\n**Edit plan**\ne\n\n## Voiceover and audio\na\n\n**Final review & QC**\n" + QC);
   await page.click("[data-paste]"); await page.waitForTimeout(200);
   ok(await page.locator(".run").first().locator(".step.done").count() === 7, "ChatGPT-style headings parsed into 7 steps");
+  // A refusal-style answer: one clear note, not six errors; the built-in planner fills the rest
+  await page.fill("#prompt", "Clip this https://www.youtube.com/live/abc"); const [pop2] = await Promise.all([ctx.waitForEvent("page"), page.click("#sendBtn")]); await pop2.close();
+  await page.locator(".handoff textarea").fill("I can't access YouTube links or watch videos. If you share the transcript, I can help pick moments."); await page.click("[data-paste]"); await page.waitForTimeout(200);
+  const r0 = page.locator(".run").first();
+  ok(await r0.locator(".step.error").count() === 0 && await r0.locator(".step.skipped").count() === 6, "refusal: no red errors, 6 steps 'not in the answer'");
+  ok(/wasn't split into the team's sections/.test(await r0.innerText()), "refusal: one clear explanation");
+  await r0.locator("[data-fill]").click(); ok(await r0.locator(".step.done").count() === 7, "fill the rest with the built-in planner");
   await page.click("#modelBtn"); await page.click('.opt[data-id="builtin"]');
+  // Runs saved by older versions with the old error are shown the new way
+  await page.evaluate(() => { const runs = JSON.parse(localStorage.getItem("mx-ws:runs") || "[]"); runs.push({ id: "old1", prompt: "old run", opts: { dur: "30", aspect: "9:16", res: "1080p", style: "Cinematic", lang: "English" }, route: "chatgpt", routeName: "ChatGPT", mode: "fast", supreme: "MmannXdream", files: [], created: Date.now(), handoff: true,
+    steps: ["brief", "script", "prompts", "visuals", "edit", "voice", "qc"].map((id, i) => i ? { id, status: "error", text: "", error: "The answer didn't use the team's section headings, so it's all under Mission brief. Retry, or switch to Full team." } : { id, status: "done", text: "Sorry, I can't open links." }) }); localStorage.setItem("mx-ws:runs", JSON.stringify(runs)); });
+  await page.reload(); await page.waitForTimeout(300);
+  ok(await page.locator("#run-old1 .step.error").count() === 0 && /wasn't split/.test(await page.locator("#run-old1").innerText()), "old saved runs migrate to the clear note");
+  await page.locator("#run-old1 [data-remove]").click();
   // 7. Clip studio: transcript method, then render one clip
   await expand(page);
   await page.click('[data-kind="autoclip"]'); await page.fill("#optClipCount", "3"); await page.fill("#optClipMin", "5"); await page.fill("#optClipMax", "8");

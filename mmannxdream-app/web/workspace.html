@@ -808,7 +808,7 @@ function stepHTML(run, s) {
   const a = TEAM.find((t) => t.id === s.id) || { icon: "•", name: s.id };
   const st = s.status === "running" ? `<span class="st running"><span class="spin" aria-hidden="true"></span>Working…</span>`
     : s.status === "done" ? `<span class="st done">✓ Done</span>` : s.status === "error" ? `<span class="st error">⚠ Failed</span>`
-    : s.status === "waiting" ? `<span class="st">Waiting for your paste</span>` : `<span class="st">Queued</span>`;
+    : s.status === "waiting" ? `<span class="st">Waiting for your paste</span>` : s.status === "skipped" ? `<span class="st">Not in the answer</span>` : `<span class="st">Queued</span>`;
   const open = s.open ?? (s.status === "error" || (s.status === "done" && s.id === "qc"));
   const by = a.by === "supreme" ? supreme() : "Specialist";
   return `<div class="step ${s.status}" data-run="${run.id}" data-step="${s.id}">
@@ -819,7 +819,7 @@ function stepHTML(run, s) {
       <button type="button" class="btn" data-switch="1">Switch model</button>${s.setup ? `<a class="btn" href="connectors.html">Set up keys</a>` : ""}</div></div>` : ""}</div>`;
 }
 function runHTML(run) {
-  const done = run.steps.every((s) => s.status === "done"); const working = run.steps.some((s) => s.status === "running");
+  const done = run.steps.every((s) => s.status === "done" || s.status === "skipped") && run.steps.some((s) => s.status === "done"); const working = run.steps.some((s) => s.status === "running");
   const json = done ? extractJSON(run) : null;
   return `<article class="run" id="run-${run.id}">
     <div class="run-h"><div style="flex:1"><div class="q">${esc(run.prompt)}</div>
@@ -830,6 +830,10 @@ function runHTML(run) {
       <div class="row" style="margin:0 0 8px"><a class="btn pri" target="_blank" rel="noopener noreferrer" href="${esc(MXAI.ROUTES[run.route].url(run.handoffPrompt))}">Open ${esc(run.routeName)} with this brief ↗</a><button type="button" class="btn" data-copy="${run.id}">Copy prompt</button></div>
       <label class="sr" for="paste-${run.id}">Paste the answer</label><textarea id="paste-${run.id}" placeholder="Paste ${esc(run.routeName)}'s answer here…"></textarea>
       <div class="row"><button type="button" class="btn pri" data-paste="${run.id}">Use this answer</button></div></div>` : ""}
+    ${run.parseNote ? `<div class="errbox" style="margin:10px 18px 0" role="status">${esc(run.parseNote)}<div class="row">
+      <button type="button" class="btn pri" data-fill="${run.id}">Fill the rest with the built-in planner</button>
+      ${run.handoff ? `<button type="button" class="btn" data-repaste="${run.id}">Paste a different answer</button>` : `<button type="button" class="btn" data-rerun="${run.id}">Run again</button>`}
+      <button type="button" class="btn" data-switch="1">Switch model</button></div></div>` : ""}
     <div class="steps">${run.steps.map((s) => stepHTML(run, s)).join("")}</div>
     ${done ? `<div class="exports"><button type="button" class="btn pri" data-md="${run.id}">Download plan (.md)</button>
       <button type="button" class="btn" data-json="${run.id}" ${json ? "" : 'disabled title="QC did not return valid JSON. Retry QC."'}>Download tvf script (.json)</button>
@@ -852,9 +856,12 @@ const slug = (t) => (t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/
 
 $("#runs").addEventListener("click", async (e) => {
   const b = e.target.closest("button"); if (!b) return;
-  const stepEl = b.closest(".step"); const run = runs.find((r) => r.id === (b.dataset.reuse || b.dataset.remove || b.dataset.md || b.dataset.json || b.dataset.copyall || b.dataset.share || b.dataset.paste || b.dataset.reopen || b.dataset.copy || stepEl?.dataset.run));
+  const stepEl = b.closest(".step"); const run = runs.find((r) => r.id === (b.dataset.reuse || b.dataset.remove || b.dataset.md || b.dataset.json || b.dataset.copyall || b.dataset.share || b.dataset.fill || b.dataset.repaste || b.dataset.rerun || b.dataset.paste || b.dataset.reopen || b.dataset.copy || stepEl?.dataset.run));
   if (!run) return;
   if (b.dataset.toggle) { const s = run.steps.find((x) => x.id === stepEl.dataset.step); s.open = !(s.open ?? (s.status === "error" || (s.status === "done" && s.id === "qc"))); renderRuns(); return; }
+  if (b.dataset.fill) { fillWithPlanner(run); return; }
+  if (b.dataset.repaste) { for (const s of run.steps) { s.status = "waiting"; s.text = ""; } run.parseNote = ""; saveRuns(); renderRuns(); $("#paste-" + run.id)?.focus(); return; }
+  if (b.dataset.rerun) { if (busy) return toast("Wait for the current run, or stop it."); for (const s of run.steps) { s.status = "queued"; s.text = ""; } run.parseNote = ""; execute(run); return; }
   if (b.dataset.reuse) { prompt.value = run.prompt; grow(); syncSend(); LS.set("draft", prompt.value); prompt.focus(); return; }
   if (b.dataset.remove) { if (busy && busy.run === run) return toast("Stop this run first."); runs = runs.filter((r) => r !== run); saveRuns(); renderRuns(); return; }
   if (b.dataset.md) return download(slug(run.prompt) + "-plan.md", fullMarkdown(run), "text/markdown");
@@ -867,7 +874,7 @@ $("#runs").addEventListener("click", async (e) => {
   if (b.dataset.retry) { if (busy) return toast("Wait for the current run, or stop it."); const s = run.steps.find((x) => x.id === stepEl.dataset.step);
     if (run.handoff) { s.status = "waiting"; s.error = ""; renderRuns(); openHandoff(run); return; }
     run.route = current; run.routeName = cur().name; execute(run, s.id); return; }
-  if (b.dataset.switch) { $("#modelBtn").scrollIntoView({ block: "center" }); openModels(); }
+  if (b.dataset.switch) { setMin(false, true); $("#modelBtn").scrollIntoView({ block: "center" }); openModels(); }
 });
 
 // ---------------- orchestration ----------------
@@ -902,12 +909,26 @@ function splitFast(text) {
   marks.forEach((k, j) => { out[TEAM[k.i].id] = text.slice(k.end, j + 1 < marks.length ? marks[j + 1].start : undefined).trim(); });
   return out;
 }
+// One clear note instead of six identical errors when an answer doesn't come back in the team's sections
+// (common when ChatGPT/Claude refuse, ask a question back, or answer something else, e.g. "I can't open YouTube links").
 function applyFast(run, text, via) {
-  const parts = splitFast(text);
-  if (!Object.keys(parts).length) { run.steps[0].text = text; run.steps[0].status = "done"; run.steps[0].via = via;
-    for (const s of run.steps.slice(1)) { s.status = "error"; s.error = "The answer didn't use the team's section headings, so it's all under Mission brief. Retry, or switch to Full team."; } }
-  else for (const s of run.steps) { if (parts[s.id]) { s.text = parts[s.id]; s.status = "done"; s.via = via; s.error = ""; } else { s.status = "error"; s.error = "This section was missing from the answer. Retry to ask again."; } }
+  const parts = splitFast(text); const who = via.replace(/ \(.*\)$/, "").replace(/ · .*/, "");
+  if (!Object.keys(parts).length) {
+    run.steps[0].text = text; run.steps[0].status = "done"; run.steps[0].via = via; run.steps[0].open = true;
+    for (const s of run.steps.slice(1)) { s.status = "skipped"; s.error = ""; s.text = ""; }
+    run.parseNote = `${who}'s answer wasn't split into the team's sections, so the whole answer is under Mission brief (open it to read it). This usually means it answered something else, asked you a question, or refused, for example "I can't open links".`;
+  } else {
+    const missing = [];
+    for (const s of run.steps) { if (parts[s.id]) { s.text = parts[s.id]; s.status = "done"; s.via = via; s.error = ""; } else { s.status = "skipped"; s.text = ""; missing.push((TEAM.find((t) => t.id === s.id) || {}).name); } }
+    run.parseNote = missing.length ? `${who}'s answer had no ${missing.join(", ")} section${missing.length > 1 ? "s" : ""}.` : "";
+  }
   saveRuns(); renderRuns(); say("Answer received.");
+}
+function fillWithPlanner(run) {
+  const o = run.opts.type ? run.opts : { ...run.opts, type: "reels", typeName: "Video", count: 1, seconds: +run.opts.dur || 30 };
+  const out = MXPlanner.plan(o, run.prompt, run.supreme || supreme());
+  for (const s of run.steps) if (s.status !== "done") { s.text = out[s.id]; s.status = "done"; s.via = "Built-in planner (offline)"; s.error = ""; }
+  run.parseNote = ""; saveRuns(); renderRuns(); toast("Filled in the missing parts with the built-in planner.");
 }
 function openHandoff(run) {
   const r = MXAI.ROUTES[run.route]; const w = window.open(r.url(run.handoffPrompt), "_blank");
@@ -1145,6 +1166,8 @@ function applyName() { const n = supreme(); $("#supremeName").textContent = n; }
 
 // ---------------- boot ----------------
 // a run interrupted by a reload can't resume mid-call; mark it
+for (const r of runs) { if ((r.steps || []).some((s) => s.status === "error" && /^The answer didn't use the team's section headings/.test(s.error || ""))) { for (const s of r.steps) if (s.status === "error") { s.status = "skipped"; s.error = ""; } r.steps[0].open = true;
+    r.parseNote = "This answer wasn't split into the team's sections, so the whole answer is under Mission brief (open it to read it). It usually means the AI answered something else, asked a question, or refused, for example \"I can't open links\"."; } }
 for (const r of runs) { for (const s of r.steps || []) if (s.status === "running") { s.status = "error"; s.error = "Interrupted (the page was closed). Retry to continue."; }
   if (r.kind === "clips") { if (r.status === "finding" || r.status === "rendering") r.status = r.clips && r.clips.length ? "found" : "error", r.error = r.error || "Interrupted. Reattach the video and try again."; (r.clips || []).forEach((c) => { if (c.status === "rendering") c.status = "ready"; }); } }
 setKind(kind, false);
