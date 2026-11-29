@@ -48,7 +48,8 @@
   // variation: {title, segments:[{start_sec,end_sec,narration,on_screen_text,segment_role}]}
   async function render(variation, o, onProgress, signal) {
     if (!canRecord()) throw new Error("This browser can't record video. Use the MmannXdream app, Chrome or Edge.");
-    const segs = (variation.segments || []).map((s) => ({ a: +s.start_sec || 0, b: +s.end_sec || 0, text: String(s.on_screen_text || ""), say: String(s.narration || ""), role: s.segment_role || "" })).filter((s) => s.b > s.a).sort((x, y) => x.a - y.a);
+    const segs = (variation.segments || []).map((s) => { const c = window.MXAnim ? MXAnim.cleanLine(s.narration) : { speaker: null, text: String(s.narration || "") };
+      return { a: +s.start_sec || 0, b: +s.end_sec || 0, text: String(s.on_screen_text || ""), say: c.text, speaker: s.speaker || c.speaker || "", role: s.segment_role || "" }; }).filter((s) => s.b > s.a).sort((x, y) => x.a - y.a);
     if (!segs.length) throw new Error("The script has no scenes.");
     const total = segs[segs.length - 1].b;
     if (total > 600) throw new Error("Videos longer than 10 minutes are made with the video factory on a computer (tvf faceless --script-file).");
@@ -61,27 +62,54 @@
     const stream = new MediaStream([...c.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
     const mt = mime(); const rec = new MediaRecorder(stream, { mimeType: mt || undefined, videoBitsPerSecond: short >= 1080 ? 6e6 : 3.5e6, audioBitsPerSecond: 128000 });
     const chunks = []; rec.ondataavailable = (e) => e.data.size && chunks.push(e.data); const stopped = new Promise((r) => (rec.onstop = r));
+    const A = window.MXAnim; const look = o.look || (media.length ? "pictures" : "2d");
+    const castList = A ? (o.cast && o.cast.length ? o.cast : A.cast(o.prompt || "", o.type, o.style)) : [];
+    const sceneKind = A ? A.sceneFor(o.prompt || "", o.style, o.type) : "studio";
+    let world3d = null; if (look === "3d" && A) { try { world3d = await A.make3D(sceneKind, W, H, { noMoon: castList.some((c) => c.kind === "moon") }); } catch (e) { world3d = null; } }
+    const groundCast = castList.filter((c) => !A.KINDS[c.kind].float), floatCast = castList.filter((c) => A.KINDS[c.kind].float);
+    const slots = groundCast.length === 1 ? [0.5] : groundCast.length === 2 ? [0.3, 0.7] : [0.2, 0.5, 0.8];
+    const who = (sp) => { const n = String(sp || "").toLowerCase(); if (!n || /narrat/.test(n)) return -1; return castList.findIndex((c) => c.name.toLowerCase() === n || c.kind === n || n.includes(c.kind) || n.includes(c.name.toLowerCase())); };
+    const segSpeaker = segs.map((sg) => { const i = who(sg.speaker); return i >= 0 ? i : (!sg.speaker && castList.length === 1 ? 0 : -1); });
+    const capPages = segs.map((sg) => A ? A.pages(sg.say, sg.a, sg.b) : []);
+    const speakerColor = (i) => i < 0 ? "#5b5f97" : ({ bunny: "#ff7aa8", cat: "#f08a2b", bear: "#a8714a", fox: "#e2622a", owl: "#8a6a50", dino: "#3fa34a", robot: "#3f9bd0", kid: "#7b5cff", moon: "#d9a92c", star: "#e0a81c" }[castList[i].kind] || "#9b6bff");
     const bokeh = Array.from({ length: 14 }, (_, i) => ({ x: Math.random(), y: Math.random(), r: 0.08 + Math.random() * 0.22, s: 0.02 + Math.random() * 0.05, c: pal[1 + (i % 3)] }));
     for (const m of media) if (m.kind === "video") m.el.play().catch(() => {});
     const draw = (t) => {
       const i = Math.max(0, segs.findIndex((s) => t >= s.a && t < s.b)); const s = segs[i < 0 ? segs.length - 1 : i]; const k = (t - s.a) / Math.max(0.01, s.b - s.a);
+      const sp = segSpeaker[i];
+      // camera: wide / medium / close on whoever is speaking, eased in at each scene
+      const shots = [1, 1.14, 1.3]; const z0 = i ? shots[(i - 1) % 3] : 1, z1 = shots[i % 3]; const e = A ? A.ease((t - s.a) / 0.7) : 1; const z = look === "pictures" ? 1 : z0 + (z1 - z0) * e;
+      const focusX = sp >= 0 && !A.KINDS[castList[sp].kind].float ? slots[groundCast.indexOf(castList[sp])] * W : W / 2; const half = W / (2 * z); const fx = Math.max(half, Math.min(W - half, W / 2 + (focusX - W / 2) * (z - 1) / 0.3));   // never show past the scene's edges
       g.fillStyle = pal[0]; g.fillRect(0, 0, W, H);
-      const m = media.length ? media[i % media.length] : null;
-      if (m) { const el = m.el, mw = el.videoWidth || el.naturalWidth || W, mh = el.videoHeight || el.naturalHeight || H; const z = 1.04 + 0.08 * k; const sc = Math.max(W / mw, H / mh) * z; const px = (i % 2 ? -1 : 1) * 0.03 * W * (k - 0.5);
-        g.drawImage(el, (W - mw * sc) / 2 + px, (H - mh * sc) / 2, mw * sc, mh * sc); const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "rgba(0,0,0,.35)"); gr.addColorStop(0.45, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,.6)"); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
-      else { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, pal[0]); gr.addColorStop(1, pal[1]); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-        for (const b of bokeh) { const x = ((b.x + t * b.s) % 1.2 - 0.1) * W, y = (b.y + Math.sin(t * b.s * 6 + b.x * 9) * 0.04) * H; const rg = g.createRadialGradient(x, y, 0, x, y, b.r * Math.max(W, H)); rg.addColorStop(0, b.c + "55"); rg.addColorStop(1, b.c + "00"); g.fillStyle = rg; g.fillRect(0, 0, W, H); } }
+      if (look === "3d" && world3d) g.drawImage(world3d.render(t), 0, 0, W, H);   // the 3D world has its own camera
+      g.save(); g.translate(W / 2, H * 0.62); g.scale(z, z); g.translate(-fx, -H * 0.62);
+      let gy = H * 0.8;
+      if (look === "3d" && world3d) { gy = H * 0.8; }
+      else if (look === "2d" && A) { gy = A.scene(g, sceneKind, W, H, t, t * 18, { moonChar: floatCast.some((c) => c.kind === "moon"), pal }); }
+      else {
+        const m = media.length ? media[i % media.length] : null;
+        if (m) { const el = m.el, mw = el.videoWidth || el.naturalWidth || W, mh = el.videoHeight || el.naturalHeight || H; const zz = 1.04 + 0.08 * k; const sc = Math.max(W / mw, H / mh) * zz; const px = (i % 2 ? -1 : 1) * 0.03 * W * (k - 0.5);
+          g.drawImage(el, (W - mw * sc) / 2 + px, (H - mh * sc) / 2, mw * sc, mh * sc); }
+        else { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, pal[0]); gr.addColorStop(1, pal[1]); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+      }
+      if (look !== "pictures" && A) {
+        const cs = Math.min(W, H) * 0.105;
+        groundCast.forEach((c, j) => { const ci = castList.indexOf(c); const x = slots[j] * W; const lookTo = sp >= 0 && sp !== ci ? Math.sign((slots[groundCast.indexOf(castList[sp])] ?? 0.5) * W - x) || 0 : 0;
+          A.character(g, c.kind, x, gy, cs, { t: t + j * 0.7, talk: sp === ci && k < 0.97, look: lookTo, flip: groundCast.length > 1 && j === groundCast.length - 1 }); });
+      }
+      g.restore();
+      if (look !== "pictures" && A) { const cs = Math.min(W, H) * 0.105;   // floating characters (moon, star) stay steady while the camera moves
+        floatCast.forEach((c, j) => { const ci = castList.indexOf(c); A.character(g, c.kind, W * (0.8 - j * 0.6), H * 0.22 + cs * 1.2, cs * 0.95, { t, talk: sp === ci && k < 0.97, look: -1, sleepy: /bedtime/i.test(o.style || "") && i === segs.length - 1 }); }); }
+      if (look === "pictures") { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "rgba(0,0,0,.35)"); gr.addColorStop(0.45, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,.55)"); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
       g.textAlign = "center"; g.lineJoin = "round";
-      if (s.text) { const pop = Math.min(1, (t - s.a) / 0.3); const sc = 0.85 + 0.15 * (1 - Math.pow(1 - pop, 3)); g.save(); g.globalAlpha = pop; g.translate(W / 2, H * 0.2); g.scale(sc, sc);
-        g.font = `900 ${Math.round(84 * u)}px system-ui, sans-serif`; const lines = wrap(g, s.text.toUpperCase(), W * 0.84).slice(0, 3);
-        lines.forEach((l, j) => { const y = j * 96 * u; g.lineWidth = 16 * u; g.strokeStyle = "#000"; g.strokeText(l, 0, y); g.fillStyle = "#fff"; g.fillText(l, 0, y); }); g.restore(); }
-      if (o.captions !== false && s.say) { const words = s.say.split(/\s+/); const shown = Math.max(1, Math.ceil(words.length * Math.min(1, k * 1.15)));
-        g.font = `800 ${Math.round(58 * u)}px system-ui, sans-serif`; const start = Math.max(0, shown - 9); const chunk = words.slice(start, shown);
-        const lines = wrap(g, chunk.join(" "), W * 0.84).slice(-2); let idx = 0;
-        lines.forEach((l, j) => { const y = H * 0.76 + j * 72 * u; g.lineWidth = 12 * u; g.strokeStyle = "#000"; g.strokeText(l, W / 2, y); g.fillStyle = "#fff"; g.fillText(l, W / 2, y);
-          if (j === lines.length - 1) { const last = l.split(" ").pop(); const lw = g.measureText(l).width, ww = g.measureText(last).width; g.fillStyle = "#ffe14d"; g.textAlign = "left"; g.strokeText(last, W / 2 + lw / 2 - ww, y); g.fillText(last, W / 2 + lw / 2 - ww, y); g.textAlign = "center"; } idx++; }); }
+      if (s.text && (i === 0 || /hook|cta/i.test(s.role))) { const pop = Math.min(1, (t - s.a) / 0.3); const sc = 0.85 + 0.15 * (1 - Math.pow(1 - pop, 3)); const out = Math.min(1, (s.b - t) / 0.3); g.save(); g.globalAlpha = Math.min(pop, out, (t - s.a) < 3 ? 1 : Math.max(0, 1 - (t - s.a - 3) / 0.4)); g.translate(W / 2, H * 0.11); g.scale(sc, sc);
+        g.font = `900 ${Math.round(70 * u)}px system-ui, sans-serif`; const lines = wrap(g, s.text.toUpperCase(), W * 0.84).slice(0, 2);
+        lines.forEach((l, j) => { const y = j * 82 * u; g.lineWidth = 14 * u; g.strokeStyle = "#000"; g.strokeText(l, 0, y); g.fillStyle = "#fff"; g.fillText(l, 0, y); }); g.restore(); }
+      if (o.captions !== false && A) { const pg = capPages[i].find((p) => t >= p.a && t < p.b) || null;
+        const name = sp >= 0 ? castList[sp].name : (s.speaker && !/narrat/i.test(s.speaker) ? s.speaker : (s.speaker ? "Narrator" : ""));
+        A.drawCaptions(g, W, H, t, pg, { y: look === "pictures" ? H * 0.74 : H * (H > W ? 0.33 : 0.3), speaker: name, speakerColor: speakerColor(sp), emoji: o.emoji !== false }); }
       g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(0, 0, W, 10 * u); g.fillStyle = pal[2]; g.fillRect(0, 0, W * (t / total), 10 * u);
-      const edge = Math.min(t - s.a, s.b - t); const fade = t < 0.4 ? 1 - t / 0.4 : total - t < 0.5 ? 1 - (total - t) / 0.5 : edge < 0.18 ? (0.18 - edge) / 0.18 * 0.55 : 0;
+      const edge = Math.min(t - s.a, s.b - t); const fade = t < 0.4 ? 1 - t / 0.4 : total - t < 0.5 ? 1 - (total - t) / 0.5 : edge < 0.12 ? (0.12 - edge) / 0.12 * 0.35 : 0;
       if (fade > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(1, fade)})`; g.fillRect(0, 0, W, H); }
     };
     try {
@@ -90,7 +118,7 @@
         .finally(() => { if (rec.state !== "inactive") rec.stop(); });
       await stopped;
       const type = (mt || "video/webm").split(";")[0]; return { blob: new Blob(chunks, { type }), mime: type, ext: type.includes("mp4") ? "mp4" : "webm", seconds: total };
-    } finally { try { ac.close(); } catch (e) {} for (const m of media) { if (m.kind === "video") m.el.pause(); URL.revokeObjectURL(m.url); } }
+    } finally { try { ac.close(); } catch (e) {} if (world3d) world3d.dispose(); for (const m of media) { if (m.kind === "video") { m.el.pause(); m.el.removeAttribute("src"); try { m.el.load(); } catch (e) {} } setTimeout(() => URL.revokeObjectURL(m.url), 1000); } }
   }
   window.MXMake = { render, canRecord };
 })();

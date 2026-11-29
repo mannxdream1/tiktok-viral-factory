@@ -82,7 +82,7 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   await page.fill("#prompt", "Sleepy moon bunny"); await page.click("#sendBtn"); await page.locator(".run").first().locator("[data-make]").waitFor({ timeout: 8000 });
   const qcText = await page.locator(".run").first().locator(".step").last().innerText();
   ok(!/variation_id|segment_role|\{"product"/.test(qcText) && /Video script ready/.test(qcText), "QC shows 'Video script ready', not JSON code");
-  ok(/your 1 picture/.test(await page.locator(".make").first().innerText()), "uses the attached picture");
+  ok(/your 1 picture/i.test(await page.locator(".make").first().innerText()), "uses the attached picture");
   await page.locator(".run").first().locator("[data-make]").click();
   await page.waitForSelector("#viewer[open]", { timeout: 40000 });
   ok((await page.locator("#vMeta").innerText()).startsWith("1 of 2"), "both videos made and shown in the viewer");
@@ -91,6 +91,19 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   [dl] = await Promise.all([page.waitForEvent("download"), page.click("#vSave")]); await dl.saveAs(OUT + "/made-video." + dl.suggestedFilename().split(".").pop());
   ok(fs.statSync(await dl.path()).size > 30000 && /video-1\./.test(dl.suggestedFilename()), "made video saved: " + dl.suggestedFilename());
   await page.click("#vNext"); ok((await page.locator("#vMeta").innerText()).startsWith("2 of 2"), "next video in the viewer"); await page.click("#vClose");
+
+  // 3c. 2D cartoon with characters and dialogue-only captions (no pictures attached)
+  await expand(page); await page.click('[data-kind="kids"]'); await page.fill("#optCount", "1"); await page.fill("#optLen", "10");
+  await page.fill("#prompt", "A bedtime story about a sleepy bunny and the moon"); await page.click("#sendBtn"); await page.locator(".run").first().locator("[data-make]").waitFor({ timeout: 8000 });
+  const kidJson = await page.evaluate(() => { const r = JSON.parse(localStorage.getItem("mx-ws:runs")).at(-1); const qc = r.steps.find((s) => s.id === "qc").text; return JSON.parse(qc.match(/```json\s*([\s\S]*?)```/)[1]); });
+  ok(kidJson.cast.some((c) => c.kind === "bunny") && kidJson.cast.some((c) => c.kind === "moon"), "cast: bunny and moon from the idea");
+  const says = kidJson.variations[0].segments.map((x) => x.narration).join(" | ");
+  ok(!/Point \d|concrete example|shown, not told|Hook:/i.test(says) && kidJson.variations[0].segments.every((x) => x.speaker), "dialogue only, every line has a speaker: " + says.slice(0, 120));
+  ok(/2D cartoon world with talking characters \(Bunny, Moon\)/.test(await page.locator(".run").first().locator(".make").innerText()), "2D look with the cast is the default");
+  await page.locator(".run").first().locator("[data-make]").click(); await page.waitForSelector("#viewer[open]", { timeout: 40000 });
+  [dl] = await Promise.all([page.waitForEvent("download"), page.click("#vSave")]); await dl.saveAs(OUT + "/cartoon-video." + dl.suggestedFilename().split(".").pop());
+  ok(fs.statSync(await dl.path()).size > 100000, "2D cartoon video made: " + Math.round(fs.statSync(await dl.path()).size / 1024) + " KB"); await page.click("#vClose");
+  await expand(page); await page.click('[data-kind="reels"]');
 
   // 4. Long video 1 h 30 min
   await expand(page);
@@ -263,4 +276,4 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   await b.close(); srv.close();
   console.log(fails.length ? `\n${fails.length} FAILED` : "\nALL PASSED");
   process.exit(fails.length ? 1 : 0);
-})().catch((e) => { console.log("CRASH", e.message.split("\n")[0]); process.exit(2); });
+})().catch((e) => { console.log("CRASH", e.message.split("\n").slice(0, 6).join(" / ")); process.exit(2); });

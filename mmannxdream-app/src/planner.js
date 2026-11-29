@@ -54,17 +54,49 @@
     cta: "Follow for part two, and tell me what you'd add.", goodnight: "Goodnight, little one. Sweet dreams.",
   }[role] ?? (kids ? `A soft, simple moment in the story (${role}).` : `Point ${role.replace("beat ", "")}: one concrete example about ${topic}.`));
 
+  // ---------- dialogue: what the characters actually say (captions show only this) ----------
+  const subjectOf = (p) => { const m = String(p || "").match(/\babout\s+(.+?)(?:\s+for\s+(?:kids|children|ages?|toddlers)|[,.!?\n]|$)/i); const t = m ? m[1] : topicOf(p); return t.replace(/^(a|an|the)\s+/i, "").trim() || "this"; };
+  const KID_LINES = [
+    ["friend", "Look up! The sky is full of twinkly stars."], ["hero", "Wow, they're so bright tonight!"], ["friend", "Let's count them together. One, two, three…"], ["hero", "Four, five… *yawn* six…"],
+    ["friend", "Listen. Can you hear the crickets singing?"], ["hero", "They sound so soft and sleepy."], ["friend", "Take a big slow breath with me."], ["hero", "In… and out. I feel cozy now."],
+    ["friend", "Every star is whispering goodnight."], ["hero", "Goodnight, stars. Goodnight, sky."]];
+  const HOST_LINES = { ad: ["Stop scrolling. You need to see this.", "It looks great, and it's built to last.", "It's so easy to use, every single day.", "Everyone who tries it asks where I got it.", "Honestly? It's my new favourite thing."],
+    explainer: ["Let's break it down, step by step.", "Here's the big idea, in plain words.", "Think of it like this.", "Now watch what happens next.", "And that's the part most people miss."],
+    default: ["Okay, here's the quick version.", "First, the part most people get wrong.", "Then this. Watch closely.", "This next bit surprised me too.", "And it works, every single time."] };
+  function dialogue(opts, idea, castList, beatsArr, vi) {
+    const kids = /kids/i.test(opts.style) || opts.type === "kids"; const subj = subjectOf(idea);
+    const hero = castList[0] || { name: "Mia" }, friend = castList[1] || castList[0] || { name: "Moon" };
+    const lines = []; let k = vi * 2;
+    for (const b of beatsArr) {
+      if (b.role === "hook") lines.push(kids ? { speaker: "Narrator", text: [`Once upon a time, there was ${subj}.`, `Shh… snuggle in. Tonight's story is about ${subj}.`, `In a sleepy little valley lived ${subj}.`][vi % 3] }
+        : { speaker: hero.name, text: [`Nobody tells you this about ${subj}.`, `${cap(subj)} changes everything. Here's why.`, `Stop. Look at ${subj}.`, `Don't try ${subj} until you see this.`, `Everyone's talking about ${subj}.`, `Watch the difference ${subj} makes.`][vi % 6] });
+      else if (b.role === "setup") lines.push(kids ? { speaker: hero.name, text: "I'm not sleepy at all! I want to play!" } : { speaker: hero.name, text: opts.type === "ad" ? `Meet ${subj}.` : `So, ${subj}. Sounds simple, right?` });
+      else if (b.role === "payoff") lines.push(kids ? { speaker: "Narrator", text: `And soon, ${hero.name} was fast asleep.` } : { speaker: hero.name, text: opts.type === "ad" ? `That's ${subj}. Simple as that.` : "That's the secret. Simple, right?" });
+      else if (b.role === "gentle ending") lines.push({ speaker: "Narrator", text: `And soon, ${hero.name} drifted off to dreamland.` });
+      else if (b.role === "goodnight") lines.push({ speaker: friend.name, text: "Goodnight, little one. Sweet dreams." });
+      else if (b.role === "cta") lines.push({ speaker: hero.name, text: opts.type === "ad" ? "Tap the link and get yours today!" : "Follow for more like this!" });
+      else if (kids) { const [who, txt] = KID_LINES[k++ % KID_LINES.length]; lines.push({ speaker: who === "hero" ? hero.name : friend.name, text: txt }); }
+      else { const bank = HOST_LINES[opts.type] || HOST_LINES.default; lines.push({ speaker: castList.length > 1 && k % 2 ? castList[1].name : hero.name, text: bank[k++ % bank.length] }); }
+    }
+    return lines;
+  }
+
+  const titleOf = (idea, hook, kids) => { const subj = subjectOf(idea).split(/\s+/); const h = String(hook).replace(/[.!?…]+$/, "").split(/\s+/);
+    return kids || h.length > 6 ? cap(subj.slice(0, 5).join(" ")) : h.join(" "); };
+
   function plan(opts, idea, supreme) {
     const st = STYLE[opts.style] || STYLE.Cinematic; const topic = topicOf(idea); const kids = /kids/i.test(opts.style) || opts.type === "kids";
     const N = Math.max(1, Math.min(50, +opts.count || 1)); const sec = Math.max(5, +opts.seconds || 30); const long = sec >= 600;
     const hooks = kids ? KIDS_HOOKS : HOOKS; const words = Math.round(st.wpm * sec / 60);
-    const vids = Array.from({ length: N }, (_, i) => { const [formula, fn] = hooks[i % hooks.length]; return { i, id: String.fromCharCode(65 + (i % 26)) + (i >= 26 ? Math.floor(i / 26) : ""), formula, hook: fn(topic), b: beats(sec, kids), ch: long ? chapters(sec) : null }; });
-    const note = "_Built-in planner: structure, timings and prompts are ready to use; the narration lines are templates. Pick a free AI model in the model picker for a fully written script._";
+    const castList = window.MXAnim ? MXAnim.cast(idea, opts.type, opts.style) : [{ kind: "kid", name: "Mia" }];
+    const vids = Array.from({ length: N }, (_, i) => { const [formula, fn] = hooks[i % hooks.length]; const b = beats(sec, kids); const v = { i, id: String.fromCharCode(65 + (i % 26)) + (i >= 26 ? Math.floor(i / 26) : ""), formula, hook: fn(topic), b, ch: long ? chapters(sec) : null };
+      if (b) { v.lines = dialogue(opts, idea, castList, b, i); v.hook = v.lines[0].text; } return v; });
+    const note = "_Built-in planner: structure, timings, characters and starter dialogue. Pick a free AI model in the model picker for a fully written, original script._";
     const out = {};
-    out.brief = `${note}\n\n**Working title:** ${cap(topic)}\n**Format:** ${N} × ${opts.typeName}, ${long ? fmt(sec) + " each" : sec + " s each"}, ${opts.aspect}, ${opts.res}\n**Style:** ${opts.style} · **Language:** ${opts.lang}\n**Audience:** ${kids ? "children 2–6 and their parents (Made for Kids, calm, no scary moments)" : "people interested in " + topic}\n**Goal:** ${opts.type === "ad" ? "make viewers want the product and tap the link" : kids ? "a calm, sleepy, happy ending" : "watch to the end, then follow"}\n**Tone:** ${st.voice}\n**Word budget:** about ${words} spoken words per video at ${st.wpm} words a minute\n\n**Orders from ${supreme}:**\n- Script: hook in the first ${long ? "15 seconds" : "2 seconds"}, one idea per beat, payoff before the end.\n- Prompts and visuals: keep the same palette and characters in every shot.\n- Edit: cut every 2–4 s${kids ? " (slower for kids: 4–6 s)" : ""}; captions on.\n- Voice: ${st.voice}, ${st.wpm} wpm.\n- QC: check the length, the rights and the hook.`;
+    out.brief = `${note}\n\n**Working title:** ${cap(topic)}\n**Format:** ${N} × ${opts.typeName}, ${long ? fmt(sec) + " each" : sec + " s each"}, ${opts.aspect}, ${opts.res}\n**Style:** ${opts.style} · **Language:** ${opts.lang}\n**Audience:** ${kids ? "children 2–6 and their parents (Made for Kids, calm, no scary moments)" : "people interested in " + topic}\n**Goal:** ${opts.type === "ad" ? "make viewers want the product and tap the link" : kids ? "a calm, sleepy, happy ending" : "watch to the end, then follow"}\n**Cast:** ${castList.map((c) => c.name + " (" + c.kind + ")").join(", ")}\n**Tone:** ${st.voice}\n**Word budget:** about ${words} spoken words per video at ${st.wpm} words a minute\n\n**Orders from ${supreme}:**\n- Script: hook in the first ${long ? "15 seconds" : "2 seconds"}, one idea per beat, payoff before the end.\n- Prompts and visuals: keep the same palette and characters in every shot.\n- Edit: cut every 2–4 s${kids ? " (slower for kids: 4–6 s)" : ""}; captions on.\n- Voice: ${st.voice}, ${st.wpm} wpm.\n- QC: check the length, the rights and the hook.`;
     out.script = vids.map((v) => {
       if (v.ch) return `### Video ${v.i + 1} (${v.formula.replace("_", " ")})\n**Hook (0:00–0:15):** "${v.hook}"\n\n| Chapter | Time | What happens |\n|---|---|---|\n` + v.ch.map((c, k) => `| ${k + 1}. ${c.title} | ${fmt(c.a)}–${fmt(c.b)} | ${k === 0 ? "Hook, then promise what the viewer will get." : k === v.ch.length - 1 ? "Deliver the payoff, recap in 3 points, point to the next video." : "Explain one point with a story or example, then a mini-hook into the next chapter."} |`).join("\n");
-      return `### Video ${v.i + 1} (${v.formula.replace("_", " ")})\n| Time | Beat | Narration | On-screen text |\n|---|---|---|---|\n` + v.b.map((b) => `| ${b.a}–${b.b}s | ${b.role} | ${b.role === "hook" ? v.hook : line(b.role, topic, kids)} | ${b.role === "hook" ? v.hook.split(" ").slice(0, 5).join(" ") : b.role === "cta" ? "Follow for more" : ""} |`).join("\n");
+      return `### Video ${v.i + 1} (${v.formula.replace("_", " ")})\n| Time | Who | Says | On-screen text |\n|---|---|---|---|\n` + v.b.map((b, j) => `| ${b.a}–${b.b}s | ${v.lines[j].speaker} | ${v.lines[j].text} | ${b.role === "hook" ? v.hook.split(" ").slice(0, 5).join(" ") : b.role === "cta" ? "Follow for more" : ""} |`).join("\n");
     }).join("\n\n");
     const scenes = (v) => v.ch ? v.ch.map((c) => ({ a: c.a, b: c.b, role: c.title })) : v.b.map((b) => ({ a: b.a, b: b.b, role: b.role }));
     out.prompts = vids.slice(0, 5).map((v) => `### Video ${v.i + 1}\n` + scenes(v).map((s, k) => `${k + 1}. **${s.role}** (${Math.round(s.b - s.a)} s): ${opts.style.toLowerCase()} shot about ${topic}, ${s.role === "hook" ? "striking opening image, subject centre frame" : "subject in action"}, ${st.cam}, ${st.light}, palette ${st.pal.slice(0, 3).join(" ")}, ${opts.aspect}, ${opts.res}.\n   _Negative:_ text artefacts, extra fingers, logos, watermarks${kids ? ", anything scary" : ""}.`).join("\n")).join("\n\n") + (N > 5 ? `\n\n_Videos 6–${N} follow the same pattern with their own hook._` : "");
@@ -72,11 +104,11 @@
     out.edit = vids.slice(0, 3).map((v) => `### Video ${v.i + 1}\n| In | Out | Shot | Transition |\n|---|---|---|---|\n` + scenes(v).map((s, k) => `| ${fmt(s.a)} | ${fmt(s.b)} | ${s.role} | ${k === 0 ? "cold start" : kids ? "slow cross-fade" : k % 2 ? "jump cut" : "whip pan"} |`).join("\n")).join("\n\n") +
       `\n\n**Captions:** ${opts.aspect === "9:16" ? "big centred words, 2–3 per line, safe zone 250 px from the bottom" : "lower-third subtitles"}\n**Pacing:** cut every ${kids ? "4–6" : "2–4"} s, keep a visual change at least every 3 s.\n**Export:** ${opts.aspect} ${opts.res}, 30 fps, H.264 MP4, loudness −14 LUFS.`;
     out.voice = `**Voice:** ${st.voice}, ${st.wpm} words a minute (about ${words} words per video)\n**Delivery:** pause 0.3 s after the hook; smile on the CTA${kids ? "; whisper the last line" : ""}.\n**Music:** ${st.music}. Royalty-free or your own only.\n**Sound effects:** whoosh on cuts in the first 5 s, soft ding on key text${kids ? ", gentle chimes, no loud sounds" : ""}.\n**Mix:** voice −6 dB, music −20 dB under voice, duck on every line.`;
-    const json = { product: { product_name: cap(topic).slice(0, 60), category: opts.typeName }, seo: { caption: `${cap(topic)} ${kids ? "🌙" : "👀"}`, hashtags: kids ? ["#bedtimestory", "#kids", "#sleep"] : ["#fyp", "#viral", "#" + topic.split(" ")[0].replace(/[^\w]/g, "").toLowerCase() || "#video"] },
+    const json = { cast: castList, product: { product_name: cap(topic).slice(0, 60), category: opts.typeName }, seo: { caption: `${cap(topic)} ${kids ? "🌙" : "👀"}`, hashtags: kids ? ["#bedtimestory", "#kids", "#sleep"] : ["#fyp", "#viral", "#" + topic.split(" ")[0].replace(/[^\w]/g, "").toLowerCase() || "#video"] },
       variations: vids.map((v) => ({ variation_id: v.id, title: `Video ${v.i + 1}`, hook_formula: v.formula,
         segments: (v.ch ? [{ a: 0, b: 15, role: "hook" }, ...v.ch.map((c) => ({ a: c.a === 0 ? 15 : c.a, b: c.b, role: "main" }))] : v.b).map((s, k) => ({ start_sec: s.a, end_sec: s.b,
-          segment_role: s.role === "hook" ? "hook" : s.role === "cta" || s.role === "goodnight" ? "cta" : "solution", narration: s.role === "hook" ? v.hook : line(s.role, topic, kids),
-          visual_type: "ai_generated", kling_prompt: `${opts.style.toLowerCase()} shot about ${topic}, ${st.cam}, ${st.light}`, on_screen_text: k === 0 ? v.hook.split(" ").slice(0, 5).join(" ") : "", sfx_type: k === 0 ? (kids ? "magical_chime" : "whoosh") : "none" })) })) };
+          segment_role: s.role === "hook" ? "hook" : s.role === "cta" || s.role === "goodnight" ? "cta" : "solution", speaker: v.lines ? v.lines[k].speaker : "Narrator", narration: v.lines ? v.lines[k].text : (s.role === "hook" ? v.hook : `Chapter ${k}: ${topic}.`),
+          visual_type: "ai_generated", kling_prompt: `${opts.style.toLowerCase()} shot about ${topic}, ${st.cam}, ${st.light}`, on_screen_text: k === 0 ? titleOf(idea, v.hook, kids) : "", sfx_type: k === 0 ? (kids ? "magical_chime" : "whoosh") : "none" })) })) };
     out.qc = `**Checklist**\n- [ ] Hook lands in the first ${long ? "15" : "2"} seconds\n- [ ] Each video is ${long ? fmt(sec) : sec + " s"} (±10%)\n- [ ] Same palette and characters in every shot\n- [ ] Captions inside the ${opts.aspect} safe zone\n- [ ] Music and visuals are original or licensed\n${kids ? "- [ ] Made for Kids: calm, no scary or loud moments\n" : ""}- [ ] Narration replaced with your own words (built-in planner uses templates)\n\n**Readiness:** structure ready; script needs writing.\n\n\`\`\`json\n${JSON.stringify(json, null, 2)}\n\`\`\``;
     return out;
   }

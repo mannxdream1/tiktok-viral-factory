@@ -148,7 +148,7 @@ Answer with ONE json code block: {"clips":[{"start":0.0,"end":0.0,"title":"","ho
     const v = document.createElement("video"); v.playsInline = true; v.preload = "auto"; const url = URL.createObjectURL(file); v.src = url;
     v.style.cssText = "position:fixed;left:-9999px;width:2px;height:2px"; document.body.append(v);
     const AC = window.AudioContext || window.webkitAudioContext; const ac = new AC(); const src = ac.createMediaElementSource(v); const dest = ac.createMediaStreamDestination(); src.connect(dest);
-    const cleanup = () => { try { v.pause(); } catch (e) {} v.remove(); URL.revokeObjectURL(url); try { ac.close(); } catch (e) {} };
+    const cleanup = () => { try { v.pause(); } catch (e) {} v.removeAttribute("src"); try { v.load(); } catch (e) {} v.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); try { ac.close(); } catch (e) {} };
     try {
       await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error("Couldn't play this video.")); });
       v.currentTime = clip.start; await new Promise((ok) => (v.onseeked = ok));

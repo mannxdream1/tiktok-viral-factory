@@ -12,6 +12,7 @@
 <script src="planner.js"></script>
 <script src="clipstudio.js"></script>
 <script src="editteam.js"></script>
+<script src="animkit.js"></script>
 <script src="videomaker.js"></script>
 <style>
 :root{--bg:#05020c;--panel:rgba(16,9,34,.78);--panel2:rgba(24,14,48,.9);--line:rgba(170,140,255,.28);--line2:rgba(170,140,255,.5);
@@ -427,12 +428,12 @@ const supreme = () => (LS.get("supreme", "") || "MmannXdream").slice(0, 40);
 const TEAM = [
   { id: "brief", icon: "♛", name: "Mission brief", by: "supreme", files: true,
     task: "Read the idea and any attached references. Write the creative brief: working title, one-line logline, audience, goal, tone, the hook idea, a scene count that fits the length, must-include and must-avoid items, and a short summary of what each reference file shows. End with clear orders for each specialist." },
-  { id: "script", icon: "✎", name: "Story & Script", task: "Write the full script with a 1–2 second hook, the main beats and a payoff/CTA. Use a table: time range, narration (spoken words), on-screen text. Fit the exact length and language." },
+  { id: "script", icon: "✎", name: "Story & Script", task: "Write the full script with a 1–2 second hook, the main beats and a payoff/CTA, as dialogue between named characters (or a narrator). Use a table: time range, who speaks, the exact words they say (spoken words only, no stage directions), on-screen text (max 5 words). Fit the exact length and language." },
   { id: "prompts", icon: "⌁", name: "Video prompt engineer", task: "For every scene, write a production-ready text-to-video prompt (subject, action, setting, camera move, lens, lighting, mood, style, aspect ratio, duration) plus a negative prompt. Number them to match the script." },
   { id: "visuals", icon: "◈", name: "Image & visuals", task: "Write a text-to-image prompt per key frame, a consistent character/style sheet (colours, wardrobe, palette hex codes), and 2 thumbnail concepts with headline text of at most 4 words." },
   { id: "edit", icon: "✂", name: "Scene & edit plan", task: "Write the edit decision list: shot order with in/out times, transitions, B-roll, caption style, pacing notes for retention, music cue points and the export settings for the chosen aspect ratio and resolution." },
   { id: "voice", icon: "♪", name: "Voiceover & audio", task: "Write the voiceover direction (voice type, pace, emotion per line), SSML-free clean narration lines, the music brief (mood, BPM, no copyrighted tracks) and sound effects per time code." },
-  { id: "qc", icon: "✓", name: "Final review & QC", task: "Review all team output against the brief. List problems and fixes (hook strength, timing, consistency, platform rules, originality and rights, Made-for-Kids if relevant). Give a 0–10 readiness score. Then output the final package as ONE ```json code block in this exact shape: {\"product\":{\"product_name\":\"<title>\",\"category\":\"<category>\"},\"seo\":{\"caption\":\"...\",\"hashtags\":[\"#...\"]},\"variations\":[{\"variation_id\":\"A\",\"title\":\"...\",\"hook_formula\":\"curiosity_gap\",\"segments\":[{\"start_sec\":0,\"end_sec\":3,\"segment_role\":\"hook\",\"narration\":\"...\",\"visual_type\":\"ai_generated\",\"kling_prompt\":\"...\",\"on_screen_text\":\"...\",\"sfx_type\":\"whoosh\"}]}]}. visual_type is one of stock_footage, ai_generated, info_overlay, product_screenshot, mixed. hook_formula is one of bold_statement, curiosity_gap, social_proof, pattern_interrupt, negative_hook, before_after. sfx_type is one of dramatic_boom, whoosh, splash, ding, cash_register, error_buzz, magical_chime, notification, none." },
+  { id: "qc", icon: "✓", name: "Final review & QC", task: "Review all team output against the brief. List problems and fixes (hook strength, timing, consistency, platform rules, originality and rights, Made-for-Kids if relevant). Give a 0–10 readiness score. Then output the final package as ONE ```json code block in this exact shape (narration = ONLY the exact words a character or the narrator says out loud: no labels, no stage directions, no instructions; speaker = the character's name or \"Narrator\"; cast kinds: bunny, cat, bear, fox, owl, dino, robot, kid, moon, star): {\"cast\":[{\"name\":\"Bunny\",\"kind\":\"bunny\"}],\"product\":{\"product_name\":\"<title>\",\"category\":\"<category>\"},\"seo\":{\"caption\":\"...\",\"hashtags\":[\"#...\"]},\"variations\":[{\"variation_id\":\"A\",\"title\":\"...\",\"hook_formula\":\"curiosity_gap\",\"segments\":[{\"start_sec\":0,\"end_sec\":3,\"segment_role\":\"hook\",\"speaker\":\"Bunny\",\"narration\":\"...\",\"visual_type\":\"ai_generated\",\"kling_prompt\":\"...\",\"on_screen_text\":\"...\",\"sfx_type\":\"whoosh\"}]}]}. visual_type is one of stock_footage, ai_generated, info_overlay, product_screenshot, mixed. hook_formula is one of bold_statement, curiosity_gap, social_proof, pattern_interrupt, negative_hook, before_after. sfx_type is one of dramatic_boom, whoosh, splash, ding, cash_register, error_buzz, magical_chime, notification, none." },
 ];
 const RULES = "House rules: original characters and music only (never copy a franchise, real creator or copyrighted song unless the user says they own it); kids' content stays calm, safe and Made-for-Kids compliant; be specific and production-ready; write in the requested language; no preamble.";
 const sysFor = (a) => a.by === "supreme"
@@ -555,7 +556,7 @@ const INFO = {
   model: "<b>AI model</b>: who does the thinking.<ul><li><b>Built-in planner</b>: free, offline, no key. Ready-to-use structure, timings and prompts; template wording.</li><li><b>Free tier</b> (Gemini, Groq, OpenRouter, GitHub Models): real AI writing inside this app with your own free key. Daily limits apply.</li><li><b>Paid</b>: Claude API and OpenAI API, only through your own secure server.</li><li><b>Opens another app</b>: your ChatGPT or Claude account in a new tab; you paste the answer back.</li></ul>",
   keys: "<b>Free AI keys</b>: get one in a minute from the provider's site, paste it here, and that model works inside this app. Keys stay on this device. Gemini is the best free choice: it also reads images, PDFs, audio and video.",
   server: "<b>Secure server</b>: your own MmannXdream Control Center on Cloudflare's free plan. It holds paid keys so they never sit in the app.",
-  make: "<b>Make the video</b> turns the team's script into finished videos right here: each scene's on-screen text pops in, the narration appears as word-by-word captions, scenes cross-fade, a progress bar runs and a music bed plays. Backgrounds are your attached pictures or clips (slow zoom), or animated backgrounds in the style's colours. It records in real time, so a 60 s video takes about 60 s. Spoken voiceover and stock footage need the video factory on a computer.",
+  make: "<b>Make the video</b> turns the team's script into finished videos right here.<ul><li><b>2D cartoon</b>: characters drawn in code (bunny, cat, bear, fox, owl, dino, robot, kid, moon, star) in a scene that fits the story (night sky, meadow, space, underwater, city, bedroom, studio). They blink, look at each other and their mouths move on their own lines; the camera frames wide, medium and close-ups.</li><li><b>3D world</b>: the same characters in a 3D world (Three.js) with a slow camera orbit.</li><li><b>My pictures</b>: your photos or clips with slow zoom.</li></ul>Captions show only what is said, 1–3 words at a time with a speaker tag; emoji captions add a matching emoji. Music and transitions are generated. It records in real time. Spoken voiceover needs the video factory on a computer.",
   editteam: "<b>Edit team</b>: five agents polish every clip before rendering.<ul><li><b>Trim editor</b> starts on the hook line and ends on a full sentence.</li><li><b>Hook writer</b> writes the title shown for the first 3 seconds.</li><li><b>Caption writer</b> writes the post caption and hashtags.</li><li><b>Style director</b> picks caption style, slow zoom, progress bar and fades for the content type.</li><li><b>QC reviewer</b> flags clips that start mid-sentence, run long or have long quiet parts.</li></ul>With an AI model connected, one AI call writes the hooks and captions; otherwise built-in rules do it. Your own edits are kept.",
   name: "<b>Supreme super agent name</b>: the commander shown in the workspace and used in the team's instructions. Stays on this device.",
 };
@@ -1019,15 +1020,17 @@ let makeCtl = null;
 function variationsOf(run) { const j = extractJSON(run); return j ? j.variations : []; }
 function makeHTML(run) {
   const vars = variationsOf(run); if (!vars.length) return "";
-  const media = runMedia.get(run.id) || []; const mk = run.make || { music: true, captions: true }; const busyHere = makeCtl && makeCtl.run === run;
+  const media = runMedia.get(run.id) || []; const mk = run.make || { music: true, captions: true }; const look = mk.look || (media.length ? "pictures" : "2d"); const busyHere = makeCtl && makeCtl.run === run;
   const longest = Math.max(...vars.map((v) => Math.max(0, ...(v.segments || []).map((x) => +x.end_sec || 0))));
   const tooLong = longest > 600;
   return `<div class="make"><div class="mk-h"><b>🎬 Make the video${vars.length > 1 ? "s" : ""}</b><button type="button" class="info" data-info="make" aria-label="About: make the video">i</button></div>
     <p class="status">${tooLong ? "This script is longer than 10 minutes. Long videos are made with the video factory on a computer: <code>python main.py faceless --script-file script.json</code>." :
-      `Made here in the app: on-screen text, word-by-word captions, ${mk.music ? "music, " : ""}transitions and a progress bar over ${media.length ? `your ${media.length} picture${media.length === 1 ? "" : "s"}/clip${media.length === 1 ? "" : "s"}` : "animated backgrounds in the chosen style (add pictures or clips for real footage)"}. It takes as long as the video (real time).`}</p>
+      `${look === "pictures" ? `Your ${media.length} picture${media.length === 1 ? "" : "s"}/clip${media.length === 1 ? "" : "s"} with slow zoom` : `Animated ${look === "3d" ? "3D world" : "2D cartoon world"} with talking characters (${esc(castNames(run))})`}, dialogue captions${mk.emoji !== false ? " with emojis" : ""}${mk.music ? ", music" : ""} and transitions. Made here in the app, in real time (a 30 s video takes about 30 s).`}</p>
     ${tooLong ? "" : `<div class="row">
       <label class="chip" style="height:34px"><input type="checkbox" data-mk="music" ${mk.music ? "checked" : ""}> Music</label>
       <label class="chip" style="height:34px"><input type="checkbox" data-mk="captions" ${mk.captions ? "checked" : ""}> Captions</label>
+      <label class="chip" style="height:34px"><input type="checkbox" data-mk="emoji" ${mk.emoji !== false ? "checked" : ""}> Emoji captions</label>
+      <span class="chip" style="height:34px"><label for="mk-look-${run.id}">Look</label><select id="mk-look-${run.id}" data-mklook="${run.id}"><option value="2d" ${look === "2d" ? "selected" : ""}>2D cartoon</option><option value="3d" ${look === "3d" ? "selected" : ""}>3D world</option><option value="pictures" ${look === "pictures" ? "selected" : ""} ${media.length ? "" : "disabled"}>My pictures</option></select></span>
       <button type="button" class="btn" data-addmedia="${run.id}">Add pictures or clips${media.length ? ` (${media.length})` : ""}</button>
       ${busyHere ? `<button type="button" class="btn pri" data-stopmake="${run.id}">Stop</button>` : `<button type="button" class="btn pri" data-make="${run.id}" ${MXMake.canRecord() ? "" : "disabled"}>Make ${vars.length} video${vars.length === 1 ? "" : "s"}</button>`}
       ${vars.some((v, k) => madeOut.get(run.id + ":" + k)) ? `<button type="button" class="btn" data-watchmade="${run.id}">▶ Watch</button>` : ""}</div>
@@ -1035,6 +1038,7 @@ function makeHTML(run) {
       return `<div class="mrow"><span>${esc(v.title || "Video " + (k + 1))} · ${secs} s</span><div class="pb"><i id="mk-p-${run.id}-${k}" style="width:${o ? 100 : 0}%"></i></div>${o ? `<button type="button" class="btn" data-watchmade="${run.id}" data-k="${k}">▶</button><button type="button" class="btn" data-savemade="${run.id}" data-k="${k}">Save</button>` : ""}</div>`; }).join("")}</div>`}
   </div>`;
 }
+function castNames(run) { const j = extractJSON(run) || {}; const c = (j.cast && j.cast.length ? j.cast : MXAnim.cast(run.prompt, run.opts.type, run.opts.style)); return c.map((x) => x.name).join(", "); }
 function madeItems(run) {
   const vars = variationsOf(run); const j = extractJSON(run) || {}; const base = slug(run.prompt.split("\n")[0]);
   return vars.map((v, k) => ({ v, k, o: madeOut.get(run.id + ":" + k) })).filter((x) => x.o).map(({ v, k, o }) => ({ key: k, url: o.url, blob: o.blob, ext: o.ext, title: v.title || `Video ${k + 1}`,
@@ -1045,7 +1049,9 @@ async function makeVideos(run) {
   makeCtl = { run, ctl: new AbortController() }; renderRuns(); let done = 0;
   for (let k = 0; k < vars.length; k++) {
     if (makeCtl.ctl.signal.aborted) break;
-    try { const r = await MXMake.render(vars[k], { aspect: run.opts.aspect, res: run.opts.res, style: run.opts.style, media: runMedia.get(run.id) || [], music: (run.make || {}).music !== false, captions: (run.make || {}).captions !== false },
+    const mk = run.make || {}; const media = runMedia.get(run.id) || []; const j = extractJSON(run) || {};
+    try { const r = await MXMake.render(vars[k], { aspect: run.opts.aspect, res: run.opts.res, style: run.opts.style, type: run.opts.type, prompt: run.prompt, cast: (j.cast || []).filter((c) => c && MXAnim.KINDS[c.kind]),
+        look: mk.look || (media.length ? "pictures" : "2d"), media: (mk.look || (media.length ? "pictures" : "2d")) === "pictures" ? media : [], music: mk.music !== false, captions: mk.captions !== false, emoji: mk.emoji !== false },
         (f) => { const b = $(`#mk-p-${run.id}-${k}`); if (b) b.style.width = Math.round(f * 100) + "%"; }, makeCtl.ctl.signal);
       const prev = madeOut.get(run.id + ":" + k); if (prev) URL.revokeObjectURL(prev.url);
       madeOut.set(run.id + ":" + k, { ...r, url: URL.createObjectURL(r.blob) }); done++; renderRuns();
@@ -1054,7 +1060,7 @@ async function makeVideos(run) {
   makeCtl = null; renderRuns();
   if (done) { toast(`${done} video${done === 1 ? "" : "s"} ready.`); const items = madeItems(run); if (items.length) showItems(items, 0); }
 }
-$("#runs").addEventListener("change", (e) => { const t = e.target; if (!t.dataset.mk) return; const run = runs.find((r) => "run-" + r.id === t.closest(".run").id); if (!run) return;
+$("#runs").addEventListener("change", (e) => { const t = e.target; if (t.dataset.mklook) { const run = runs.find((r) => r.id === t.dataset.mklook); if (run) { run.make = { ...(run.make || { music: true, captions: true }), look: t.value }; saveRuns(); renderRuns(); } return; } if (!t.dataset.mk) return; const run = runs.find((r) => "run-" + r.id === t.closest(".run").id); if (!run) return;
   run.make = { ...(run.make || { music: true, captions: true }), [t.dataset.mk]: t.checked }; saveRuns(); renderRuns(); });
 $("#runs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
   const id = d.make || d.stopmake || d.addmedia || d.watchmade || d.savemade; if (!id) return; const run = runs.find((r) => r.id === id); if (!run) return;

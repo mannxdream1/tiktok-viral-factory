@@ -28,7 +28,7 @@ def main():
     (WEB / "workspace.html").write_text(page((SRC / "workspace.html").read_text()))
     (WEB / "progress.html").write_text(page((SRC / "progress.html").read_text()))
     (WEB / "shadow.html").write_text(page('<title>Shadow Command</title><meta http-equiv="refresh" content="0;url=index.html"><a href="index.html">Shadow Command</a>'))
-    for js in ("ai.js", "planner.js", "clipstudio.js", "editteam.js", "videomaker.js"): shutil.copy(SRC / js, WEB / js)
+    for js in ("ai.js", "planner.js", "clipstudio.js", "editteam.js", "animkit.js", "videomaker.js"): shutil.copy(SRC / js, WEB / js)
     gl = (SRC / "globe.tpl.html").read_text().replace("__THREE__", three).replace("__LAND__", (SRC / "land.b64").read_text().strip())
     (WEB / "globe.html").write_text(page(gl))
     (WEB / "hud.html").write_text(page((SRC / "hud.html").read_text()))
