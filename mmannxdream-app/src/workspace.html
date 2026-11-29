@@ -3,6 +3,7 @@
 <script src="planner.js"></script>
 <script src="clipstudio.js"></script>
 <script src="editteam.js"></script>
+<script src="videomaker.js"></script>
 <style>
 :root{--bg:#05020c;--panel:rgba(16,9,34,.78);--panel2:rgba(24,14,48,.9);--line:rgba(170,140,255,.28);--line2:rgba(170,140,255,.5);
   --txt:#ece6ff;--dim:#a99bc9;--vio:#9b6bff;--vio2:#c9a8ff;--cyan:#3fe0ff;--ok:#5ef0a8;--warn:#ffc65c;--bad:#ff6b8b;--r:26px}
@@ -118,6 +119,11 @@ main{width:min(980px,100%);margin:0 auto;padding:0 max(16px,env(safe-area-inset-
 .clip .capline{grid-column:1/-1;font-size:12.5px;color:var(--dim);display:flex;gap:8px;align-items:flex-start}
 .clip .capline > span:first-child{flex:1;min-width:0}.clip .capline .qc{flex:0 0 auto;white-space:nowrap}.clip .capline em{color:var(--cyan);font-style:normal}
 .clip .qc{font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px solid}.clip .qc.ok{color:var(--ok);border-color:rgba(94,240,168,.4)}.clip .qc.warn{color:var(--warn);border-color:rgba(255,198,92,.45)}
+.make{margin:4px 18px 14px;padding:12px 14px;border-radius:16px;border:1px solid rgba(63,224,255,.35);background:linear-gradient(135deg,rgba(155,107,255,.12),rgba(63,224,255,.06));display:flex;flex-direction:column;gap:8px}
+.make .mk-h{display:flex;align-items:center;gap:6px}.make .mk-h b{font-size:15px}
+.made{display:flex;flex-direction:column;gap:6px}.mrow{display:grid;grid-template-columns:minmax(0,1fr) 1.2fr auto auto;gap:8px;align-items:center;font-size:12.5px}
+.mrow .pb{height:5px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}.mrow .pb i{display:block;height:100%;background:linear-gradient(90deg,var(--vio),var(--cyan))}
+.mrow .btn{padding:4px 10px;font-size:12px}.mrow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cmd{background:#0b0618;border:1px solid var(--line);border-radius:12px;padding:10px 12px;overflow-x:auto;font-size:13px}
 .guide h3{font-size:14px;color:var(--vio2);margin:16px 0 4px}
 .guide p,.guide li{font-size:13px;color:var(--txt);margin:3px 0}
@@ -540,11 +546,12 @@ const INFO = {
   model: "<b>AI model</b>: who does the thinking.<ul><li><b>Built-in planner</b>: free, offline, no key. Ready-to-use structure, timings and prompts; template wording.</li><li><b>Free tier</b> (Gemini, Groq, OpenRouter, GitHub Models): real AI writing inside this app with your own free key. Daily limits apply.</li><li><b>Paid</b>: Claude API and OpenAI API, only through your own secure server.</li><li><b>Opens another app</b>: your ChatGPT or Claude account in a new tab; you paste the answer back.</li></ul>",
   keys: "<b>Free AI keys</b>: get one in a minute from the provider's site, paste it here, and that model works inside this app. Keys stay on this device. Gemini is the best free choice: it also reads images, PDFs, audio and video.",
   server: "<b>Secure server</b>: your own MmannXdream Control Center on Cloudflare's free plan. It holds paid keys so they never sit in the app.",
+  make: "<b>Make the video</b> turns the team's script into finished videos right here: each scene's on-screen text pops in, the narration appears as word-by-word captions, scenes cross-fade, a progress bar runs and a music bed plays. Backgrounds are your attached pictures or clips (slow zoom), or animated backgrounds in the style's colours. It records in real time, so a 60 s video takes about 60 s. Spoken voiceover and stock footage need the video factory on a computer.",
   editteam: "<b>Edit team</b>: five agents polish every clip before rendering.<ul><li><b>Trim editor</b> starts on the hook line and ends on a full sentence.</li><li><b>Hook writer</b> writes the title shown for the first 3 seconds.</li><li><b>Caption writer</b> writes the post caption and hashtags.</li><li><b>Style director</b> picks caption style, slow zoom, progress bar and fades for the content type.</li><li><b>QC reviewer</b> flags clips that start mid-sentence, run long or have long quiet parts.</li></ul>With an AI model connected, one AI call writes the hooks and captions; otherwise built-in rules do it. Your own edits are kept.",
   name: "<b>Supreme super agent name</b>: the commander shown in the workspace and used in the team's instructions. Stays on this device.",
 };
 const GUIDE = [
-  ["Make videos", ["Pick a <b>video type</b>, set <b>how many</b> and the <b>length</b>, choose aspect, resolution, style and language, describe the idea, then press <b>Generate</b>.", "The supreme agent writes the brief; Script, Video prompts, Visuals, Edit plan, Voice and QC follow. Download the plan (.md) or the video-factory script (.json)."]],
+  ["Make videos", ["Pick a <b>video type</b>, set <b>how many</b> and the <b>length</b>, choose aspect, resolution, style and language, describe the idea (attach pictures or clips to use as footage), then press <b>Generate</b>.", "The supreme agent writes the brief; Script, Video prompts, Visuals, Edit plan, Voice and QC follow.", "Press <b>🎬 Make the video</b> to render the finished videos here; they open in the viewer (picture-in-picture, full screen, Save)."]],
   ["Auto-clip reels from a long video", ["In the Mac or Windows app you can paste a <b>YouTube link</b> instead: yt-dlp on your computer downloads it with its captions (install once: Mac <code>brew install yt-dlp ffmpeg</code>, Windows <code>winget install yt-dlp.yt-dlp Gyan.FFmpeg</code>).", "Pick <b>Auto-clip reels</b> or <b>Podcast clips</b>, attach the video (any size; it never leaves your device) and, if you have them, its <b>.srt</b> subtitles.", "Set the number of clips and the clip length (3 s to 3 min). Press Generate: moments are found, you can adjust each start and end, preview, then <b>Render</b> them in the app with the hook title and captions burned in.", "Rendering plays each clip once in real time (a 30 s clip takes about 30 s). Keep the app open.", "The <b>Edit team</b> (trim, hook, caption, style, QC) polishes every clip automatically; change anything before you render.", "Finished reels open in the <b>viewer</b>: ◀ ▶ to browse, <b>Picture-in-picture</b> to keep watching in a floating window, <b>Full screen</b>, Save and Copy caption."]],
   ["Models", ["<b>Built-in planner</b> works with no key and no internet.", "For written scripts, add a free key in <b>Settings → Free AI keys</b> (Gemini recommended) or right from the model picker.", "Paid models are always labelled Paid and only run through your own server."]],
   ["Prompt box", ["<b>Attach</b> (or drag and drop, or paste) images, video, PDF, text and audio. <b>Voice</b> turns speech into text. <b>History</b> and <b>Save</b> keep your prompts. <b>Clear</b> empties the box.", "Enter generates; Shift+Enter adds a new line. Switching model keeps your prompt and files."]],
@@ -844,7 +851,7 @@ function stepHTML(run, s) {
   return `<div class="step ${s.status}" data-run="${run.id}" data-step="${s.id}">
     <button type="button" class="sh" aria-expanded="${!!open}" data-toggle="1"><span class="ic" aria-hidden="true">${a.icon}</span>
       <span class="nm">${esc(a.name)}<small>${esc(by)}</small></span>${st}</button>
-    ${open && s.text ? `<div class="out">${md(s.text)}</div>${s.via ? `<div class="via">via ${esc(s.via)}</div>` : ""}` : ""}
+    ${open && s.text ? `<div class="out">${md(s.id === "qc" ? s.text.replace(/```(?:json)?\s*\{[\s\S]*?```/, () => { const j = extractJSON(run); return j ? `\n**✅ Video script ready:** ${j.variations.length} video${j.variations.length === 1 ? "" : "s"}, ${j.variations.reduce((a, v) => a + (v.segments || []).length, 0)} scenes. Press **Make the video** below.\n` : ""; }) : s.text)}</div>${s.via ? `<div class="via">via ${esc(s.via)}</div>` : ""}` : ""}
     ${s.status === "error" ? `<div class="errbox" role="alert">${esc(s.error)}<div class="row"><button type="button" class="btn pri" data-retry="1">Retry</button>
       <button type="button" class="btn" data-switch="1">Switch model</button>${s.setup ? `<a class="btn" href="connectors.html">Set up keys</a>` : ""}</div></div>` : ""}</div>`;
 }
@@ -865,8 +872,9 @@ function runHTML(run) {
       ${run.handoff ? `<button type="button" class="btn" data-repaste="${run.id}">Paste a different answer</button>` : `<button type="button" class="btn" data-rerun="${run.id}">Run again</button>`}
       <button type="button" class="btn" data-switch="1">Switch model</button></div></div>` : ""}
     <div class="steps">${run.steps.map((s) => stepHTML(run, s)).join("")}</div>
+    ${done && json ? makeHTML(run) : ""}
     ${done ? `<div class="exports"><button type="button" class="btn pri" data-md="${run.id}">Download plan (.md)</button>
-      <button type="button" class="btn" data-json="${run.id}" ${json ? "" : 'disabled title="QC did not return valid JSON. Retry QC."'}>Download tvf script (.json)</button>
+      <button type="button" class="btn" data-json="${run.id}" ${json ? "" : 'disabled title="QC did not return valid JSON. Retry QC."'}>Video script for computer (.json)</button>
       <button type="button" class="btn" data-copyall="${run.id}">Copy all</button>${NATIVE || navigator.share ? `<button type="button" class="btn" data-share="${run.id}">Share</button>` : ""}</div>` : ""}
   </article>`;
 }
@@ -981,6 +989,7 @@ $("#composer").addEventListener("submit", async (e) => {
     mode: r.kind === "handoff" ? "fast" : r.kind === "builtin" ? "team" : LS.get("mode", "team"), supreme: supreme(), files: good.map((f) => f.name), created: Date.now(),
     steps: TEAM.map((t) => ({ id: t.id, status: "queued", text: "" })) };
   Object.defineProperty(run, "payload", { value: good.map((f) => ({ name: f.name, mime: f.mime, data: f.data })), enumerable: false, writable: true });
+  runMedia.set(run.id, files.filter((f) => !f.error && /^(image|video)\//.test(f.mime)).map((f) => f.file));
   if (text) pushHistory(text);
   runs.push(run); if (runs.length > 12) runs.shift();
   prompt.value = ""; LS.set("draft", ""); files = []; renderFiles(); grow();
@@ -992,6 +1001,59 @@ $("#composer").addEventListener("submit", async (e) => {
     for (const s of run.steps) s.status = "waiting"; saveRuns(); renderRuns(); openHandoff(run); return;
   }
   execute(run);
+});
+
+// ---------------- Make the video (from the team's script) ----------------
+const runMedia = new Map();   // run id -> [File] pictures/clips to use as backgrounds (memory only)
+const madeOut = new Map();    // `${run.id}:${k}` -> {url, blob, ext, seconds}
+let makeCtl = null;
+function variationsOf(run) { const j = extractJSON(run); return j ? j.variations : []; }
+function makeHTML(run) {
+  const vars = variationsOf(run); if (!vars.length) return "";
+  const media = runMedia.get(run.id) || []; const mk = run.make || { music: true, captions: true }; const busyHere = makeCtl && makeCtl.run === run;
+  const longest = Math.max(...vars.map((v) => Math.max(0, ...(v.segments || []).map((x) => +x.end_sec || 0))));
+  const tooLong = longest > 600;
+  return `<div class="make"><div class="mk-h"><b>🎬 Make the video${vars.length > 1 ? "s" : ""}</b><button type="button" class="info" data-info="make" aria-label="About: make the video">i</button></div>
+    <p class="status">${tooLong ? "This script is longer than 10 minutes. Long videos are made with the video factory on a computer: <code>python main.py faceless --script-file script.json</code>." :
+      `Made here in the app: on-screen text, word-by-word captions, ${mk.music ? "music, " : ""}transitions and a progress bar over ${media.length ? `your ${media.length} picture${media.length === 1 ? "" : "s"}/clip${media.length === 1 ? "" : "s"}` : "animated backgrounds in the chosen style (add pictures or clips for real footage)"}. It takes as long as the video (real time).`}</p>
+    ${tooLong ? "" : `<div class="row">
+      <label class="chip" style="height:34px"><input type="checkbox" data-mk="music" ${mk.music ? "checked" : ""}> Music</label>
+      <label class="chip" style="height:34px"><input type="checkbox" data-mk="captions" ${mk.captions ? "checked" : ""}> Captions</label>
+      <button type="button" class="btn" data-addmedia="${run.id}">Add pictures or clips${media.length ? ` (${media.length})` : ""}</button>
+      ${busyHere ? `<button type="button" class="btn pri" data-stopmake="${run.id}">Stop</button>` : `<button type="button" class="btn pri" data-make="${run.id}" ${MXMake.canRecord() ? "" : "disabled"}>Make ${vars.length} video${vars.length === 1 ? "" : "s"}</button>`}
+      ${vars.some((v, k) => madeOut.get(run.id + ":" + k)) ? `<button type="button" class="btn" data-watchmade="${run.id}">▶ Watch</button>` : ""}</div>
+    <div class="made">${vars.map((v, k) => { const o = madeOut.get(run.id + ":" + k); const secs = Math.round(Math.max(0, ...(v.segments || []).map((x) => +x.end_sec || 0)));
+      return `<div class="mrow"><span>${esc(v.title || "Video " + (k + 1))} · ${secs} s</span><div class="pb"><i id="mk-p-${run.id}-${k}" style="width:${o ? 100 : 0}%"></i></div>${o ? `<button type="button" class="btn" data-watchmade="${run.id}" data-k="${k}">▶</button><button type="button" class="btn" data-savemade="${run.id}" data-k="${k}">Save</button>` : ""}</div>`; }).join("")}</div>`}
+  </div>`;
+}
+function madeItems(run) {
+  const vars = variationsOf(run); const j = extractJSON(run) || {}; const base = slug(run.prompt.split("\n")[0]);
+  return vars.map((v, k) => ({ v, k, o: madeOut.get(run.id + ":" + k) })).filter((x) => x.o).map(({ v, k, o }) => ({ key: k, url: o.url, blob: o.blob, ext: o.ext, title: v.title || `Video ${k + 1}`,
+    caption: (j.seo && j.seo.caption) || "", hashtags: (j.seo && j.seo.hashtags) || [], meta: `${Math.round(o.seconds)} s · ${run.opts.aspect}`, name: `${base}-video-${k + 1}.${o.ext}` }));
+}
+async function makeVideos(run) {
+  const vars = variationsOf(run); if (!vars.length) return;
+  makeCtl = { run, ctl: new AbortController() }; renderRuns(); let done = 0;
+  for (let k = 0; k < vars.length; k++) {
+    if (makeCtl.ctl.signal.aborted) break;
+    try { const r = await MXMake.render(vars[k], { aspect: run.opts.aspect, res: run.opts.res, style: run.opts.style, media: runMedia.get(run.id) || [], music: (run.make || {}).music !== false, captions: (run.make || {}).captions !== false },
+        (f) => { const b = $(`#mk-p-${run.id}-${k}`); if (b) b.style.width = Math.round(f * 100) + "%"; }, makeCtl.ctl.signal);
+      const prev = madeOut.get(run.id + ":" + k); if (prev) URL.revokeObjectURL(prev.url);
+      madeOut.set(run.id + ":" + k, { ...r, url: URL.createObjectURL(r.blob) }); done++; renderRuns();
+    } catch (e) { if (!makeCtl.ctl.signal.aborted) toast("Couldn't make " + (vars[k].title || "the video") + ": " + e.message); }
+  }
+  makeCtl = null; renderRuns();
+  if (done) { toast(`${done} video${done === 1 ? "" : "s"} ready.`); const items = madeItems(run); if (items.length) showItems(items, 0); }
+}
+$("#runs").addEventListener("change", (e) => { const t = e.target; if (!t.dataset.mk) return; const run = runs.find((r) => "run-" + r.id === t.closest(".run").id); if (!run) return;
+  run.make = { ...(run.make || { music: true, captions: true }), [t.dataset.mk]: t.checked }; saveRuns(); renderRuns(); });
+$("#runs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+  const id = d.make || d.stopmake || d.addmedia || d.watchmade || d.savemade; if (!id) return; const run = runs.find((r) => r.id === id); if (!run) return;
+  if (d.make) { if (makeCtl || renderCtl) return toast("Wait for the current video to finish."); makeVideos(run); }
+  else if (d.stopmake) { makeCtl && makeCtl.ctl.abort(); }
+  else if (d.addmedia) { const inp = document.createElement("input"); inp.type = "file"; inp.multiple = true; inp.accept = "image/*,video/*"; inp.onchange = () => { runMedia.set(run.id, [...(runMedia.get(run.id) || []), ...inp.files]); renderRuns(); toast(`${inp.files.length} added.`); }; inp.click(); }
+  else if (d.watchmade) { const items = madeItems(run); if (items.length) showItems(items, Math.max(0, items.findIndex((x) => String(x.key) === (d.k || "0")))); }
+  else if (d.savemade) { const o = madeOut.get(run.id + ":" + d.k); if (o) saveBlob(`${slug(run.prompt.split("\n")[0])}-video-${+d.k + 1}.${o.ext}`, o.blob); }
 });
 
 // ---------------- clip studio runs ----------------
@@ -1165,23 +1227,27 @@ async function renderClips(run) {
   toast(done ? `${done} reel${done === 1 ? "" : "s"} ready.` : "No clips were rendered.");
   if (done) openViewer(run, run.clips.findIndex((c, i) => clipOut.get(run.id + ":" + i)));
 }
-// ---------------- reel viewer: picture-in-picture and full screen ----------------
-let viewing = null;   // { run, i }
+// ---------------- video viewer: picture-in-picture and full screen ----------------
+let viewing = null;   // { items:[{url,blob,ext,title,caption,hashtags,meta,name,key}], k }
 function rendered(run) { return run.clips.map((c, i) => i).filter((i) => clipOut.get(run.id + ":" + i)); }
-function openViewer(run, i) {
-  const list = rendered(run); if (!list.length) return; if (!list.includes(i)) i = list[0];
-  viewing = { run, i }; const o = clipOut.get(run.id + ":" + i); const c = run.clips[i]; const v = $("#vVideo");
-  if (document.pictureInPictureElement === v) { v.src = o.url; v.play().catch(() => {}); }
-  else { v.src = o.url; }
-  $("#vTitle").textContent = c.hook || c.title || `Reel ${i + 1}`;
-  $("#vMeta").textContent = `Reel ${list.indexOf(i) + 1} of ${list.length} · ${Math.round(c.end - c.start)} s · ${run.opts.aspect} · ${o.ext.toUpperCase()}`;
-  $("#vCap").innerHTML = c.caption ? `${esc(c.caption)} <span>${esc((c.hashtags || []).join(" "))}</span>` : "";
+function clipItems(run) {
+  const base = slug(run.video.replace(/\.[^.]+$/, ""));
+  return rendered(run).map((i) => { const o = clipOut.get(run.id + ":" + i), c = run.clips[i];
+    return { key: i, url: o.url, blob: o.blob, ext: o.ext, title: c.hook || c.title || `Reel ${i + 1}`, caption: c.caption || "", hashtags: c.hashtags || [], meta: `${Math.round(c.end - c.start)} s · ${run.opts.aspect}`, name: `${base}-clip-${i + 1}.${o.ext}` }; });
+}
+function openViewer(run, i) { const items = clipItems(run); if (!items.length) return; showItems(items, Math.max(0, items.findIndex((x) => x.key === i))); }
+function showItems(items, k) {
+  viewing = { items, k }; const it = items[k]; const v = $("#vVideo");
+  v.src = it.url;
+  $("#vTitle").textContent = it.title;
+  $("#vMeta").textContent = `${items.length > 1 ? `${k + 1} of ${items.length} · ` : ""}${it.meta} · ${it.ext.toUpperCase()}`;
+  $("#vCap").innerHTML = it.caption ? `${esc(it.caption)} <span>${esc((it.hashtags || []).join(" "))}</span>` : "";
   $("#vPip").hidden = !(document.pictureInPictureEnabled || v.webkitSupportsPresentationMode || (NATIVE && NATIVE.pipAvailable && NATIVE.pipAvailable()));
-  $("#vPrev").disabled = list.indexOf(i) === 0; $("#vNext").disabled = list.indexOf(i) === list.length - 1;
+  $("#vPrev").disabled = k === 0; $("#vNext").disabled = k === items.length - 1;
   if (!$("#viewer").open) $("#viewer").showModal();
   v.play().catch(() => {});
 }
-function stepViewer(d) { if (!viewing) return; const list = rendered(viewing.run); const k = list.indexOf(viewing.i) + d; if (k >= 0 && k < list.length) openViewer(viewing.run, list[k]); }
+function stepViewer(d) { if (!viewing) return; const k = viewing.k + d; if (k >= 0 && k < viewing.items.length) showItems(viewing.items, k); }
 async function pip() {
   const v = $("#vVideo");
   try {
@@ -1201,8 +1267,8 @@ $("#vClose").onclick = () => $("#viewer").close();
 $("#viewer").addEventListener("close", () => { const v = $("#vVideo"); if (document.pictureInPictureElement !== v) v.pause(); });
 $("#vPrev").onclick = () => stepViewer(-1); $("#vNext").onclick = () => stepViewer(1);
 $("#vPip").onclick = pip; $("#vFull").onclick = fullscreen;
-$("#vSave").onclick = () => { if (!viewing) return; const o = clipOut.get(viewing.run.id + ":" + viewing.i); if (o) saveBlob(`${slug(viewing.run.video.replace(/\.[^.]+$/, ""))}-clip-${viewing.i + 1}.${o.ext}`, o.blob); };
-$("#vCopy").onclick = () => { if (!viewing) return; const c = viewing.run.clips[viewing.i]; copyText(`${c.caption || c.hook || ""}\n\n${(c.hashtags || []).join(" ")}`).then(() => toast("Caption copied."), () => toast("Copy blocked.")); };
+$("#vSave").onclick = () => { if (!viewing) return; const it = viewing.items[viewing.k]; saveBlob(it.name, it.blob); };
+$("#vCopy").onclick = () => { if (!viewing) return; const it = viewing.items[viewing.k]; copyText(`${it.caption || it.title || ""}\n\n${(it.hashtags || []).join(" ")}`).then(() => toast("Caption copied."), () => toast("Copy blocked.")); };
 $("#viewer").addEventListener("keydown", (e) => { if (e.target.matches("input,select,textarea")) return;
   if (e.key === "ArrowRight") stepViewer(1); else if (e.key === "ArrowLeft") stepViewer(-1); else if (e.key.toLowerCase() === "f") fullscreen(); else if (e.key.toLowerCase() === "p") pip(); });
 $("#vVideo").addEventListener("leavepictureinpicture", () => { if (viewing && !$("#viewer").open) toast("Back from picture-in-picture."); });
@@ -1228,7 +1294,7 @@ $("#runs").addEventListener("click", async (e) => {
   else if (d.saveall) { const base = slug(run.video.replace(/\.[^.]+$/, "")); let n = 0;
     for (let i = 0; i < run.clips.length; i++) { const o = clipOut.get(run.id + ":" + i); if (o) { await saveBlob(`${base}-clip-${i + 1}.${o.ext}`, o.blob); n++; await new Promise((r) => setTimeout(r, 400)); } }
     toast(`Saved ${n} reel${n === 1 ? "" : "s"}.`); }
-  else if (d.render) { if (renderCtl) return toast("Already rendering."); renderClips(run); }
+  else if (d.render) { if (renderCtl || makeCtl) return toast("Wait for the current video to finish."); renderClips(run); }
   else if (d.stoprender) { renderCtl && renderCtl.abort(); }
   else if (d.plan) { download(slug(run.video.replace(/\.[^.]+$/, "")) + "-clip-plan.json", JSON.stringify(clipPlan(run), null, 2), "application/json"); }
   else if (d.cancelyt) { window.MXDesktop && window.MXDesktop.ytCancel(); }

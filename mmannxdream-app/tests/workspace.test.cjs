@@ -76,6 +76,22 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   ok(Math.abs(j.variations[0].segments.at(-1).end_sec - 45) < 0.2, "built-in: video length 45 s");
   await page.screenshot({ path: OUT + "/w2-builtin.png", fullPage: true });
 
+  // 3b. Make the video: 2 reels of 8 s with an attached picture -> real videos in the viewer, no JSON on screen
+  await expand(page); await page.fill("#optCount", "2"); await page.fill("#optLen", "8");
+  await page.setInputFiles("#fileIn", [{ name: "bunny.png", mimeType: "image/png", buffer: fs.readFileSync(ROOT + "/icons/icon-512.png") }]); await page.waitForTimeout(300);
+  await page.fill("#prompt", "Sleepy moon bunny"); await page.click("#sendBtn"); await page.locator(".run").first().locator("[data-make]").waitFor({ timeout: 8000 });
+  const qcText = await page.locator(".run").first().locator(".step").last().innerText();
+  ok(!/variation_id|segment_role|\{"product"/.test(qcText) && /Video script ready/.test(qcText), "QC shows 'Video script ready', not JSON code");
+  ok(/your 1 picture/.test(await page.locator(".make").first().innerText()), "uses the attached picture");
+  await page.locator(".run").first().locator("[data-make]").click();
+  await page.waitForSelector("#viewer[open]", { timeout: 40000 });
+  ok((await page.locator("#vMeta").innerText()).startsWith("1 of 2"), "both videos made and shown in the viewer");
+  ok(await page.locator("#vVideo").evaluate((v) => new Promise((r) => { if (v.readyState >= 1) r(v.duration > 6 || v.duration === Infinity); else v.onloadedmetadata = () => r(v.duration > 6 || v.duration === Infinity); })), "made video plays");
+  await page.waitForTimeout(1200); await page.screenshot({ path: OUT + "/mk1-viewer.png" });
+  [dl] = await Promise.all([page.waitForEvent("download"), page.click("#vSave")]); await dl.saveAs(OUT + "/made-video." + dl.suggestedFilename().split(".").pop());
+  ok(fs.statSync(await dl.path()).size > 30000 && /video-1\./.test(dl.suggestedFilename()), "made video saved: " + dl.suggestedFilename());
+  await page.click("#vNext"); ok((await page.locator("#vMeta").innerText()).startsWith("2 of 2"), "next video in the viewer"); await page.click("#vClose");
+
   // 4. Long video 1 h 30 min
   await expand(page);
   await page.click('[data-kind="long"]'); await page.fill("#optHours", "1"); await page.fill("#optMins", "30");
@@ -151,7 +167,7 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   await page.waitForSelector("#viewer[open]", { timeout: 5000 });
   ok((await page.locator("#vTitle").innerText()) === "THE BIGGEST MISTAKE", "viewer opens by itself when the reel is done");
   ok(await page.locator("#vVideo").evaluate((v) => !!v.src && v.src.startsWith("blob:")), "viewer plays the rendered reel");
-  ok((await page.locator("#vMeta").innerText()).includes("Reel 1 of 1"), "viewer shows the reel count");
+  ok(/\d+ s · 9:16/.test(await page.locator("#vMeta").innerText()), "viewer shows length and format");
   ok(await page.locator("#vFull").isVisible() && await page.locator("#vPip").count() === 1, "viewer has Full screen and Picture-in-picture");
   await page.waitForTimeout(600); await page.screenshot({ path: OUT + "/v1-viewer.png" });
   [dl] = await Promise.all([page.waitForEvent("download"), page.click("#vSave")]); ok(dl.suggestedFilename().endsWith("clip-1." + dl.suggestedFilename().split(".").pop()), "Save from the viewer");
@@ -171,7 +187,7 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
 
   // 8. Progress page
   await page.goto("http://localhost:8765/progress.html"); await page.waitForTimeout(300);
-  ok(+(await page.locator("#tVideos").innerText()) >= 5, "progress: videos planned counted");
+  ok(+(await page.locator("#tVideos").innerText()) >= 7, "progress: videos planned counted");
   ok(+(await page.locator("#tRendered").innerText()) === 1, "progress: 1 clip rendered");
   await page.screenshot({ path: OUT + "/p1-progress.png", fullPage: true });
   // Summon stats reflect the work
