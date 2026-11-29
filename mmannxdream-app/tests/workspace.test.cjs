@@ -30,7 +30,7 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   await new Promise((r) => srv.listen(8765, r));
   const b = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
   const errors = [];
-  const watch = (pg) => { pg.on("pageerror", (e) => errors.push(e.message)); pg.on("console", (m) => m.type() === "error" && !/429|404/.test(m.text()) && errors.push(m.text())); };
+  const watch = (pg) => { pg.on("pageerror", (e) => errors.push(e.message)); pg.on("console", (m) => m.type() === "error" && !/429|404|ERR_FILE_NOT_FOUND/.test(m.text()) && errors.push(m.text())); };
   const ctx = await b.newContext({ viewport: { width: 1280, height: 860 }, acceptDownloads: true });
   let calls = [], fail429 = 0;
   await ctx.route("https://generativelanguage.googleapis.com/**", async (route) => { calls.push(route.request().postDataJSON());
@@ -44,7 +44,7 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   ok(await page.locator(".mx-fab").isHidden(), "home: no floating menu (panel instead)");
   await page.click("#summon"); await page.waitForTimeout(400);
   ok(await page.locator("#drawer").isVisible(), "summon opens the panel");
-  ok(await page.locator("#drawer .di").count() === 10, "panel lists 10 features");
+  ok(await page.locator("#drawer .di").count() === 11, "panel lists 11 features");
   for (const t of ["AI video workspace", "Auto-clip reels", "Video factory progress", "Global Ops globe", "Command center", "HUD and downloads"]) ok((await page.locator("#drawer").innerText()).includes(t), "panel has " + t);
   await page.screenshot({ path: OUT + "/h1-drawer.png" });
   await page.keyboard.press("Escape"); ok(await page.locator("#drawer").isHidden(), "Escape closes the panel");

@@ -17,7 +17,7 @@
 :root{
   color-scheme:dark;
   --night:#05020c; --violet:#9b6bff; --violet-hi:#d6c2ff; --deep:#1a0b3a; --ink:#ece6ff; --mute:#a99bc9;
-  --studio:#ff8fd0; --tech:#7fe7ff; --edge:rgba(155,107,255,.35); --glass:rgba(12,6,28,.82);
+  --studio:#ff4d5e; --tech:#62b8ff; --edge:rgba(155,107,255,.35); --glass:rgba(12,6,28,.82);
   --title:"Cinzel",Georgia,serif; --display:"Chakra Petch",ui-sans-serif,system-ui,sans-serif;
   --body:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif; --mono:"Share Tech Mono",ui-monospace,monospace;
 }
@@ -25,6 +25,22 @@ html,body{height:100%}
 *{box-sizing:border-box}
 body{background:var(--night);color:var(--ink);font-family:var(--body);overflow:hidden}
 #portal{position:fixed;inset:0}
+/* Your own army backdrop (stays on this device): slow push-in, drifting fog, lightning, vignette */
+.backdrop{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.backdrop{perspective:1200px}
+.bd-par{position:absolute;inset:-6%;transform-style:preserve-3d;transform:translate3d(calc(var(--mx,0) * -46px),calc(var(--my,0) * -30px),0) rotateY(calc(var(--mx,0) * 5deg)) rotateX(calc(var(--my,0) * -4deg)) scale(1.04)}
+.bd-light{position:absolute;inset:0;background:radial-gradient(420px 420px at var(--lx,50%) var(--ly,45%),rgba(155,120,255,.22),rgba(98,184,255,.08) 45%,transparent 70%);mix-blend-mode:screen}
+.bd-fog{translate:calc(var(--mx,0) * -90px) 0}.bd-fog.f2{translate:calc(var(--mx,0) * -140px) 0}
+.bd-img{position:absolute;inset:0;background:var(--army) center/cover no-repeat;filter:saturate(1.08) contrast(1.06)}
+.bd-fog{position:absolute;left:-20%;right:-20%;bottom:-6%;height:46%;background:radial-gradient(60% 70% at 30% 100%,rgba(120,150,210,.32),transparent 70%),radial-gradient(50% 60% at 75% 100%,rgba(90,120,200,.26),transparent 70%);filter:blur(10px)}
+.bd-fog.f2{bottom:-10%;height:34%;opacity:.7;background:radial-gradient(55% 60% at 60% 100%,rgba(150,170,230,.3),transparent 70%)}
+.bd-flash{position:absolute;inset:0;background:radial-gradient(70% 60% at 60% 20%,rgba(140,190,255,.55),rgba(80,120,255,.12) 50%,transparent 75%);opacity:0;mix-blend-mode:screen}
+.bd-vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(3,2,10,.55) 80%,rgba(3,2,10,.85));box-shadow:inset 0 -120px 120px -40px rgba(3,2,10,.7)}
+@media (prefers-reduced-motion:no-preference){.bd-img{animation:kb 34s ease-in-out infinite alternate}.bd-fog{animation:fogd 22s ease-in-out infinite alternate}.bd-fog.f2{animation-duration:15s;animation-direction:alternate-reverse}}
+@keyframes kb{from{transform:scale(1) translate(0,0)}to{transform:scale(1.07) translate(-1.2%,-1%)}}
+@keyframes fogd{from{transform:translateX(-6%)}to{transform:translateX(6%)}}
+body.has-army #portal{opacity:.42}
+body.has-army .ranks .soldier,body.has-army .dragon{display:none}
 .scene{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
 .hero{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);height:min(66vh,620px);aspect-ratio:736/770;max-width:92vw;
   -webkit-mask-image:radial-gradient(ellipse 50% 52% at 50% 50%,#000 58%,transparent 100%);mask-image:radial-gradient(ellipse 50% 52% at 50% 50%,#000 58%,transparent 100%);
@@ -40,6 +56,30 @@ body{background:var(--night);color:var(--ink);font-family:var(--body);overflow:h
   transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .6s,filter .25s}
 .soldier svg{display:block;width:100%;height:auto;overflow:visible}
 .soldier .eye{filter:drop-shadow(0 0 3px var(--c)) drop-shadow(0 0 8px var(--c))}
+.soldier .vein{fill:none;stroke:var(--c);stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2px var(--c)) drop-shadow(0 0 5px var(--c))}
+.soldier .glowfill{fill:var(--c);filter:drop-shadow(0 0 3px var(--c)) drop-shadow(0 0 10px var(--c))}
+.soldier .aura{fill:none;stroke:var(--c);stroke-width:7;opacity:.3}
+.soldier .plate{fill:none;stroke:rgba(150,170,230,.18);stroke-width:.8}
+@media (prefers-reduced-motion:no-preference){.soldier .aura{animation:aura 3.2s ease-in-out infinite;animation-delay:var(--d,0s)}.soldier .vein,.soldier .glowfill{animation:vein 2.6s ease-in-out infinite;animation-delay:var(--d,0s)}}
+@keyframes aura{50%{opacity:.62}}@keyframes vein{50%{opacity:.55}}
+.ranks{perspective:900px}
+.soldier svg{transform:perspective(700px) rotateY(calc(var(--px,0) * 16deg)) translateX(calc(var(--px,0) * var(--depth,1) * -14px));transition:transform .35s ease-out;
+  -webkit-box-reflect:below -2px linear-gradient(transparent 72%,rgba(255,255,255,.16))}
+.soldier .hl{fill:none;stroke:rgba(205,218,255,.38);stroke-width:.9;stroke-linecap:round}
+.soldier .ember{fill:var(--c);filter:drop-shadow(0 0 3px var(--c));opacity:0}
+.soldier .body,.soldier .cape{transform-box:fill-box;transform-origin:50% 100%}
+@media (prefers-reduced-motion:no-preference){
+  .soldier .body{animation:breathe 4.2s ease-in-out infinite;animation-delay:var(--d,0s)}
+  .soldier .cape{animation:cape 3.4s ease-in-out infinite;animation-delay:var(--d,0s);transform-origin:50% 0}
+  .soldier .ember{animation:ember 3s linear infinite}
+  .soldier .ember:nth-of-type(2){animation-delay:.8s}.soldier .ember:nth-of-type(3){animation-delay:1.6s}.soldier .ember:nth-of-type(4){animation-delay:2.3s}}
+@keyframes breathe{50%{transform:scale(1.012,1.022) translateY(-.6px) rotate(.4deg)}}
+@keyframes cape{50%{transform:skewX(-3deg) scaleX(1.03)}}
+@keyframes ember{0%{opacity:0;transform:translateY(0)}15%{opacity:.95}100%{opacity:0;transform:translateY(-46px) translateX(6px)}}
+.dragon{position:absolute;pointer-events:none;opacity:.55;filter:drop-shadow(0 0 18px rgba(98,184,255,.35))}
+@media (prefers-reduced-motion:no-preference){.dragon{animation:dragon 7s ease-in-out infinite}}
+@keyframes dragon{50%{transform:translateY(-8px) scale(1.01)}}
+#rain{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.55}
 .soldier:hover,.soldier.sel{filter:drop-shadow(0 0 14px var(--c))}
 .soldier:hover{transform:translate(-50%,-6px)}
 .soldier.sel{transform:translate(-50%,-10px)}
@@ -107,10 +147,13 @@ button:focus-visible{outline:2px solid var(--violet-hi);outline-offset:3px}
 </style>
 
 <canvas id="portal" aria-hidden="true"></canvas>
+<div class="backdrop" id="backdrop" aria-hidden="true" hidden><div class="bd-par"><div class="bd-img" id="bdImg"></div></div><div class="bd-light"></div><div class="bd-fog"></div><div class="bd-fog f2"></div><div class="bd-flash" id="bdFlash"></div><div class="bd-vig"></div></div>
 <div class="scene">
   <div class="hero" id="hero" role="button" tabindex="0" aria-label="MmannXdream, the super agent" style="--hero:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3MzYgNzcwIj4KICA8ZGVmcz4KICAgIDxyYWRpYWxHcmFkaWVudCBpZD0iZyIgY3g9IjUwJSIgY3k9IjQ2JSIgcj0iNTIlIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNiNDhjZmYiIHN0b3Atb3BhY2l0eT0iLjk1Ii8+PHN0b3Agb2Zmc2V0PSIuMzUiIHN0b3AtY29sb3I9IiM1YjJmYzAiIHN0b3Atb3BhY2l0eT0iLjU1Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDUwMjBjIiBzdG9wLW9wYWNpdHk9IjAiLz48L3JhZGlhbEdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJiIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMTQwYTJhIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDUwMjBjIi8+PC9saW5lYXJHcmFkaWVudD4KICAgIDxmaWx0ZXIgaWQ9Imdsb3ciPjxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249IjUiIHJlc3VsdD0icyIvPjxmZU1lcmdlPjxmZU1lcmdlTm9kZSBpbj0icyIvPjxmZU1lcmdlTm9kZSBpbj0iU291cmNlR3JhcGhpYyIvPjwvZmVNZXJnZT48L2ZpbHRlcj4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjczNiIgaGVpZ2h0PSI3NzAiIGZpbGw9IiMwNTAyMGMiLz4KICA8Y2lyY2xlIGN4PSIzNjgiIGN5PSIzNTAiIHI9IjMzMCIgZmlsbD0idXJsKCNnKSIvPgogIDwhLS0gYW4gb3JpZ2luYWwgaG9vZGVkIGNvbW1hbmRlcjogaG9vZCwgc2hvdWxkZXJzLCBsb25nIGNvYXQgLS0+CiAgPHBhdGggZD0iTTM2OCAxNDAgQzMwMCAxNDAgMjYyIDE5NiAyNTggMjYyIEMyNTQgMzE4IDI3MCAzNjAgMzAwIDM5MiBDMjQ2IDQxMCAxOTYgNDQwIDE2OCA0OTYgQzE0MiA1NDggMTMwIDY0MCAxMjYgNzcwIEw2MTAgNzcwIEM2MDYgNjQwIDU5NCA1NDggNTY4IDQ5NiBDNTQwIDQ0MCA0OTAgNDEwIDQzNiAzOTIgQzQ2NiAzNjAgNDgyIDMxOCA0NzggMjYyIEM0NzQgMTk2IDQzNiAxNDAgMzY4IDE0MCBaIiBmaWxsPSJ1cmwoI2IpIiBzdHJva2U9IiM4ZDYzZmYiIHN0cm9rZS1vcGFjaXR5PSIuNTUiIHN0cm9rZS13aWR0aD0iMiIvPgogIDxwYXRoIGQ9Ik0zMDQgMjYyIEMzMTIgMzMwIDM0MCAzNzIgMzY4IDM4MCBDMzk2IDM3MiA0MjQgMzMwIDQzMiAyNjIgQzQyMCAzMDAgMzk4IDMyMiAzNjggMzI2IEMzMzggMzIyIDMxNiAzMDAgMzA0IDI2MiBaIiBmaWxsPSIjMDAwIi8+CiAgPGcgZmlsdGVyPSJ1cmwoI2dsb3cpIiBmaWxsPSIjZDZjMmZmIj48ZWxsaXBzZSBjeD0iMzQwIiBjeT0iMzAwIiByeD0iMTUiIHJ5PSI1Ii8+PGVsbGlwc2UgY3g9IjM5NiIgY3k9IjMwMCIgcng9IjE1IiByeT0iNSIvPjwvZz4KICA8cGF0aCBkPSJNMzY4IDM5MiBMMzY4IDc3MCIgc3Ryb2tlPSIjOGQ2M2ZmIiBzdHJva2Utb3BhY2l0eT0iLjI1IiBzdHJva2Utd2lkdGg9IjIiLz4KPC9zdmc+Cg==)"></div>
   <div class="name"><b>MMANNXDREAM</b><span>SHADOW COMMAND · 27 AWAKENED</span></div>
-  <div class="ranks" id="ranks"></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="mx-blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.2"/></filter></svg>
+  <canvas id="rain" aria-hidden="true"></canvas>
+  <div class="ranks" id="ranks"><div class="dragon" id="dragon"></div></div>
 </div>
 <div class="tip" id="tip" hidden></div>
 
@@ -132,6 +175,7 @@ button:focus-visible{outline:2px solid var(--violet-hi);outline-offset:3px}
     <div class="sr2"><span>AI model</span><b id="stModel" class="sm">Built-in planner</b></div>
   </div>
   <nav class="dl" aria-label="Features"><a class="di" href="workspace.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H4z"/><path d="M8 20h8M12 16v4"/><path d="M10 8.5l4 2.5-4 2.5z"/></svg><span><b>AI video workspace</b><small>Make reels, shorts and long videos with the team</small></span></a><a class="di" href="workspace.html#autoclip"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.6 7.6 20 18M8.6 16.4 20 6"/></svg><span><b>Auto-clip reels</b><small>Cut your long video into reels, in the app</small></span></a><a class="di" href="progress.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span><b>Video factory progress</b><small>Every plan, clip and render on this device</small></span></a><a class="di" href="globe.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span><b>Global Ops globe</b><small>Zoom into teams and agent job cards</small></span></a><a class="di" href="command.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="4.5" cy="6" r="2"/><circle cx="19.5" cy="6" r="2"/><circle cx="12" cy="20.5" r="2"/><path d="M6.3 7.2 9.6 10.4M17.7 7.2l-3.3 3.2M12 15v3.5"/></svg><span><b>Command center</b><small>MmannXdream and both teams</small></span></a><a class="di" href="hud.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h3M8 17h6"/><path d="M15 14l2 2 3-3"/></svg><span><b>HUD and downloads</b><small>Live status and the downloads bay</small></span></a><a class="di" href="connectors.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7V3M15 7V3"/><rect x="6" y="7" width="12" height="7" rx="2"/><path d="M12 14v3a4 4 0 0 1-4 4"/></svg><span><b>AI connectors</b><small>Free AI keys and accounts</small></span></a><a class="di" href="install.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><span><b>Install on other devices</b><small>Mac, Windows, Android, iPhone</small></span></a><a class="di" href="workspace.html#guide"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span><b>Guide</b><small>What every feature does</small></span></a>
+    <button type="button" class="di" id="dArmy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l5-8 4 5 3-4 6 7z"/><circle cx="17" cy="6" r="2"/><path d="M3 4h18"/></svg><span><b id="dArmyT">Choose army backdrop</b><small>Your own image, stays on this device</small></span></button>
     <button type="button" class="di" id="dHero"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg><span><b>Choose hero image</b><small>Stays on this device only</small></span></button>
   </nav>
   <a class="enter" href="workspace.html">Enter the workspace <span aria-hidden="true">→</span></a>
@@ -176,22 +220,84 @@ const AGENTS = [
   ["upstream-watcher","Upstream Watcher","tech","Original repos and skill updates.","beast"],
 ].map(([id, name, team, role, form]) => ({ id, name, team, role, form }));
 
-// ---------- original silhouettes (SVG, viewBox 0 0 100 150) ----------
-const SHAPES = {
-  knight: { body: "M50 6 L60 18 L62 34 L58 40 L74 46 L86 60 L84 104 L72 108 L70 148 L30 148 L28 108 L16 104 L14 60 L26 46 L42 40 L38 34 L40 18 Z M50 6 L50 -6", eyes: [[44, 26], [56, 26]] },
-  mage:   { body: "M50 0 L64 30 L66 44 L80 58 L90 148 L10 148 L20 58 L34 44 L36 30 Z", eyes: [[44, 34], [56, 34]] },
-  archer: { body: "M50 10 C60 10 63 20 61 32 L58 40 L72 48 L80 66 L76 100 L66 104 L64 148 L36 148 L34 104 L24 100 L20 66 L28 48 L42 40 L39 32 C37 20 40 10 50 10 Z M86 20 Q98 70 86 120", eyes: [[45, 26], [55, 26]] },
-  beast:  { body: "M30 2 L40 20 L50 16 L60 20 L70 2 L68 26 L64 38 L80 46 L94 70 L88 110 L76 112 L74 148 L26 148 L24 112 L12 110 L6 70 L20 46 L36 38 L32 26 Z", eyes: [[43, 28], [57, 28]] },
-  giant:  { body: "M50 0 L64 10 L66 30 L62 40 L84 46 L98 64 L96 112 L80 116 L78 148 L22 148 L20 116 L4 112 L2 64 L16 46 L38 40 L34 30 L36 10 Z M50 0 L50 -14 M30 10 L18 -2 M70 10 L82 -2", eyes: [[42, 24], [58, 24]] },
+// ---------- shadow soldiers: original designs (SVG, viewBox 0 0 100 150) ----------
+// Each archetype: dark layered armour (fill), faint plate lines, glowing energy veins in the team colour, eyes, aura.
+const ARMOR = (id) => `url(#arm-${id})`;
+const FORMS = {
+  knight: (id) => ({ // plumed blade knight with a glowing sword
+    sil: "M50 4 L58 10 L61 24 L58 34 L64 40 L76 40 L86 32 L84 46 L88 52 L80 56 L84 78 L78 98 L72 96 L68 76 L66 96 L64 146 L54 146 L52 102 L48 102 L46 146 L36 146 L34 96 L32 76 L28 96 L22 98 L16 78 L20 56 L12 52 L16 46 L14 32 L24 40 L36 40 L42 34 L39 24 L42 10 Z",
+    back: `<path class="cape" d="M38 40 C20 70 12 110 6 148 L94 148 C88 110 80 70 62 40 Z" fill="#05070f" opacity=".85"/>
+      <path d="M52 6 C40 0 28 10 24 28 C21 42 15 54 6 62 C20 58 30 46 34 32 C37 20 44 12 52 10 Z" fill="#2a0f1c"/>`,
+    front: `<path d="M77 96 L97 150 L92 151 L72 99 Z" class="glowfill" opacity=".9"/>
+      <path class="plate" d="M42 10 L50 14 L58 10 M40 24 L60 24 M36 40 L50 48 L64 40 M34 72 L66 72 M40 96 L60 96"/>
+      <path class="vein" d="M50 46 L50 72 M44 54 L50 60 L56 54 M30 58 L34 70 M70 58 L66 70"/>
+      <ellipse class="glowfill" cx="50" cy="60" rx="4" ry="5" opacity=".75"/>`,
+    hl: "M43 12 L41 24 M22 42 L18 50 M34 44 L33 70 M38 100 L37 140 M62 46 L66 70", eyes: [[45, 22], [55, 22]] }),
+  mage: (id) => ({ // hooded masked caster with a crescent staff
+    sil: "M50 4 C62 4 70 16 70 30 L72 44 C86 60 92 100 96 148 L4 148 C8 100 14 60 28 44 L30 30 C30 16 38 4 50 4 Z",
+    back: `<path d="M87 8 L87 150" stroke="#141a2e" stroke-width="3.2"/>`,
+    front: `<path d="M50 16 C58 16 63 24 63 32 C63 41 57 46 50 46 C43 46 37 41 37 32 C37 24 42 16 50 16 Z" fill="#010205"/>
+      <path class="vein" d="M43 29 L50 36 L57 29 M45 39 L50 34 L55 39 M50 22 L50 27"/>
+      <path class="plate" d="M30 50 C40 58 60 58 70 50 M24 90 L76 90 M50 60 L50 148 M18 120 L82 120"/>
+      <path class="vein" d="M36 92 C44 98 56 98 64 92 M50 60 L44 74 L50 84 L56 74 Z"/>
+      <path d="M87 4 C102 12 104 32 89 42 C95 31 95 19 87 12 Z" class="glowfill"/><path d="M87 24 C80 20 76 26 78 32 C80 28 84 27 87 29 Z" class="glowfill" opacity=".8"/>
+      <circle cx="87" cy="70" r="7" class="vein"/>`,
+    hl: "M36 12 C33 20 31 30 31 40 M26 60 C20 80 16 110 12 140 M74 60 L78 90", eyes: [[45, 31], [55, 31]], small: true }),
+  archer: (id) => ({ // insect warrior: antennae, chitin, scythe arms
+    sil: "M50 10 C58 10 62 16 61 24 L57 32 L62 34 L66 50 L60 66 L64 80 L58 96 L56 146 L50 146 L50 100 L50 146 L44 146 L42 96 L36 80 L40 66 L34 50 L38 34 L43 32 L39 24 C38 16 42 10 50 10 Z",
+    back: `<path d="M38 40 L20 46 L9 80 L3 114 L14 86 L26 60 L38 52 Z M62 40 L80 46 L91 80 L97 114 L86 86 L74 60 L62 52 Z" fill="#070b18"/>
+      <path d="M44 12 C38 0 30 -4 22 -6 M56 12 C62 0 70 -4 78 -6" stroke="#0d1426" stroke-width="2.2" fill="none"/>`,
+    front: `<circle cx="22" cy="-6" r="2.2" class="glowfill"/><circle cx="78" cy="-6" r="2.2" class="glowfill"/>
+      <path class="vein" d="M20 50 L10 82 L4 112 M80 50 L90 82 L96 112"/>
+      <path class="plate" d="M40 44 L60 44 M37 56 L63 56 M40 66 L60 66 M38 80 L62 80 M44 32 L50 36 L56 32"/>
+      <path class="vein" d="M50 40 L50 92 M44 50 L50 46 L56 50 M42 72 L50 68 L58 72"/>`,
+    hl: "M42 13 L40 22 M38 38 L36 50 M40 70 L38 80 M44 100 L42 140", eyes: [[45, 21], [55, 21]] }),
+  beast: (id) => ({ // hulking bear wreathed in lightning
+    sil: "M50 22 C62 22 70 28 73 38 C90 44 98 64 96 90 C94 116 84 140 80 148 L20 148 C16 140 6 116 4 90 C2 64 10 44 27 38 C30 28 38 22 50 22 Z M30 18 a7 7 0 1 0 0.1 0 Z M70 18 a7 7 0 1 0 0.1 0 Z",
+    back: "",
+    front: `<ellipse cx="50" cy="44" rx="13" ry="10" fill="#0a0e1c"/><ellipse cx="50" cy="48" rx="4" ry="3" fill="#010205"/>
+      <path class="vein" d="M28 58 L37 72 L31 84 L42 98 M72 56 L63 72 L71 86 L60 104 M50 66 L46 88 L54 100 L49 122 M18 92 L26 104 L20 118 M82 92 L74 106 L82 120"/>
+      <path class="plate" d="M14 100 C30 92 70 92 86 100 M22 130 L78 130"/>
+      <path d="M14 140 l3 -8 l3 8 M22 142 l3 -8 l3 8 M72 142 l3 -8 l3 8 M80 140 l3 -8 l3 8" class="vein"/>`,
+    hl: "M36 24 C32 28 30 34 30 38 M12 60 C8 80 8 100 12 120 M58 26 L66 30", eyes: [[43, 36], [57, 36]] }),
+  giant: (id) => ({ // horned warlord with a greatsword
+    sil: "M50 4 L62 10 L66 26 L61 36 L64 40 L86 42 L98 30 L94 48 L100 60 L78 62 L74 80 L64 104 L66 148 L52 148 L50 108 L48 148 L34 148 L36 104 L26 80 L22 62 L0 60 L6 48 L2 30 L14 42 L36 40 L39 36 L34 26 L38 10 Z",
+    back: `<path d="M36 14 C24 10 18 0 20 -12 C27 0 33 4 40 8 Z M64 14 C76 10 82 0 80 -12 C73 0 67 4 60 8 Z" fill="#0a0d1a"/>
+      <path class="cape" d="M30 42 C14 80 10 120 8 148 L92 148 C90 120 86 80 70 42 Z" fill="#05070f" opacity=".85"/>`,
+    front: `<path d="M47 28 L53 28 L55 136 L50 150 L45 136 Z" class="glowfill" opacity=".88"/><rect x="38" y="104" width="24" height="4" rx="1" fill="#141a2e"/>
+      <path class="plate" d="M38 10 L50 16 L62 10 M36 40 L50 50 L64 40 M28 80 L72 80 M36 104 L64 104"/>
+      <path class="vein" d="M30 52 C36 60 34 70 40 76 M70 52 C64 60 66 70 60 76 M12 50 L24 54 M88 50 L76 54"/>
+      <circle cx="18" cy="52" r="3" class="glowfill"/><circle cx="82" cy="52" r="3" class="glowfill"/>`,
+    hl: "M40 12 L36 26 M8 46 L4 58 M30 48 L28 78 M38 108 L34 144", eyes: [[44, 23], [56, 23]] }),
 };
+let soldierN = 0;
 function soldierSVG(a) {
-  const s = SHAPES[a.form], c = a.team === "studio" ? "var(--studio)" : "var(--tech)";
-  return `<svg viewBox="-6 -16 112 168" aria-hidden="true">
-    <defs><linearGradient id="g-${a.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1033"/><stop offset=".55" stop-color="#0b0618"/><stop offset="1" stop-color="#05020c" stop-opacity="0"/></linearGradient></defs>
-    <path d="${s.body}" fill="url(#g-${a.id})" stroke="rgba(155,107,255,.55)" stroke-width="1.2" stroke-linejoin="round"/>
-    ${s.eyes.map(([x, y]) => `<ellipse class="eye" cx="${x}" cy="${y}" rx="3.4" ry="1.6" fill="${c}" style="--c:${c}"/>`).join("")}
+  const f = FORMS[a.form](a.id), c = a.team === "studio" ? "var(--studio)" : "var(--tech)"; const d = ((soldierN++ * 0.37) % 2.6).toFixed(2);
+  const em = [[38, 70], [62, 60], [50, 46], [44, 92]].map(([x, y]) => `<circle class="ember" cx="${x}" cy="${y}" r="1.3"/>`).join("");
+  return `<svg viewBox="-6 -16 112 170" aria-hidden="true" style="--d:${d}s">
+    <defs><linearGradient id="arm-${a.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e2848"/><stop offset=".45" stop-color="#0c1226"/><stop offset="1" stop-color="#03050b"/></linearGradient>
+      <radialGradient id="shd-${a.id}" cx=".42" cy=".34" r=".62"><stop offset="0" stop-color="rgba(150,170,255,.24)"/><stop offset=".55" stop-color="rgba(60,80,150,.06)"/><stop offset="1" stop-color="rgba(0,0,0,.55)"/></radialGradient>
+      <linearGradient id="rim-${a.id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="rgba(190,160,255,.9)"/><stop offset=".35" stop-color="rgba(190,160,255,0)"/><stop offset=".7" stop-color="rgba(190,160,255,0)"/><stop offset="1" stop-color="rgba(190,160,255,.55)"/></linearGradient>
+      <radialGradient id="smk-${a.id}"><stop offset="0" stop-color="rgba(120,140,190,.55)"/><stop offset="1" stop-color="rgba(120,140,190,0)"/></radialGradient></defs>
+    <path class="aura" d="${f.sil}" filter="url(#mx-blur)"/>
+    <g class="body">
+      ${f.back}
+      <path d="${f.sil}" fill="url(#arm-${a.id})"/>
+      <path d="${f.sil}" fill="url(#shd-${a.id})"/>
+      <path d="${f.sil}" fill="none" stroke="url(#rim-${a.id})" stroke-width="1.7" stroke-linejoin="round"/>
+      <path class="hl" d="${f.hl || ""}"/>
+      ${f.front}
+      ${f.eyes.map(([x, y]) => `<ellipse class="eye" cx="${x}" cy="${y}" rx="${f.small ? 2.6 : 3.2}" ry="1.5" fill="${c}" style="--c:${c}"/>`).join("")}
+      ${em}
+    </g>
+    <ellipse cx="50" cy="148" rx="56" ry="9" fill="url(#smk-${a.id})"/>
   </svg>`;
 }
+// the shadow dragon looming behind the right flank (decoration)
+const DRAGON = `<svg viewBox="0 0 400 260" aria-hidden="true"><defs><linearGradient id="drg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#18203c"/><stop offset="1" stop-color="#05070f" stop-opacity="0"/></linearGradient></defs>
+  <path d="M200 70 C190 50 196 30 210 18 C214 34 222 40 234 44 C230 30 236 18 250 10 C248 28 252 40 262 50 L250 70 C300 40 350 30 398 40 C370 52 352 70 340 92 C360 92 380 100 392 116 C360 112 330 118 300 134 C320 140 334 152 340 170 C310 158 282 156 256 162 L240 260 L160 260 L150 162 C122 156 92 158 62 170 C68 152 82 140 102 134 C72 118 42 112 10 116 C22 100 42 92 62 92 C50 70 32 52 4 40 C52 30 102 40 152 70 L140 50 C150 40 154 28 152 10 C166 18 172 30 168 44 C180 40 188 34 192 18 C206 30 212 50 200 70 Z" fill="url(#drg)" stroke="rgba(98,184,255,.35)" stroke-width="1.5"/>
+  <path d="M150 74 L60 96 M150 80 L30 118 M152 90 L80 140 M250 74 L340 96 M250 80 L370 118 M248 90 L320 140" stroke="rgba(98,184,255,.25)" stroke-width="1.2" fill="none"/>
+  <ellipse cx="186" cy="60" rx="5" ry="2.2" fill="#62b8ff" style="filter:drop-shadow(0 0 6px #62b8ff)"/><ellipse cx="214" cy="60" rx="5" ry="2.2" fill="#62b8ff" style="filter:drop-shadow(0 0 6px #62b8ff)"/></svg>`;
 
 // ---------- ranks: two flanking arcs, back row smaller and dimmer ----------
 const ranks = document.getElementById("ranks"), tip = document.getElementById("tip");
@@ -215,6 +321,8 @@ function place() {
     });
     flank(left, -1); flank(right, 1);
   }
+  const dg = document.getElementById("dragon"); if (dg && !dg.firstChild) dg.innerHTML = DRAGON;
+  if (dg) { if (mobile) dg.hidden = true; else { dg.hidden = false; const dw = Math.min(420, W * 0.24); dg.style.width = dw + "px"; dg.style.left = Math.min(W - dw - 8, W * 0.86 - dw / 2) + "px"; dg.style.bottom = "40%"; dg.style.zIndex = "0"; } }
   for (const p of all) {
     let el = els.find(e => e.dataset.id === p.a.id);
     if (!el) {
@@ -227,10 +335,10 @@ function place() {
       el.addEventListener("pointerleave", () => tip.hidden = true);
       ranks.appendChild(el); els.push(el);
     }
-    const base = mobile ? Math.min(64, W / 7.2) : Math.min(104, W / 15);
+    const base = mobile ? Math.min(64, W / 7.2) : Math.min(124, W / 13);
     el.style.width = base * p.s + "px"; el.style.left = p.x * 100 + "%"; el.style.bottom = p.y + "%";
     el.style.zIndex = String(p.z + 1); el.style.opacity = el.classList.contains("hidden-rise") ? "" : String(p.z ? 1 : .78);
-    el.dataset.z = p.z;
+    el.dataset.z = p.z; el.style.setProperty("--depth", p.z ? "1" : ".45");
   }
 }
 function summon() {
@@ -240,6 +348,16 @@ function summon() {
   burst = 1;
 }
 addEventListener("resize", place);
+// light rain across the scene (skipped when reduced motion is on)
+(function rain() {
+  const cv = document.getElementById("rain"); if (!cv || matchMedia("(prefers-reduced-motion: reduce)").matches) { if (cv) cv.hidden = true; return; }
+  const g = cv.getContext("2d"); let drops = [];
+  const size = () => { cv.width = innerWidth; cv.height = innerHeight; drops = Array.from({ length: Math.round(innerWidth / 9) }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, l: 10 + Math.random() * 18, v: 9 + Math.random() * 9 })); };
+  size(); addEventListener("resize", size);
+  (function tick() { g.clearRect(0, 0, cv.width, cv.height); g.strokeStyle = "rgba(170,190,255,.22)"; g.lineWidth = 1; g.beginPath();
+    for (const d of drops) { g.moveTo(d.x, d.y); g.lineTo(d.x - d.l * 0.22, d.y + d.l); d.y += d.v; d.x -= d.v * 0.22; if (d.y > cv.height) { d.y = -20; d.x = Math.random() * cv.width * 1.1; } }
+    g.stroke(); requestAnimationFrame(tick); })();
+})();
 
 // ---------- dossier ----------
 const dossier = document.getElementById("dossier");
@@ -277,6 +395,45 @@ document.getElementById("dClose").addEventListener("click", closeDrawer); scrim.
 addEventListener("keydown", (e) => { if (drawer.hidden) return; if (e.key === "Escape") closeDrawer();
   if (e.key === "Tab") { const f = [...drawer.querySelectorAll("a,button")]; if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); } } });
 document.getElementById("dHero").addEventListener("click", () => { const b = document.getElementById("mx-pick"); if (b) b.click(); });
+// ---------- your army backdrop (private: kept in this device's storage only) ----------
+const ARMY_KEY = "mx-army-image";
+function applyArmy() {
+  let v = null; try { v = localStorage.getItem(ARMY_KEY); } catch (e) {}
+  const bd = document.getElementById("backdrop"); bd.hidden = !v; document.body.classList.toggle("has-army", !!v);
+  if (v) document.getElementById("bdImg").style.setProperty("--army", `url(${v})`);
+  document.getElementById("dArmyT").textContent = v ? "Remove army backdrop" : "Choose army backdrop";
+}
+document.getElementById("dArmy").addEventListener("click", () => {
+  let has = false; try { has = !!localStorage.getItem(ARMY_KEY); } catch (e) {}
+  if (has) { try { localStorage.removeItem(ARMY_KEY); } catch (e) {} applyArmy(); return; }
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
+  inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; const img = new Image();
+    img.onload = () => { const max = 1920, k = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); let data = c.toDataURL("image/jpeg", 0.86);
+      try { localStorage.setItem(ARMY_KEY, data); } catch (e) { try { data = c.toDataURL("image/jpeg", 0.7); localStorage.setItem(ARMY_KEY, data); } catch (e2) { return; } }
+      URL.revokeObjectURL(img.src); applyArmy(); };
+    img.src = URL.createObjectURL(f); };
+  inp.click();
+});
+applyArmy();
+// premium cursor reaction: eased 3D tilt + depth layers + a light that follows the pointer (phones sway on their own)
+(function parallax() {
+  const root = document.documentElement; let tx = 0, ty = 0, cx = 0, cy = 0, lx = .5, ly = .45, clx = .5, cly = .45, touched = false;
+  addEventListener("pointermove", (e) => { if (e.pointerType === "touch") return; touched = true; tx = e.clientX / innerWidth - .5; ty = e.clientY / innerHeight - .5; lx = e.clientX / innerWidth; ly = e.clientY / innerHeight; });
+  (function tick(now) {
+    if (!touched && !calm) { const t = now / 1000; tx = Math.sin(t * .23) * .22; ty = Math.cos(t * .17) * .12; lx = .5 + Math.sin(t * .2) * .2; ly = .42 + Math.cos(t * .15) * .1; }
+    cx += (tx - cx) * .06; cy += (ty - cy) * .06; clx += (lx - clx) * .08; cly += (ly - cly) * .08;
+    root.style.setProperty("--mx", cx.toFixed(4)); root.style.setProperty("--my", cy.toFixed(4)); root.style.setProperty("--lx", (clx * 100).toFixed(2) + "%"); root.style.setProperty("--ly", (cly * 100).toFixed(2) + "%");
+    requestAnimationFrame(tick);
+  })(performance.now());
+})();
+// lightning: a soft blue flash every 6-14 s while a backdrop is shown
+(function lightning() {
+  if (calm) return; const fl = document.getElementById("bdFlash");
+  const strike = () => { if (document.body.classList.contains("has-army")) fl.animate([{ opacity: 0 }, { opacity: .9, offset: .08 }, { opacity: .2, offset: .2 }, { opacity: .7, offset: .3 }, { opacity: 0 }], { duration: 900, easing: "ease-out" });
+    setTimeout(strike, 6000 + Math.random() * 8000); };
+  setTimeout(strike, 3000);
+})();
 function sweep() {
   const now = new Date();
   for (let k = 0; k <= 7; k++) { const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), now.getUTCHours() + k, 21)); if (d.getUTCHours() % 6 === 0 && d > now) { const ms = d - now; document.getElementById("sweep").textContent = `${Math.floor(ms / 3.6e6)}h ${String(Math.floor(ms % 3.6e6 / 6e4)).padStart(2, "0")}m`; return; } }
@@ -351,7 +508,7 @@ const fog = new THREE.Mesh(new THREE.PlaneGeometry(30, 6), new THREE.ShaderMater
 fog.position.set(0, -3.1, 1); scene.add(fog);
 
 let mx = 0, my = 0, burst = 0;
-addEventListener("pointermove", e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; });
+addEventListener("pointermove", e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; document.getElementById("ranks").style.setProperty("--px", mx.toFixed(3)); });
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
   camera.position.z = w < 820 ? 8.6 : 6.2; portal.position.y = w < 820 ? 1.35 : .32; camera.updateProjectionMatrix();
