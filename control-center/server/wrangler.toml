@@ -1,0 +1,26 @@
+name = "mmannxdream-control-center"
+main = "src/index.ts"
+compatibility_date = "2026-08-01"
+
+# Expire stale approvals and clean up rate-limit buckets every 15 minutes.
+[triggers]
+crons = ["*/15 * * * *"]
+
+[vars]
+APP_VERSION = "1.0.0"
+# Comma-separated list of browser origins allowed by CORS (native apps send no Origin).
+ALLOWED_ORIGINS = "http://localhost:8081,http://localhost:19006"
+# Max mutating requests per principal per minute.
+RATE_LIMIT_PER_MINUTE = "60"
+# Also push "update" severity events (urgent events are always pushed).
+PUSH_UPDATES = "false"
+
+# Secrets (set with `wrangler secret put`, or in .dev.vars for local dev):
+#   JWT_SECRET, ADMIN_BOOTSTRAP_SECRET, EXPO_ACCESS_TOKEN (optional)
+
+[[d1_databases]]
+binding = "DB"
+database_name = "control_center"
+# Replace with the id printed by `wrangler d1 create control_center` before deploying.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"

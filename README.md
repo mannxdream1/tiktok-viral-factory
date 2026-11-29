@@ -196,30 +196,62 @@ cp .env.example .env
 ### 3. Run
 
 ```bash
-# Generate a single video from a TikTok Shop product
-python -m workflows.faceless --product-url "https://shop.tiktok.com/..."
+python main.py doctor                    # which integrations are configured
 
-# Batch generate from product list
+# One product → up to 3 ready-to-post variations (URL or plain product name)
+python -m workflows.faceless --product-url "https://shop.tiktok.com/..."
+python -m workflows.faceless --product "Skintific 5X Ceramide Moisturizer" --variations 1
+python -m workflows.faceless --product "..." --script-only   # research + scripts + SEO, no render
+
+# Batch from a product list (skips products already made; stops at MONTHLY_BUDGET_USD)
 python -m workflows.batch --input products.json --count 10
 
-# Clip pipeline (transform existing content)
-python -m workflows.clipping --source video.mp4
+# Clip pipeline: YouTube URL or local file → vertical captioned clips
+python -m workflows.clipping --source "https://youtube.com/watch?v=..." --count 3
+python -m workflows.clipping --source video.mp4 --language id
 
-# Start MCP server (expose agents as tools)
-python -m mcp_bridge.server
+# Track results: add rows to output/state/stats.csv, then
+python main.py analytics
 
-# Connect to external MCP tools
+# MCP server (expose agents as tools) / client (use external MCP tools)
+python -m mcp_bridge.server                       # stdio, for Claude Code / Claude Desktop
 python -m mcp_bridge.client --config mcp_servers.json
+
+# Tests (offline, no keys needed)
+python -m pytest -q
 ```
+
+`products.json` is a list of names, URLs, or `{"product": "...", "audience": "..."}` objects.
+
+**Every key is optional.** Without a key the pipeline still renders, with a fallback:
+
+| Missing | Fallback |
+|---|---|
+| `OPENAI_API_KEY` | Template research, Indonesian script templates, and template SEO |
+| `ELEVENLABS_API_KEY` | Silent preview track with evenly timed karaoke subtitles (check `has_voiceover` in `schedule.json`) |
+| `PIXABAY_API_KEY` / `PEXELS_API_KEY` | Product image with slow zoom, or a plain colored background |
+| `FAL_KEY` | Product image with slow zoom instead of a Kling hero shot |
+| TikTok API | Manual upload package (auto-post is not built yet) |
+
+Optional assets: put SFX files named after the type (`whoosh.mp3`, `dramatic_boom.mp3`, `ding.mp3`, `splash.mp3`, `cash_register.mp3`…) and a `music*.mp3` in `sfx/`. Put a `.ttf` in `fonts/` or set `SUBTITLE_FONT_PATH`.
+
+The first clipping run downloads the Whisper model from Hugging Face (`WHISPER_MODEL`, default `small`).
 
 ### 4. Output
 
 ```
 output/
-├── video_20240115_143022.mp4     # Final video (1080x1920, 9:16)
-├── video_20240115_143022.srt     # Subtitle file
-├── metadata.json                  # Product data, SEO, timestamps
-└── thumbnail.jpg                  # Auto-generated thumbnail
+├── runs/<timestamp>-<product>/
+│   ├── post_A/                 # one folder per variation, ready to upload
+│   │   ├── video.mp4           # 1080x1920, H.264 + AAC, burned-in karaoke subtitles
+│   │   ├── thumbnail.jpg
+│   │   ├── caption.txt         # caption + hashtags, copy-paste ready
+│   │   ├── hashtags.txt
+│   │   ├── script.txt          # timestamped segments
+│   │   └── schedule.json       # recommended posting slot, variation, hook formula
+│   └── run.json                # full state: research, strategy, scripts, SEO, costs
+├── clips/<timestamp>-<title>/clip_N.mp4, clips.json, transcript.json
+└── state/                      # dedup.json, costs_YYYY-MM.json, stats.csv
 ```
 
 ---

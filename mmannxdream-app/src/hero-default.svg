@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 736 770">
+  <defs>
+    <radialGradient id="g" cx="50%" cy="46%" r="52%"><stop offset="0" stop-color="#b48cff" stop-opacity=".95"/><stop offset=".35" stop-color="#5b2fc0" stop-opacity=".55"/><stop offset="1" stop-color="#05020c" stop-opacity="0"/></radialGradient>
+    <linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140a2a"/><stop offset="1" stop-color="#05020c"/></linearGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="5" result="s"/><feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="736" height="770" fill="#05020c"/>
+  <circle cx="368" cy="350" r="330" fill="url(#g)"/>
+  <!-- an original hooded commander: hood, shoulders, long coat -->
+  <path d="M368 140 C300 140 262 196 258 262 C254 318 270 360 300 392 C246 410 196 440 168 496 C142 548 130 640 126 770 L610 770 C606 640 594 548 568 496 C540 440 490 410 436 392 C466 360 482 318 478 262 C474 196 436 140 368 140 Z" fill="url(#b)" stroke="#8d63ff" stroke-opacity=".55" stroke-width="2"/>
+  <path d="M304 262 C312 330 340 372 368 380 C396 372 424 330 432 262 C420 300 398 322 368 326 C338 322 316 300 304 262 Z" fill="#000"/>
+  <g filter="url(#glow)" fill="#d6c2ff"><ellipse cx="340" cy="300" rx="15" ry="5"/><ellipse cx="396" cy="300" rx="15" ry="5"/></g>
+  <path d="M368 392 L368 770" stroke="#8d63ff" stroke-opacity=".25" stroke-width="2"/>
+</svg>

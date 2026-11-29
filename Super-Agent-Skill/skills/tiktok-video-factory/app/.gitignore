@@ -1,0 +1,50 @@
+# TikTok Viral Factory - .gitignore
+
+# Environment (SECRET)
+.env
+
+# Output files
+output/runs/
+output/clips/
+output/cache/
+output/state/
+output/videos/*
+output/scripts/*
+output/reports/*
+output/cost_log.jsonl
+output/dedup_state.json
+!output/videos/.gitkeep
+!output/scripts/.gitkeep
+!output/reports/.gitkeep
+
+# Font files (large binaries, download separately)
+fonts/*.ttf
+fonts/*.otf
+
+# Audio files (large binaries)
+sfx/*.mp3
+sfx/*.wav
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Playwright
+.playwright-mcp/
+
+.pytest_cache/

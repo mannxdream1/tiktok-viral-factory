@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Run the TikTok Video Factory CLI: tvf <faceless|clipping|batch|analytics|doctor|script-schema> [options]
+set -euo pipefail
+SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+APP="$SKILL_DIR/app"
+[ -x "$APP/.venv/bin/python" ] || { echo "Not set up yet. Run: bash \"$SKILL_DIR/scripts/setup.sh\""; exit 1; }
+export OUTPUT_DIR="${TVF_OUTPUT:-$HOME/TikTokFactory/output}"
+mkdir -p "$OUTPUT_DIR"
+# Resolve file arguments relative to where the user ran the command
+ARGS=()
+for a in "$@"; do
+  if [ -e "$a" ] && [[ "$a" != /* ]]; then ARGS+=("$(cd "$(dirname "$a")" && pwd)/$(basename "$a")"); else ARGS+=("$a"); fi
+done
+cd "$APP"
+exec "$APP/.venv/bin/python" main.py "${ARGS[@]}"

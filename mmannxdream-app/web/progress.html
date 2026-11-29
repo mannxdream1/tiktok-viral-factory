@@ -1,0 +1,82 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05020c"><meta name="color-scheme" content="dark">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="MmannXdream">
+<style>html,body{margin:0}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}[hidden]{display:none!important}</style>
+<script src="nav.js" defer></script>
+<title>Video Factory Progress</title>
+<style>
+/* Layout: a production board. Summary tiles, the pipeline stages, then every run on this device, newest first. */
+:root{color-scheme:dark;--bg:#05020c;--panel:rgba(16,9,34,.82);--line:rgba(170,140,255,.26);--txt:#ece6ff;--dim:#a99bc9;--vio:#9b6bff;--vio2:#d6c2ff;--cyan:#3fe0ff;--ok:#5ef0a8;--warn:#ffc65c;--bad:#ff6b8b}
+*{box-sizing:border-box}
+body{background:radial-gradient(60vmax 40vmax at 50% 110%,rgba(110,60,255,.22),transparent 60%),var(--bg);color:var(--txt);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+a{color:var(--cyan)}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;align-items:center;gap:12px;padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));background:rgba(5,2,12,.88);backdrop-filter:blur(8px);border-bottom:1px solid rgba(170,140,255,.14)}
+header h1{margin:0;font-size:17px;flex:1}
+.btn{border:1px solid var(--line);background:rgba(40,20,80,.55);border-radius:999px;padding:7px 14px;color:var(--txt);text-decoration:none;font-size:13px;cursor:pointer}
+.btn.pri{background:linear-gradient(135deg,rgba(155,107,255,.6),rgba(63,224,255,.35));border-color:transparent}
+main{width:min(1000px,100%);margin:0 auto;padding:18px max(16px,env(safe-area-inset-right)) 90px max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:18px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tile{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:14px}
+.tile span{display:block;color:var(--dim);font-size:12.5px}.tile b{font-size:26px;font-variant-numeric:tabular-nums}
+h2{margin:6px 0 0;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.pipe{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.stage{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--panel);min-width:0}
+.stage b{display:block;font-size:13px}.stage small{color:var(--dim);font-size:12px}
+.bar{height:5px;border-radius:9px;background:rgba(255,255,255,.08);margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--vio),var(--cyan))}
+.list{display:flex;flex-direction:column;gap:8px}
+.row{display:grid;grid-template-columns:1fr auto;gap:4px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:12px 14px}
+.row .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.row .m{grid-column:1/2;color:var(--dim);font-size:12.5px;min-width:0}
+.pill{align-self:start;font:700 10.5px/1 system-ui;letter-spacing:.06em;text-transform:uppercase;padding:5px 8px;border-radius:999px;border:1px solid}
+.p-done{color:var(--ok);border-color:rgba(94,240,168,.45)}.p-work{color:var(--cyan);border-color:rgba(63,224,255,.45)}.p-fail{color:var(--bad);border-color:rgba(255,107,139,.45)}.p-wait{color:var(--warn);border-color:rgba(255,198,92,.45)}
+.empty{border:1px dashed var(--line);border-radius:16px;padding:22px;text-align:center;color:var(--dim)}
+@media (max-width:700px){.tiles{grid-template-columns:repeat(2,1fr)}.pipe{grid-template-columns:repeat(2,1fr)}}
+</style>
+<body>
+<header><a class="btn" href="index.html" aria-label="Back to Shadow Command">←</a><h1>Video factory progress</h1><a class="btn pri" href="workspace.html">New video</a></header>
+<main>
+  <section class="tiles" aria-label="Summary">
+    <div class="tile"><span>Videos planned</span><b id="tVideos">0</b></div>
+    <div class="tile"><span>Plans finished</span><b id="tDone">0</b></div>
+    <div class="tile"><span>Clips found</span><b id="tClips">0</b></div>
+    <div class="tile"><span>Clips rendered</span><b id="tRendered">0</b></div>
+  </section>
+  <h2>Pipeline</h2>
+  <section class="pipe" id="pipe" aria-label="Pipeline stages"></section>
+  <h2>Runs on this device</h2>
+  <section class="list" id="list"></section>
+  <p style="color:var(--dim);font-size:12.5px;margin:0">Everything here comes from the workspace on this device. Nothing is uploaded.</p>
+</main>
+<script>
+(() => {
+  const ls = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const STAGES = [["brief", "Mission brief"], ["script", "Script"], ["prompts", "Video prompts"], ["visuals", "Visuals"], ["edit", "Edit plan"], ["voice", "Voice"], ["qc", "QC"]];
+  const runs = ls("mx-ws:runs", []).slice().reverse();
+  const plans = runs.filter((r) => r.kind !== "clips"), clipRuns = runs.filter((r) => r.kind === "clips");
+  const n = (id, v) => (document.getElementById(id).textContent = v);
+  n("tVideos", plans.reduce((a, r) => a + ((r.opts && +r.opts.count) || 1), 0));
+  n("tDone", plans.filter((r) => (r.steps || []).every((s) => s.status === "done")).length);
+  n("tClips", clipRuns.reduce((a, r) => a + (r.clips || []).length, 0));
+  n("tRendered", clipRuns.reduce((a, r) => a + (r.clips || []).filter((c) => c.status === "done").length, 0));
+  document.getElementById("pipe").innerHTML = STAGES.map(([id, name]) => { const total = plans.length; const done = plans.filter((r) => (r.steps || []).some((s) => s.id === id && s.status === "done")).length;
+    return `<div class="stage"><b>${name}</b><small>${done} of ${total} done</small><div class="bar"><i style="width:${total ? Math.round(done / total * 100) : 0}%"></i></div></div>`; }).join("");
+  const when = (t) => new Date(t).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+  const status = (r) => {
+    if (r.kind === "clips") { const d = (r.clips || []).filter((c) => c.status === "done").length; return r.status === "error" ? ["p-fail", "Failed"] : d ? ["p-done", `${d} rendered`] : (r.clips || []).length ? ["p-wait", "Ready to render"] : ["p-work", "Finding"]; }
+    const st = r.steps || []; if (st.every((s) => s.status === "done")) return ["p-done", "Done"]; if (st.some((s) => s.status === "error")) return ["p-fail", "Needs retry"]; if (st.some((s) => s.status === "waiting")) return ["p-wait", "Waiting for paste"]; return ["p-work", "In progress"];
+  };
+  const desc = (o) => o && o.type ? `${o.count} × ${o.typeName} · ${o.dur} · ${o.aspect}` : o ? `${o.dur}s · ${o.aspect}` : "";
+  document.getElementById("list").innerHTML = runs.length ? runs.map((r) => { const [c, l] = status(r); const done = (r.steps || []).filter((s) => s.status === "done").length;
+    return `<div class="row"><span class="t">${esc(r.prompt)}</span><span class="pill ${c}">${esc(l)}</span>
+      <span class="m">${r.kind === "clips" ? "Clip studio · " + esc(r.video) + " · " + (r.clips || []).length + " clips" : esc(r.routeName) + " · " + done + "/7 steps"} · ${esc(desc(r.opts))} · ${esc(when(r.created))}</span></div>`; }).join("")
+    : `<div class="empty">No videos yet. <a href="workspace.html">Open the workspace</a> to plan your first one.</div>`;
+})();
+</script>
+</body>
+
+</html>
