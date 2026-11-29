@@ -186,6 +186,13 @@ public class NativeBridge {
         try { o.close(); return w; } catch (Exception e) { return "ERR:" + e.getClass().getSimpleName(); }
     }
 
+    // ---------- picture-in-picture ----------
+    @JavascriptInterface
+    public boolean pipAvailable() { return Build.VERSION.SDK_INT >= 26 && activity.getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE); }
+
+    @JavascriptInterface
+    public void enterPip() { activity.runOnUiThread(activity::enterPip); }
+
     // ---------- copy & share ----------
     @JavascriptInterface
     public boolean copy(String text) {

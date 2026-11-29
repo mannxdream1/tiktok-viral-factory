@@ -135,11 +135,27 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   await page.waitForSelector(".clip", { timeout: 20000 });
   ok(await page.locator(".clip").count() === 3, "found 3 clips");
   const lens = await page.locator(".clip .len").allInnerTexts(); ok(lens.every((t) => { const n = parseInt(t); return n >= 5 && n <= 8; }), "clip lengths within 5–8 s: " + lens.join(","));
+  ok((await page.locator(".run .orch").first().innerText()).includes("from the transcript"), "subtitles used to find moments");
+  await page.waitForFunction(() => document.querySelectorAll(".team .ag2.done").length === 5, null, { timeout: 15000 });
+  ok(true, "edit team: all 5 agents finished");
+  ok(await page.locator(".clip .capline").count() === 3, "edit team wrote a caption + hashtags for every clip");
+  ok(await page.locator(".clip .qc").count() === 3, "QC reviewer checked every clip");
+  ok((await page.locator('[data-t="1"]').inputValue()).length > 0, "hook writer filled the hook titles");
+  await page.selectOption('.stylerow select[data-style="caption"]', "box"); await page.locator('.stylerow input[data-style="bar"]').check();
+  ok((await page.evaluate(() => JSON.parse(localStorage.getItem("mx-ws:runs")).at(-1).style.caption)) === "box", "style choices saved");
   await page.screenshot({ path: OUT + "/c1-found.png", fullPage: true });
   await page.locator('[data-on="1"]').uncheck(); await page.locator('[data-on="2"]').uncheck();
   await page.locator('[data-t="0"]').fill("THE BIGGEST MISTAKE"); await page.locator('[data-t="0"]').dispatchEvent("change");
   await page.click("[data-render]");
   await page.waitForSelector('[data-save="0"]', { timeout: 30000 });
+  await page.waitForSelector("#viewer[open]", { timeout: 5000 });
+  ok((await page.locator("#vTitle").innerText()) === "THE BIGGEST MISTAKE", "viewer opens by itself when the reel is done");
+  ok(await page.locator("#vVideo").evaluate((v) => !!v.src && v.src.startsWith("blob:")), "viewer plays the rendered reel");
+  ok((await page.locator("#vMeta").innerText()).includes("Reel 1 of 1"), "viewer shows the reel count");
+  ok(await page.locator("#vFull").isVisible() && await page.locator("#vPip").count() === 1, "viewer has Full screen and Picture-in-picture");
+  await page.waitForTimeout(600); await page.screenshot({ path: OUT + "/v1-viewer.png" });
+  [dl] = await Promise.all([page.waitForEvent("download"), page.click("#vSave")]); ok(dl.suggestedFilename().endsWith("clip-1." + dl.suggestedFilename().split(".").pop()), "Save from the viewer");
+  await page.click("#vClose"); await page.click('[data-watch="0"]'); ok(await page.locator("#viewer[open]").count() === 1, "Watch reopens the viewer"); await page.click("#vClose");
   [dl] = await Promise.all([page.waitForEvent("download"), page.click('[data-save="0"]')]);
   await dl.saveAs(OUT + "/clip-out." + dl.suggestedFilename().split(".").pop()); const size = fs.statSync(await dl.path()).size; ok(size > 20000, "rendered clip saved, " + Math.round(size / 1024) + " KB, " + dl.suggestedFilename());
   await page.screenshot({ path: OUT + "/c2-rendered.png", fullPage: true });
@@ -182,7 +198,7 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   ok(hooks.every((h) => h && !/ ok$/.test(h)), "caption text cleaned (no timing tags)");
   await dp.screenshot({ path: OUT + "/y1-link-clips.png", fullPage: true });
   for (let i = 1; i < 10; i++) await dp.locator(`[data-on="${i}"]`).uncheck();
-  await dp.click("[data-render]"); await dp.waitForSelector('[data-save="0"]', { timeout: 90000 });
+  await dp.click("[data-render]"); await dp.waitForSelector('[data-save="0"]', { timeout: 90000 }); await dp.waitForSelector("#viewer[open]", { timeout: 5000 });
   ok(true, "rendered a 1-minute reel from the link");
   await dk.close();
 
@@ -220,7 +236,7 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
         if (n === 2) setTimeout(() => window.__mxNative("partial", "under the moon"), 30); },
       stopSpeech: () => { __calls.push(["stop"]); setTimeout(() => { window.__mxNative("final", "under the moon"); window.__mxNative("end", ""); }, 20); },
       saveFile: (n) => { __calls.push(["save", n]); return "Downloads/MmannXdream/" + n; }, copy: () => true, share: (t) => __calls.push(["share", t]),
-      saveStart: () => "x1", saveAppend: () => true, saveFinish: () => "Movies/MmannXdream/clip.mp4" }; });
+      saveStart: () => "x1", saveAppend: () => true, saveFinish: () => "Movies/MmannXdream/clip.mp4", pipAvailable: () => true, enterPip: () => __calls.push(["pip"]) }; });
   const ap = await an.newPage(); watch(ap); await ap.goto("http://localhost:8765/workspace.html");
   await ap.click("#micBtn"); await ap.waitForTimeout(200); await ap.click("#liveStop"); await ap.waitForTimeout(200);
   ok((await ap.inputValue("#prompt")).trim() === "a sleepy bunny under the moon", "Android: live voice typing");

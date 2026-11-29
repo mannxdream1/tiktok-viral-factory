@@ -11,6 +11,7 @@
 <script src="ai.js"></script>
 <script src="planner.js"></script>
 <script src="clipstudio.js"></script>
+<script src="editteam.js"></script>
 <style>
 :root{--bg:#05020c;--panel:rgba(16,9,34,.78);--panel2:rgba(24,14,48,.9);--line:rgba(170,140,255,.28);--line2:rgba(170,140,255,.5);
   --txt:#ece6ff;--dim:#a99bc9;--vio:#9b6bff;--vio2:#c9a8ff;--cyan:#3fe0ff;--ok:#5ef0a8;--warn:#ffc65c;--bad:#ff6b8b;--r:26px}
@@ -109,6 +110,23 @@ main{width:min(980px,100%);margin:0 auto;padding:0 max(16px,env(safe-area-inset-
 .infopop{position:fixed;z-index:70;width:min(330px,calc(100vw - 24px));background:#120a2a;border:1px solid var(--line2);border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.5;box-shadow:0 0 30px rgba(110,60,255,.4),0 12px 40px rgba(0,0,0,.6)}
 .infopop b{color:var(--vio2)}
 .infopop ul{margin:6px 0 0;padding-left:18px}
+.viewer{width:min(980px,calc(100vw - 24px));max-height:calc(100vh - 24px)}
+.vbox{display:flex;flex-direction:column;gap:10px;padding:14px}
+.vhead{display:flex;align-items:center;gap:10px}.vhead b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vhead small{color:var(--dim);font-size:12px}
+.viewer .dx{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--txt);cursor:pointer}
+.vstage{display:grid;place-items:center;background:#000;border-radius:14px;overflow:hidden}
+.vstage video{max-width:100%;max-height:min(68vh,720px);display:block}
+.vcap{margin:0;font-size:13.5px;color:var(--txt)}.vcap span{color:var(--cyan)}
+.vbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.team{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:rgba(155,107,255,.07)}
+.team b{font-size:13px;margin-right:4px}.team .ag2{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
+.team .ag2.done{color:var(--ok);border-color:rgba(94,240,168,.4)}.team .ag2.run{color:var(--cyan);border-color:rgba(63,224,255,.45)}
+.stylerow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:var(--dim)}
+.stylerow select{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:4px 6px;font-size:12.5px}
+.stylerow label{display:inline-flex;gap:5px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:4px 10px;cursor:pointer}
+.clip .capline{grid-column:1/-1;font-size:12.5px;color:var(--dim);display:flex;gap:8px;align-items:flex-start}
+.clip .capline > span:first-child{flex:1;min-width:0}.clip .capline .qc{flex:0 0 auto;white-space:nowrap}.clip .capline em{color:var(--cyan);font-style:normal}
+.clip .qc{font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px solid}.clip .qc.ok{color:var(--ok);border-color:rgba(94,240,168,.4)}.clip .qc.warn{color:var(--warn);border-color:rgba(255,198,92,.45)}
 .cmd{background:#0b0618;border:1px solid var(--line);border-radius:12px;padding:10px 12px;overflow-x:auto;font-size:13px}
 .guide h3{font-size:14px;color:var(--vio2);margin:16px 0 4px}
 .guide p,.guide li{font-size:13px;color:var(--txt);margin:3px 0}
@@ -365,6 +383,18 @@ dialog::backdrop{background:rgba(3,1,8,.7);backdrop-filter:blur(3px)}
 </dialog>
 <dialog id="guide" aria-labelledby="guideT"><div class="dlg"><h2 id="guideT">Guide</h2><p class="note">Every feature in the workspace, in one place.</p><div id="guideBody" class="guide"></div>
   <div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="btn pri" id="guideClose">Close</button></div></div></dialog>
+<dialog id="viewer" class="viewer" aria-labelledby="vTitle"><div class="vbox">
+  <div class="vhead"><div style="flex:1;min-width:0"><b id="vTitle">Reel</b><small id="vMeta"></small></div><button type="button" class="dx" id="vClose" aria-label="Close preview">✕</button></div>
+  <div class="vstage"><video id="vVideo" controls playsinline></video></div>
+  <p class="vcap" id="vCap"></p>
+  <div class="vbar">
+    <button type="button" class="btn" id="vPrev" aria-label="Previous reel">◀</button>
+    <button type="button" class="btn" id="vPip" title="Keeps playing in a small floating window (P)">⧉ Picture-in-picture</button>
+    <button type="button" class="btn" id="vFull" title="Full screen (F)">⛶ Full screen</button>
+    <button type="button" class="btn pri" id="vSave">Save</button>
+    <button type="button" class="btn" id="vCopy">Copy caption</button>
+    <button type="button" class="btn" id="vNext" aria-label="Next reel">▶</button>
+  </div></div></dialog>
 <dialog id="ytHelp" aria-labelledby="ytT"><div class="dlg"><h2 id="ytT">Install yt-dlp to clip video links</h2>
   <p class="note">yt-dlp is the free, open-source downloader (github.com/yt-dlp/yt-dlp). ffmpeg joins HD video and audio. Install both once, then paste the link again.</p>
   <label>Run this in Terminal (Mac) or PowerShell (Windows):</label><pre class="cmd"><code id="ytCmd"></code></pre>
@@ -519,11 +549,12 @@ const INFO = {
   model: "<b>AI model</b>: who does the thinking.<ul><li><b>Built-in planner</b>: free, offline, no key. Ready-to-use structure, timings and prompts; template wording.</li><li><b>Free tier</b> (Gemini, Groq, OpenRouter, GitHub Models): real AI writing inside this app with your own free key. Daily limits apply.</li><li><b>Paid</b>: Claude API and OpenAI API, only through your own secure server.</li><li><b>Opens another app</b>: your ChatGPT or Claude account in a new tab; you paste the answer back.</li></ul>",
   keys: "<b>Free AI keys</b>: get one in a minute from the provider's site, paste it here, and that model works inside this app. Keys stay on this device. Gemini is the best free choice: it also reads images, PDFs, audio and video.",
   server: "<b>Secure server</b>: your own MmannXdream Control Center on Cloudflare's free plan. It holds paid keys so they never sit in the app.",
+  editteam: "<b>Edit team</b>: five agents polish every clip before rendering.<ul><li><b>Trim editor</b> starts on the hook line and ends on a full sentence.</li><li><b>Hook writer</b> writes the title shown for the first 3 seconds.</li><li><b>Caption writer</b> writes the post caption and hashtags.</li><li><b>Style director</b> picks caption style, slow zoom, progress bar and fades for the content type.</li><li><b>QC reviewer</b> flags clips that start mid-sentence, run long or have long quiet parts.</li></ul>With an AI model connected, one AI call writes the hooks and captions; otherwise built-in rules do it. Your own edits are kept.",
   name: "<b>Supreme super agent name</b>: the commander shown in the workspace and used in the team's instructions. Stays on this device.",
 };
 const GUIDE = [
   ["Make videos", ["Pick a <b>video type</b>, set <b>how many</b> and the <b>length</b>, choose aspect, resolution, style and language, describe the idea, then press <b>Generate</b>.", "The supreme agent writes the brief; Script, Video prompts, Visuals, Edit plan, Voice and QC follow. Download the plan (.md) or the video-factory script (.json)."]],
-  ["Auto-clip reels from a long video", ["In the Mac or Windows app you can paste a <b>YouTube link</b> instead: yt-dlp on your computer downloads it with its captions (install once: Mac <code>brew install yt-dlp ffmpeg</code>, Windows <code>winget install yt-dlp.yt-dlp Gyan.FFmpeg</code>).", "Pick <b>Auto-clip reels</b> or <b>Podcast clips</b>, attach the video (any size; it never leaves your device) and, if you have them, its <b>.srt</b> subtitles.", "Set the number of clips and the clip length (3 s to 3 min). Press Generate: moments are found, you can adjust each start and end, preview, then <b>Render</b> them in the app with the hook title and captions burned in.", "Rendering plays each clip once in real time (a 30 s clip takes about 30 s). Keep the app open."]],
+  ["Auto-clip reels from a long video", ["In the Mac or Windows app you can paste a <b>YouTube link</b> instead: yt-dlp on your computer downloads it with its captions (install once: Mac <code>brew install yt-dlp ffmpeg</code>, Windows <code>winget install yt-dlp.yt-dlp Gyan.FFmpeg</code>).", "Pick <b>Auto-clip reels</b> or <b>Podcast clips</b>, attach the video (any size; it never leaves your device) and, if you have them, its <b>.srt</b> subtitles.", "Set the number of clips and the clip length (3 s to 3 min). Press Generate: moments are found, you can adjust each start and end, preview, then <b>Render</b> them in the app with the hook title and captions burned in.", "Rendering plays each clip once in real time (a 30 s clip takes about 30 s). Keep the app open.", "The <b>Edit team</b> (trim, hook, caption, style, QC) polishes every clip automatically; change anything before you render.", "Finished reels open in the <b>viewer</b>: ◀ ▶ to browse, <b>Picture-in-picture</b> to keep watching in a floating window, <b>Full screen</b>, Save and Copy caption."]],
   ["Models", ["<b>Built-in planner</b> works with no key and no internet.", "For written scripts, add a free key in <b>Settings → Free AI keys</b> (Gemini recommended) or right from the model picker.", "Paid models are always labelled Paid and only run through your own server."]],
   ["Prompt box", ["<b>Attach</b> (or drag and drop, or paste) images, video, PDF, text and audio. <b>Voice</b> turns speech into text. <b>History</b> and <b>Save</b> keep your prompts. <b>Clear</b> empties the box.", "Enter generates; Shift+Enter adds a new line. Switching model keeps your prompt and files."]],
   ["Results", ["Each step shows its progress; a failed step has <b>Retry</b> and <b>Switch model</b>.", "Runs are kept on this device. <b>Reuse</b> puts a prompt back in the box."]],
@@ -1039,13 +1070,45 @@ async function findClips(run) {
     if (!res) res = await MXClip.findMoments(file, o, (msg, f) => setClipStatus(run, msg, f));
     run.duration = res.duration; run.method = res.method;
     run.clips = res.clips.map((c, i) => ({ ...c, on: true, status: "ready" }));
-    run.status = "found";
+    run.status = "found"; saveRuns(); renderRuns(); await runEditTeam(run); return;
     if (run.clips.length < o.count) run.note = (run.note ? run.note + " " : "") + `Found ${run.clips.length} of ${o.count}: the video only has room for that many non-overlapping ${o.min}–${o.max} s clips.`;
   } catch (e) { run.status = "error"; run.error = e.message; }
   saveRuns(); renderRuns();
 }
+// ---------------- the Edit team ----------------
+async function runEditTeam(run) {
+  const o = { min: +run.opts.clipMin, max: +run.opts.clipMax, ctype: run.opts.ctype };
+  run.edit = { status: "running", agents: {} }; renderRuns();
+  const step = async (id) => { run.edit.agents[id] = "run"; renderRuns(); await new Promise((r) => setTimeout(r, 220)); };
+  try {
+    await step("trim"); const base = MXEdit.offline(run.clips, run.cues || [], o);
+    run.clips = base.clips.map((c, i) => ({ ...run.clips[i], ...c })); run.edit.agents.trim = "done";
+    await step("hook"); await step("caption");
+    const r = MXAI.list().find((x) => x.id === run.route); let via = "built-in rules";
+    if ((run.cues || []).length && r && r.ready && /direct|server|local/.test(r.kind)) {
+      try { const q = MXEdit.aiRequest(run.clips, run.cues, o, run.link ? "" : run.prompt); const a = await MXAI.chat(run.route, q.sys, [{ role: "user", parts: [{ type: "text", text: q.text }] }]);
+        run.clips = MXEdit.applyAi(run.clips, a.text); via = r.name; }
+      catch (e) { via = "built-in rules (AI: " + e.message + ")"; }
+    }
+    run.edit.agents.hook = run.edit.agents.caption = "done";
+    await step("style"); run.style = run.style || base.style; run.edit.agents.style = "done";
+    await step("qc"); run.clips = run.clips.map((c) => ({ ...c, qc: MXEdit.qc(c, run.cues || [], o) })); run.edit.agents.qc = "done";
+    run.edit.status = "done"; run.edit.via = via;
+  } catch (e) { run.edit.status = "error"; run.edit.error = e.message; }
+  saveRuns(); renderRuns();
+}
 function setClipStatus(run, msg, f) { const el = $("#cs-status-" + run.id); if (el) { el.querySelector("span").textContent = msg; const b = el.parentElement.querySelector(".pbar i"); if (b) b.style.width = Math.round((f || 0) * 100) + "%"; } }
 const clipOut = new Map();     // `${run.id}:${i}` -> {url, blob, ext}
+function teamHTML(run) {
+  const e = run.edit; const st = run.style || MXEdit.STYLES[run.opts.ctype] || MXEdit.STYLES.auto;
+  const chips = MXEdit.AGENTS.map((a) => { const s = e && e.agents ? e.agents[a.id] : null; return `<span class="ag2 ${s || ""}">${s === "run" ? '<span class="spin" aria-hidden="true"></span>' : s === "done" ? "✓" : a.icon} ${a.name}</span>`; }).join("");
+  return `<div class="team" aria-label="Edit team"><b>Edit team</b>${chips}
+      <span style="flex:1"></span>${e && e.status === "done" ? `<small style="color:var(--dim);font-size:11.5px">via ${esc(e.via || "")}</small>` : ""}
+      <button type="button" class="btn" data-editteam="${run.id}" ${e && e.status === "running" ? "disabled" : ""} style="padding:5px 11px;font-size:12px">${e ? "Run again" : "Run edit team"}</button><button type="button" class="info" data-info="editteam" aria-label="About: edit team">i</button></div>
+    <div class="stylerow"><span>Style:</span>
+      <select data-style="caption" aria-label="Caption style"><option value="yellow" ${st.caption === "yellow" ? "selected" : ""}>Bold yellow captions</option><option value="white" ${st.caption === "white" ? "selected" : ""}>Clean white captions</option><option value="box" ${st.caption === "box" ? "selected" : ""}>Boxed captions</option></select>
+      <label><input type="checkbox" data-style="zoom" ${st.zoom ? "checked" : ""}> Slow zoom</label><label><input type="checkbox" data-style="bar" ${st.bar ? "checked" : ""}> Progress bar</label><label><input type="checkbox" data-style="fade" ${st.fade ? "checked" : ""}> Fade in/out</label></div>`;
+}
 function clipHTML(run) {
   const file = clipVideos.get(run.id); const n = run.clips.filter((c) => c.on).length;
   const head = `<div class="run-h"><div style="flex:1"><div class="q">${esc(run.prompt)}</div>
@@ -1059,12 +1122,14 @@ function clipHTML(run) {
   return head + `<div class="cs">
     <video controls preload="metadata" playsinline id="cs-v-${run.id}" src="${esc(videoURL(run.id))}"></video>
     ${run.note ? `<p class="status">${esc(run.note)}</p>` : ""}
+    ${teamHTML(run)}
     <div class="clips">${run.clips.map((c, i) => { const out = clipOut.get(run.id + ":" + i);
       return `<div class="clip" data-i="${i}">
         <input type="checkbox" ${c.on ? "checked" : ""} data-on="${i}" aria-label="Include clip ${i + 1}">
         <span class="rk">#${c.rank || i + 1}</span>
         <span class="tm"><label class="sr" for="cs-a-${run.id}-${i}">Start</label><input id="cs-a-${run.id}-${i}" data-a="${i}" value="${MXClip.fmt(c.start)}">–<label class="sr" for="cs-b-${run.id}-${i}">End</label><input id="cs-b-${run.id}-${i}" data-b="${i}" value="${MXClip.fmt(c.end)}"><span class="len">${Math.round(c.end - c.start)} s</span></span>
-        <span class="acts"><button type="button" class="btn" data-prev="${i}" aria-label="Preview clip ${i + 1}">▶ Preview</button>${out ? `<button type="button" class="btn pri" data-save="${i}">Save ${out.ext.toUpperCase()}</button>${NATIVE || navigator.share ? "" : ""}<button type="button" class="btn" data-watch="${i}">Watch</button>` : c.status === "rendering" ? `<span class="st running"><span class="spin"></span>Cutting…</span>` : c.status === "error" ? `<span class="st error" title="${esc(c.error || "")}">⚠ ${esc(c.error || "Failed")}</span>` : ""}</span>
+        <span class="acts"><button type="button" class="btn" data-prev="${i}" aria-label="Preview clip ${i + 1}">▶ Preview</button>${out ? `<button type="button" class="btn pri" data-save="${i}">Save ${out.ext.toUpperCase()}</button>${NATIVE || navigator.share ? "" : ""}<button type="button" class="btn" data-watch="${i}">▶ Watch</button>` : c.status === "rendering" ? `<span class="st running"><span class="spin"></span>Cutting…</span>` : c.status === "error" ? `<span class="st error" title="${esc(c.error || "")}">⚠ ${esc(c.error || "Failed")}</span>` : ""}</span>
+        ${c.caption ? `<span class="capline"><span>${esc(c.caption)} <em>${esc((c.hashtags || []).join(" "))}</em></span><button type="button" class="btn" data-copycap="${i}" style="padding:3px 9px;font-size:11.5px">Copy</button>${c.qc ? `<span class="qc ${c.qc.ok ? "ok" : "warn"}" title="${esc(c.qc.issues.join("; "))}">${c.qc.ok ? "✓ QC" : "⚠ " + esc(c.qc.issues[0])}</span>` : ""}</span>` : ""}
         <span class="ti"><label class="sr" for="cs-t-${run.id}-${i}">Hook title</label><input id="cs-t-${run.id}-${i}" data-t="${i}" value="${esc(c.hook || c.title || "")}" placeholder="Hook title shown for the first 3 s (optional)"></span>
         <div class="pb"><i id="cs-p-${run.id}-${i}" style="width:${out ? 100 : 0}%"></i></div></div>`; }).join("")}</div>
     <div class="row">
@@ -1083,7 +1148,8 @@ $("#runs").addEventListener("change", (e) => {
   const run = clipRun(e.target); if (!run || run.kind !== "clips") return; const t = e.target;
   if (t.dataset.on) { run.clips[+t.dataset.on].on = t.checked; saveRuns(); const b = $(`#run-${run.id} [data-render]`); const n = run.clips.filter((c) => c.on).length; if (b) { b.textContent = `Render ${n} clip${n === 1 ? "" : "s"} here`; b.disabled = !n; } return; }
   if (t.dataset.captions) { run.captions = t.checked; saveRuns(); return; }
-  if (t.dataset.t) { run.clips[+t.dataset.t].hook = t.value.trim(); saveRuns(); return; }
+  if (t.dataset.t) { const c = run.clips[+t.dataset.t]; c.hook = t.value.trim(); c.hookEdited = true; saveRuns(); return; }
+  if (t.dataset.style) { run.style = { ...(run.style || MXEdit.STYLES[run.opts.ctype] || MXEdit.STYLES.auto), [t.dataset.style]: t.type === "checkbox" ? t.checked : t.value }; saveRuns(); return; }
   if (t.dataset.a || t.dataset.b) { const i = +(t.dataset.a || t.dataset.b); const c = run.clips[i]; const v = MXClip.parseTime(t.value);
     if (!(v >= 0) || (run.duration && v > run.duration)) { toast("Use a time like 1:23.5 inside the video."); t.value = MXClip.fmt(t.dataset.a ? c.start : c.end); return; }
     if (t.dataset.a) c.start = v; else c.end = v; if (c.end <= c.start) { toast("End must be after start."); if (t.dataset.a) c.start = Math.max(0, c.end - 1); else c.end = c.start + 1; }
@@ -1099,14 +1165,57 @@ async function renderClips(run) {
     if (renderCtl.signal.aborted) break;
     c.status = "rendering"; renderRuns(); const bar = () => $(`#cs-p-${run.id}-${i}`);
     try {
-      const r = await MXClip.render(file, c, { aspect: run.opts.aspect, res: run.opts.res, framing: run.opts.framing, captions: run.captions !== false, cues: run.cues || [] }, (f) => { const b = bar(); if (b) b.style.width = Math.round(f * 100) + "%"; }, renderCtl.signal);
+      const r = await MXClip.render(file, c, { aspect: run.opts.aspect, res: run.opts.res, framing: run.opts.framing, captions: run.captions !== false, cues: run.cues || [], style: run.style || MXEdit.STYLES[run.opts.ctype] || MXEdit.STYLES.auto }, (f) => { const b = bar(); if (b) b.style.width = Math.round(f * 100) + "%"; }, renderCtl.signal);
       const prev = clipOut.get(run.id + ":" + i); if (prev) URL.revokeObjectURL(prev.url);
       clipOut.set(run.id + ":" + i, { ...r, url: URL.createObjectURL(r.blob) }); c.status = "done"; done++;
     } catch (e) { c.status = renderCtl.signal.aborted ? "ready" : "error"; c.error = e.message; }
   }
   run.status = "found"; renderCtl = null; saveRuns(); renderRuns();
-  toast(done ? `${done} clip${done === 1 ? "" : "s"} ready. Press Save on each.` : "No clips were rendered.");
+  toast(done ? `${done} reel${done === 1 ? "" : "s"} ready.` : "No clips were rendered.");
+  if (done) openViewer(run, run.clips.findIndex((c, i) => clipOut.get(run.id + ":" + i)));
 }
+// ---------------- reel viewer: picture-in-picture and full screen ----------------
+let viewing = null;   // { run, i }
+function rendered(run) { return run.clips.map((c, i) => i).filter((i) => clipOut.get(run.id + ":" + i)); }
+function openViewer(run, i) {
+  const list = rendered(run); if (!list.length) return; if (!list.includes(i)) i = list[0];
+  viewing = { run, i }; const o = clipOut.get(run.id + ":" + i); const c = run.clips[i]; const v = $("#vVideo");
+  if (document.pictureInPictureElement === v) { v.src = o.url; v.play().catch(() => {}); }
+  else { v.src = o.url; }
+  $("#vTitle").textContent = c.hook || c.title || `Reel ${i + 1}`;
+  $("#vMeta").textContent = `Reel ${list.indexOf(i) + 1} of ${list.length} · ${Math.round(c.end - c.start)} s · ${run.opts.aspect} · ${o.ext.toUpperCase()}`;
+  $("#vCap").innerHTML = c.caption ? `${esc(c.caption)} <span>${esc((c.hashtags || []).join(" "))}</span>` : "";
+  $("#vPip").hidden = !(document.pictureInPictureEnabled || v.webkitSupportsPresentationMode || (NATIVE && NATIVE.pipAvailable && NATIVE.pipAvailable()));
+  $("#vPrev").disabled = list.indexOf(i) === 0; $("#vNext").disabled = list.indexOf(i) === list.length - 1;
+  if (!$("#viewer").open) $("#viewer").showModal();
+  v.play().catch(() => {});
+}
+function stepViewer(d) { if (!viewing) return; const list = rendered(viewing.run); const k = list.indexOf(viewing.i) + d; if (k >= 0 && k < list.length) openViewer(viewing.run, list[k]); }
+async function pip() {
+  const v = $("#vVideo");
+  try {
+    if (document.pictureInPictureElement) { await document.exitPictureInPicture(); return; }
+    if (document.pictureInPictureEnabled && v.requestPictureInPicture) { await v.requestPictureInPicture(); $("#viewer").close(); toast("Playing in picture-in-picture. Keep working; drag the window anywhere."); return; }
+    if (v.webkitSupportsPresentationMode && v.webkitSupportsPresentationMode("picture-in-picture")) { v.webkitSetPresentationMode("picture-in-picture"); $("#viewer").close(); return; }
+    if (NATIVE && NATIVE.pipAvailable && NATIVE.pipAvailable()) { await fullscreen(); setTimeout(() => NATIVE.enterPip(), 300); return; }
+    toast("Picture-in-picture isn't available here.");
+  } catch (e) { toast("Picture-in-picture: " + e.message); }
+}
+async function fullscreen() {
+  const v = $("#vVideo");
+  try { if (v.requestFullscreen) await v.requestFullscreen(); else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); else toast("Full screen isn't available here."); }
+  catch (e) { toast("Full screen: " + e.message); }
+}
+$("#vClose").onclick = () => $("#viewer").close();
+$("#viewer").addEventListener("close", () => { const v = $("#vVideo"); if (document.pictureInPictureElement !== v) v.pause(); });
+$("#vPrev").onclick = () => stepViewer(-1); $("#vNext").onclick = () => stepViewer(1);
+$("#vPip").onclick = pip; $("#vFull").onclick = fullscreen;
+$("#vSave").onclick = () => { if (!viewing) return; const o = clipOut.get(viewing.run.id + ":" + viewing.i); if (o) saveBlob(`${slug(viewing.run.video.replace(/\.[^.]+$/, ""))}-clip-${viewing.i + 1}.${o.ext}`, o.blob); };
+$("#vCopy").onclick = () => { if (!viewing) return; const c = viewing.run.clips[viewing.i]; copyText(`${c.caption || c.hook || ""}\n\n${(c.hashtags || []).join(" ")}`).then(() => toast("Caption copied."), () => toast("Copy blocked.")); };
+$("#viewer").addEventListener("keydown", (e) => { if (e.target.matches("input,select,textarea")) return;
+  if (e.key === "ArrowRight") stepViewer(1); else if (e.key === "ArrowLeft") stepViewer(-1); else if (e.key.toLowerCase() === "f") fullscreen(); else if (e.key.toLowerCase() === "p") pip(); });
+$("#vVideo").addEventListener("leavepictureinpicture", () => { if (viewing && !$("#viewer").open) toast("Back from picture-in-picture."); });
+
 async function saveBlob(name, blob) {
   if (NATIVE && NATIVE.saveStart) {
     const id = NATIVE.saveStart(name, blob.type); if (id.startsWith("ERR:")) return toast("Couldn't save: " + id.slice(4));
@@ -1121,7 +1230,9 @@ $("#runs").addEventListener("click", async (e) => {
   const b = e.target.closest("button"); if (!b) return; const run = clipRun(b); if (!run || run.kind !== "clips") return;
   const d = b.dataset;
   if (d.prev !== undefined) { const c = run.clips[+d.prev]; const v = $("#cs-v-" + run.id); if (!v) return; v.currentTime = c.start; v.play(); const stop = () => { if (v.currentTime >= c.end) { v.pause(); v.removeEventListener("timeupdate", stop); } }; v.addEventListener("timeupdate", stop); v.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
-  else if (d.watch !== undefined) { const o = clipOut.get(run.id + ":" + d.watch); const v = $("#cs-v-" + run.id); if (o && v) { v.src = o.url; v.play(); } }
+  else if (d.watch !== undefined) { openViewer(run, +d.watch); }
+  else if (d.copycap !== undefined) { const c = run.clips[+d.copycap]; copyText(`${c.caption || ""}\n\n${(c.hashtags || []).join(" ")}`).then(() => toast("Caption copied."), () => toast("Copy blocked.")); }
+  else if (d.editteam) { if (run.edit && run.edit.status === "running") return; runEditTeam(run); }
   else if (d.save !== undefined) { const o = clipOut.get(run.id + ":" + d.save); if (o) saveBlob(`${slug(run.video.replace(/\.[^.]+$/, ""))}-clip-${+d.save + 1}.${o.ext}`, o.blob); }
   else if (d.saveall) { const base = slug(run.video.replace(/\.[^.]+$/, "")); let n = 0;
     for (let i = 0; i < run.clips.length; i++) { const o = clipOut.get(run.id + ":" + i); if (o) { await saveBlob(`${base}-clip-${i + 1}.${o.ext}`, o.blob); n++; await new Promise((r) => setTimeout(r, 400)); } }

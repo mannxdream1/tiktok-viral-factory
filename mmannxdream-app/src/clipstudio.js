@@ -158,16 +158,22 @@ Answer with ONE json code block: {"clips":[{"start":0.0,"end":0.0,"title":"","ho
       const done = new Promise((ok) => (rec.onstop = ok));
       const cues = (o.cues || []).filter((q) => q.end > clip.start && q.start < clip.end);
       const hook = (clip.hook || "").trim(); const fit = o.framing === "fit";
+      const st = o.style || {}; const capStyle = st.caption || "yellow"; const dur = clip.end - clip.start;
       const draw = () => {
         const vw = v.videoWidth || W, vh = v.videoHeight || H; g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
+        const t = v.currentTime, k = Math.max(0, Math.min(1, (t - clip.start) / dur)); const u = W / 1080;
+        const z = st.zoom ? 1 + 0.07 * k : 1;                                   // slow push-in over the clip
         if (fit) { const sb = Math.max(W / vw, H / vh); g.save(); g.filter = "blur(28px) brightness(0.55)"; g.drawImage(v, (W - vw * sb) / 2, (H - vh * sb) / 2, vw * sb, vh * sb); g.restore();
-          const sf = Math.min(W / vw, H / vh); g.drawImage(v, (W - vw * sf) / 2, (H - vh * sf) / 2, vw * sf, vh * sf); }
-        else { const s = Math.max(W / vw, H / vh); g.drawImage(v, (W - vw * s) / 2, (H - vh * s) / 2, vw * s, vh * s); }
-        const t = v.currentTime; const u = W / 1080;
+          const sf = Math.min(W / vw, H / vh) * z; g.drawImage(v, (W - vw * sf) / 2, (H - vh * sf) / 2, vw * sf, vh * sf); }
+        else { const s = Math.max(W / vw, H / vh) * z; g.drawImage(v, (W - vw * s) / 2, (H - vh * s) / 2, vw * s, vh * s); }
         if (hook && t - clip.start < 3.2) { g.font = `800 ${Math.round(78 * u)}px system-ui, sans-serif`; g.textAlign = "center"; g.lineJoin = "round"; const lines = wrap(g, hook.toUpperCase(), W * 0.86);
           lines.forEach((l, i) => { const y = H * 0.16 + i * 92 * u; g.lineWidth = 14 * u; g.strokeStyle = "#000"; g.strokeText(l, W / 2, y); g.fillStyle = "#fff"; g.fillText(l, W / 2, y); }); }
-        if (o.captions !== false) { const q = cues.find((q) => t >= q.start && t < q.end); if (q) { g.font = `800 ${Math.round(62 * u)}px system-ui, sans-serif`; g.textAlign = "center"; const lines = wrap(g, q.text, W * 0.84).slice(-2);
-          lines.forEach((l, i) => { const y = H * 0.76 + i * 76 * u; g.lineWidth = 12 * u; g.strokeStyle = "#000"; g.strokeText(l, W / 2, y); g.fillStyle = "#ffe14d"; g.fillText(l, W / 2, y); }); } }
+        if (o.captions !== false) { const q = cues.find((q) => t >= q.start && t < q.end); if (q) { g.font = `800 ${Math.round(62 * u)}px system-ui, sans-serif`; g.textAlign = "center"; g.lineJoin = "round"; const lines = wrap(g, q.text, W * 0.84).slice(-2);
+          lines.forEach((l, i) => { const y = H * 0.76 + i * 76 * u;
+            if (capStyle === "box") { const w = g.measureText(l).width + 40 * u; g.fillStyle = "rgba(0,0,0,.62)"; g.beginPath(); (g.roundRect ? g.roundRect(W / 2 - w / 2, y - 58 * u, w, 74 * u, 14 * u) : g.rect(W / 2 - w / 2, y - 58 * u, w, 74 * u)); g.fill(); g.fillStyle = "#fff"; g.fillText(l, W / 2, y); }
+            else { g.lineWidth = 12 * u; g.strokeStyle = "#000"; g.strokeText(l, W / 2, y); g.fillStyle = capStyle === "white" ? "#fff" : "#ffe14d"; g.fillText(l, W / 2, y); } }); } }
+        if (st.bar) { g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(0, 0, W, 10 * u); const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, "#9b6bff"); gr.addColorStop(1, "#3fe0ff"); g.fillStyle = gr; g.fillRect(0, 0, W * k, 10 * u); }
+        if (st.fade) { const a = Math.max(0, 1 - (t - clip.start) / 0.45, 1 - (clip.end - t) / 0.45); if (a > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(1, a)})`; g.fillRect(0, 0, W, H); } }
       };
       draw(); rec.start(1000); await ac.resume(); await v.play();
       await new Promise((ok, no) => {

@@ -10,6 +10,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
+import android.widget.FrameLayout;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -22,6 +23,8 @@ import android.webkit.WebViewClient;
 public class MainActivity extends Activity {
     private static final int PICK_FILE = 41, MIC = 42, MIC_SPEECH = 43;
     private NativeBridge bridge;
+    private View fullView;                           // a video playing full screen
+    private WebChromeClient.CustomViewCallback fullCallback;
     private PermissionRequest micRequest;
     private WebView web;
     private ValueCallback<Uri[]> pending;
@@ -64,6 +67,19 @@ public class MainActivity extends Activity {
                 catch (Exception e) { pending = null; return false; }
                 return true;
             }
+
+            // Full-screen video (the reel viewer's Full screen button, and the first step of picture-in-picture)
+            @Override
+            public void onShowCustomView(View v, CustomViewCallback cb) {
+                if (fullView != null) { cb.onCustomViewHidden(); return; }
+                fullView = v; fullCallback = cb;
+                ((FrameLayout) getWindow().getDecorView()).addView(v, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+                web.setVisibility(View.GONE);
+                getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+            }
+
+            @Override
+            public void onHideCustomView() { exitFullView(); }
 
             // Voice prompts: grant only the microphone, only to the bundled pages, only after Android's own permission prompt.
             @Override
@@ -114,12 +130,36 @@ public class MainActivity extends Activity {
         }
     }
 
+    void exitFullView() {
+        if (fullView == null) return;
+        ((FrameLayout) getWindow().getDecorView()).removeView(fullView);
+        fullView = null; web.setVisibility(View.VISIBLE); getWindow().getDecorView().setSystemUiVisibility(0);
+        if (fullCallback != null) fullCallback.onCustomViewHidden();
+        fullCallback = null;
+    }
+
+    /** Picture-in-picture (Android 8+): the full-screen reel keeps playing in a small floating window. */
+    boolean enterPip() {
+        if (android.os.Build.VERSION.SDK_INT < 26) return false;
+        try {
+            enterPictureInPictureMode(new android.app.PictureInPictureParams.Builder().setAspectRatio(new android.util.Rational(9, 16)).build());
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
+    @Override
+    public void onPictureInPictureModeChanged(boolean inPip, android.content.res.Configuration c) {
+        super.onPictureInPictureModeChanged(inPip, c);
+        if (!inPip) exitFullView();
+    }
+
     void requestMicForSpeech() { requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, MIC_SPEECH); }
 
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
 
     @Override
     public void onBackPressed() {
+        if (fullView != null) { exitFullView(); return; }
         if (web.canGoBack()) web.goBack(); else super.onBackPressed();
     }
 
