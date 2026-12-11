@@ -103,7 +103,9 @@ body.has-army .ranks .soldier,body.has-army .scene{position:fixed;inset:0;displa
 .pf{border:1px solid var(--edge);border-radius:18px;background:#0c0620;color:var(--ink);padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 24px);font-family:var(--body)}
 .pf::backdrop{background:rgba(3,1,8,.75);backdrop-filter:blur(2px)}
 .pf .in{padding:18px;display:flex;flex-direction:column;gap:14px}
-.pf h2{margin:0;font:600 18px var(--display);letter-spacing:.04em}
+.pf .pfx{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:11px;border:1px solid var(--edge);background:#160c33;color:var(--ink);font-size:17px;cursor:pointer;display:grid;place-items:center;z-index:3}.pf .pfx:hover,.pf .pfx:focus-visible{background:#2a1858}
+.pf .in{position:relative}
+.pf h2{padding-right:44px;margin:0;font:600 18px var(--display);letter-spacing:.04em}
 .pf .pv{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--edge)}
 .pf .pv .bn{aspect-ratio:3/1;background:linear-gradient(135deg,#2a1858,#0c1a3a) center/cover no-repeat}
 .pf .pv .row2{display:flex;align-items:flex-end;gap:12px;padding:0 14px 12px;margin-top:-38px}
@@ -196,7 +198,7 @@ button:focus-visible{outline:2px solid var(--violet-hi);outline-offset:3px}
   <a class="enter" href="workspace.html">Enter the workspace <span aria-hidden="true">→</span></a>
 </aside>
 <dialog class="pf" id="pf" aria-labelledby="pfT"><div class="in">
-  <h2 id="pfT">Profile settings</h2>
+  <button type="button" class="pfx" id="pfX" aria-label="Close" title="Close (Esc)">✕</button><h2 id="pfT">Profile settings</h2>
   <div class="pv" aria-label="Preview"><div class="bn" id="pfBn"></div><div class="row2"><div class="avp" id="pfAv">M</div><b id="pfName">MmannXdream</b></div></div>
   <div class="sec"><h3>Profile picture</h3><p>JPG, PNG or WebP, up to 10 MB, at least 200 × 200 px. You crop it to a circle.</p>
     <div class="btns"><button type="button" class="b" id="pfAvUp">Upload picture</button><button type="button" class="b bad" id="pfAvRm">Remove</button></div></div>
@@ -467,6 +469,7 @@ function applyProfile() {
     const g = o.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(crop.img, crop.x * k, crop.y * k, crop.img.naturalWidth * s * k, crop.img.naturalHeight * s * k);
     draft[mode] = o.toDataURL("image/jpeg", mode === "av" ? 0.9 : 0.86); $p("pfCrop").hidden = true; crop = null; paint(); msg("Looks good? Press Save changes to keep it.", true); };
   $p("pfCancel").onclick = () => dlg.close();
+  $p("pfX").onclick = () => dlg.close();
   $p("pfSave").onclick = () => {
     try { for (const k of ["av", "bn"]) { if (draft[k]) localStorage.setItem(PF[k], draft[k]); else localStorage.removeItem(PF[k]); } }
     catch (e) { return msg("There isn't enough storage on this device to save these pictures. Try a smaller banner, or remove the army backdrop."); }
