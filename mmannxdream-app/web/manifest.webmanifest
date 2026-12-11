@@ -32,6 +32,10 @@
       "url": "./workspace.html"
     },
     {
+      "name": "My downloads",
+      "url": "./downloads.html"
+    },
+    {
       "name": "File library",
       "url": "./library.html"
     },

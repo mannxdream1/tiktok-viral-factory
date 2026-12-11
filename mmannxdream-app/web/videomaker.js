@@ -58,7 +58,13 @@
     const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
     const pal = PAL[o.style] || PAL.Cinematic; const media = await loadMedia(o.media);
     const AC = window.AudioContext || window.webkitAudioContext; const ac = new AC(); const dest = ac.createMediaStreamDestination();
-    if (o.music !== false) music(ac, dest, o.style, total, segs.map((s) => s.a)); else { const s = ac.createConstantSource ? ac.createConstantSource() : ac.createOscillator(); const z = ac.createGain(); z.gain.value = 0; s.connect(z); z.connect(dest); s.start(); }
+    // music: a generated genre, your own track (uploaded or downloaded), or none
+    const silent = () => { const z = ac.createGain(); z.gain.value = 0; const s0 = ac.createOscillator(); s0.connect(z); z.connect(dest); s0.start(); };
+    const mu = o.music === false ? { mode: "none" } : typeof o.music === "object" && o.music ? o.music : { mode: "genre" };
+    const vol = mu.volume == null ? 0.8 : mu.volume;
+    if (mu.mode === "track" && mu.track && window.MXMusic) { silent(); await MXMusic.playTrack(ac, dest, mu.track, total, vol); }
+    else if (mu.mode !== "none" && window.MXMusic) { silent(); MXMusic.generate(ac, dest, mu.genre || MXMusic.forStyle(o.style), total, segs.map((s) => s.a), vol); }
+    else if (mu.mode !== "none") music(ac, dest, o.style, total, segs.map((s) => s.a)); else silent();
     const stream = new MediaStream([...c.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
     const mt = mime(); const rec = new MediaRecorder(stream, { mimeType: mt || undefined, videoBitsPerSecond: short >= 1080 ? 6e6 : 3.5e6, audioBitsPerSecond: 128000 });
     const chunks = []; rec.ondataavailable = (e) => e.data.size && chunks.push(e.data); const stopped = new Promise((r) => (rec.onstop = r));

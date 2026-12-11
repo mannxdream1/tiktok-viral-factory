@@ -28,9 +28,10 @@ def main():
     (WEB / "workspace.html").write_text(page((SRC / "workspace.html").read_text()))
     (WEB / "progress.html").write_text(page((SRC / "progress.html").read_text()))
     (WEB / "library.html").write_text(page((SRC / "library.html").read_text()))
+    (WEB / "downloads.html").write_text(page((SRC / "downloads.html").read_text()))
     (WEB / "upscaler.html").write_text(page((SRC / "upscaler.html").read_text()))
     (WEB / "shadow.html").write_text(page('<title>Shadow Command</title><meta http-equiv="refresh" content="0;url=index.html"><a href="index.html">Shadow Command</a>'))
-    for js in ("ai.js", "library.js", "planner.js", "clipstudio.js", "editteam.js", "animkit.js", "videomaker.js"): shutil.copy(SRC / js, WEB / js)
+    for js in ("ai.js", "library.js", "planner.js", "clipstudio.js", "editteam.js", "musicgen.js", "animkit.js", "videomaker.js"): shutil.copy(SRC / js, WEB / js)
     gl = (SRC / "globe.tpl.html").read_text().replace("__THREE__", three).replace("__LAND__", (SRC / "land.b64").read_text().strip())
     (WEB / "globe.html").write_text(page(gl))
     (WEB / "hud.html").write_text(page((SRC / "hud.html").read_text()))
@@ -48,7 +49,7 @@ def main():
         "icons": [{"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
                   {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
                   {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],
-        "shortcuts": [{"name": "AI video workspace", "url": "./workspace.html"}, {"name": "File library", "url": "./library.html"}, {"name": "Upscaler", "url": "./upscaler.html"}, {"name": "Video factory progress", "url": "./progress.html"}, {"name": "Global Ops globe", "url": "./globe.html"}, {"name": "HUD", "url": "./hud.html"}]}, indent=2))
+        "shortcuts": [{"name": "AI video workspace", "url": "./workspace.html"}, {"name": "My downloads", "url": "./downloads.html"}, {"name": "File library", "url": "./library.html"}, {"name": "Upscaler", "url": "./upscaler.html"}, {"name": "Video factory progress", "url": "./progress.html"}, {"name": "Global Ops globe", "url": "./globe.html"}, {"name": "HUD", "url": "./hud.html"}]}, indent=2))
     files = sorted(str(p.relative_to(WEB)) for p in WEB.rglob("*") if p.is_file() and p.name != "sw.js")
     ver = hashlib.sha256(b"".join((WEB / f).read_bytes() for f in files)).hexdigest()[:10]
     (WEB / "sw.js").write_text((SRC / "sw.tpl.js").read_text().replace("__VERSION__", ver).replace("__FILES__", json.dumps(["./"] + files)))

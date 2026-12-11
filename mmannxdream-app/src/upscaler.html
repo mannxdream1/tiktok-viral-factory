@@ -42,7 +42,7 @@ main{width:min(980px,100%);margin:0 auto;padding:16px max(16px,env(safe-area-ins
 @media (max-width:560px){.res{grid-template-columns:1fr}.vids{grid-template-columns:1fr}}
 </style>
 <body>
-<header><a class="btn" href="index.html" aria-label="Back to Shadow Command">←</a><h1>Image &amp; video upscaler</h1><a class="btn" href="library.html">Library</a></header>
+<header><a class="btn" href="index.html" aria-label="Back to Shadow Command">←</a><h1>Image &amp; video upscaler</h1><a class="btn" href="downloads.html">My downloads</a><a class="btn" href="library.html">Library</a></header>
 <main>
   <section class="card" aria-labelledby="s1"><h2 id="s1"><span class="n">1</span>Choose an image or video</h2>
     <div class="drop" id="drop" role="button" tabindex="0" aria-describedby="dropHelp"><b>Drop a file here</b> or <u>choose a file</u><div id="dropHelp" class="note">Images: JPG, PNG, WebP, GIF, BMP up to 50 MB · Videos: MP4, WebM, MOV up to 2 GB and 15 minutes. Your file never leaves this device.</div></div>
@@ -227,12 +227,7 @@ main{width:min(980px,100%);margin:0 auto;padding:16px max(16px,env(safe-area-ins
       "Every frame redrawn at the new size with high-quality smoothing, keeping the original aspect ratio, and re-encoded at a high bitrate. This is careful resizing, not AI: it can't invent detail that isn't in the original.";
     $("#step4").scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
-  async function saveFile(blob, name) {
-    if (NATIVE && NATIVE.saveStart) { const id = NATIVE.saveStart(name, blob.type); if (id.startsWith("ERR:")) return toast("Couldn't save: " + id.slice(4));
-      const CH = 384 * 1024; for (let o = 0; o < blob.size; o += CH) { const b64 = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.readAsDataURL(blob.slice(o, o + CH)); }); if (!NATIVE.saveAppend(id, b64)) return toast("Couldn't save the file."); }
-      return toast("Saved to " + NATIVE.saveFinish(id)); }
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast("Downloading " + name);
-  }
+  async function saveFile(blob, name) { try { await MXLib.saveToDevice(blob, name, { from: "upscaler" }, toast); } catch (e) { toast("Couldn't save: " + e.message); } }
   $("#download").onclick = () => out && saveFile(out.blob, out.name);
   $("#toLib").onclick = async () => { if (!out) return; try { const f = await MXLib.saveWithPicker(out.blob, out.name, { w: out.w, h: out.h, from: "upscaler" }); if (f) toast("Saved to your library."); } catch (e) { toast("Couldn't save: " + e.message); } };
   $("#again").onclick = () => { reset(); $("#fileIn").click(); };

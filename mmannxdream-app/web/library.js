@@ -1,11 +1,12 @@
 // MXLib: the file library. Folders and files live in this device's IndexedDB (never uploaded).
 // folders: {id, name, parent ("" = root), created}   files: {id, name, type, size, folder, created, blob, meta}
 (function () {
-  const DB = "mx-library", VER = 1; let dbp = null;
+  const DB = "mx-library", VER = 2; let dbp = null;
   function db() {
     if (!dbp) dbp = new Promise((ok, no) => { const r = indexedDB.open(DB, VER);
       r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains("folders")) d.createObjectStore("folders", { keyPath: "id" }).createIndex("parent", "parent");
-        if (!d.objectStoreNames.contains("files")) d.createObjectStore("files", { keyPath: "id" }).createIndex("folder", "folder"); };
+        if (!d.objectStoreNames.contains("files")) d.createObjectStore("files", { keyPath: "id" }).createIndex("folder", "folder");
+        if (!d.objectStoreNames.contains("downloads")) d.createObjectStore("downloads", { keyPath: "id" }).createIndex("created", "created"); };
       r.onsuccess = () => ok(r.result); r.onerror = () => { dbp = null; no(new Error("This browser blocks file storage (private mode?).")); }; });
     return dbp;
   }
@@ -65,5 +66,30 @@
     });
   }
   async function saveWithPicker(blob, name, meta) { const fid = await pickFolder(); if (fid === null) return null; persist(); return addFile(blob, name, fid, meta); }
-  window.MXLib = { folders, allFolders, folder, path, createFolder, renameFolder, deleteFolder, files, file, addFile, updateFile, deleteFile, usage, persist, pickFolder, saveWithPicker };
+  // ---------- downloads history: a copy of everything downloaded from the app, newest first ----------
+  const DL_MAX = 60, DL_BYTES = 1.5e9;
+  async function recordDownload(blob, name, meta = {}) {
+    try { const d = { id: id(), name: clean(name, "download"), type: blob.type || "application/octet-stream", size: blob.size, created: Date.now(), blob, meta };
+      await tx("downloads", "readwrite", (s) => req(s.put(d)));
+      const all = (await downloads()); let bytes = 0; const drop = [];
+      all.forEach((x, i) => { bytes += x.size; if (i >= DL_MAX || bytes > DL_BYTES) drop.push(x.id); });   // keep the newest 60 / 1.5 GB
+      if (drop.length) await tx("downloads", "readwrite", (s) => { drop.forEach((k) => s.delete(k)); return null; });
+      return d; } catch (e) { return null; }
+  }
+  async function downloads() { return (await tx("downloads", "readonly", (s) => req(s.getAll()))).sort((a, b) => b.created - a.created); }
+  async function download(xid) { return tx("downloads", "readonly", (s) => req(s.get(xid))); }
+  async function deleteDownload(xid) { return tx("downloads", "readwrite", (s) => req(s.delete(xid))); }
+  async function clearDownloads() { return tx("downloads", "readwrite", (s) => req(s.clear())); }
+  // Save a file to the device (Android app: Downloads/Movies folder; elsewhere: the browser's download) and record it.
+  async function saveToDevice(blob, name, meta = {}, notify = () => {}) {
+    const N = window.MXNative; let where = "";
+    if (N && N.saveStart) { const sid = N.saveStart(name, blob.type); if (sid.startsWith("ERR:")) throw new Error(sid.slice(4));
+      const CH = 384 * 1024; for (let o = 0; o < blob.size; o += CH) { const b64 = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.readAsDataURL(blob.slice(o, o + CH)); }); if (!N.saveAppend(sid, b64)) throw new Error("couldn't write the file"); }
+      where = N.saveFinish(sid); if (where.startsWith("ERR:")) throw new Error(where.slice(4)); }
+    else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+    await recordDownload(blob, name, { ...meta, where });
+    notify(where ? "Saved to " + where : "Downloading " + name + ". It's also in My downloads.");
+    return where;
+  }
+  window.MXLib = { recordDownload, downloads, download, deleteDownload, clearDownloads, saveToDevice, folders, allFolders, folder, path, createFolder, renameFolder, deleteFolder, files, file, addFile, updateFile, deleteFile, usage, persist, pickFolder, saveWithPicker };
 })();

@@ -47,7 +47,7 @@ dialog input[type=text]{width:100%;border-radius:10px;border:1px solid var(--lin
 </style>
 <body>
 <header>
-  <a class="btn" href="index.html" aria-label="Back to Shadow Command">←</a><h1>File library</h1>
+  <a class="btn" href="index.html" aria-label="Back to Shadow Command">←</a><h1>File library</h1><a class="btn" href="downloads.html">My downloads</a>
   <button class="btn" id="newFolder" type="button">＋ New folder</button>
   <button class="btn pri" id="uploadBtn" type="button">Upload files</button><input type="file" id="upIn" multiple hidden>
 </header>
@@ -68,12 +68,7 @@ dialog input[type=text]{width:100%;border-radius:10px;border:1px solid var(--lin
   let toastT; const toast = (t) => { let el = $(".toast"); if (!el) { el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); document.body.append(el); } el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (el.hidden = true), 3000); };
   const MAX = 2e9; let cur = new URLSearchParams(location.hash.slice(1)).get("f") || ""; const urls = [];
   const NATIVE = window.MXNative || null;
-  async function save(blob, name) {
-    if (NATIVE && NATIVE.saveStart) { const id = NATIVE.saveStart(name, blob.type); if (id.startsWith("ERR:")) return toast("Couldn't save: " + id.slice(4));
-      const CH = 384 * 1024; for (let o = 0; o < blob.size; o += CH) { const b64 = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.readAsDataURL(blob.slice(o, o + CH)); }); if (!NATIVE.saveAppend(id, b64)) return toast("Couldn't save the file."); }
-      return toast("Saved to " + NATIVE.saveFinish(id)); }
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  }
+  async function save(blob, name) { try { await MXLib.saveToDevice(blob, name, { from: "library" }, toast); } catch (e) { toast("Couldn't save: " + e.message); } }
   function askName(title, ok, value = "") { return new Promise((resolve) => { const d = $("#dlgName"); $("#dlgNameT").textContent = title; $("#nameOk").textContent = ok; $("#nameIn").value = value; $("#nameErr").hidden = true; d.showModal(); $("#nameIn").select();
     const fin = (v) => { d.close(); $("#nameOk").onclick = $("#nameCancel").onclick = null; resolve(v); };
     $("#nameOk").onclick = () => fin($("#nameIn").value.trim()); $("#nameCancel").onclick = () => fin(null); $("#nameIn").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("#nameOk").click(); } }; d.oncancel = (e) => { e.preventDefault(); fin(null); }; }); }

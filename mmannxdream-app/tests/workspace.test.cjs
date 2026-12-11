@@ -20,6 +20,8 @@ for (const [n, args] of [["photo.png", ["-f", "lavfi", "-i", "testsrc2=size=640x
   ["small.mp4", ["-f", "lavfi", "-i", "testsrc2=size=320x180:rate=24:duration=3", "-f", "lavfi", "-i", "sine=frequency=500:duration=3", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest"]]])
   if (!fs.existsSync(FIX + "/" + n)) require("child_process").execFileSync("ffmpeg", ["-loglevel", "error", "-y", ...args, FIX + "/" + n]);
 fs.writeFileSync(FIX + "/fake.png", "this is not an image");
+if (!fs.existsSync(FIX + "/song.mp3")) require("child_process").execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=330:duration=6", "-c:a", "libmp3lame", "-b:a", "96k", FIX + "/song.mp3"]);
+
 { const T = ["Welcome back everyone", "So today I want to share", "the biggest mistake I made", "nobody tells you this secret", "why does this happen?", "here is how to fix it", "and that is the truth", "stop doing this right now", "the best lesson I learned", "thanks for watching"];
   const f = (x) => `00:00:${String(Math.floor(x)).padStart(2, "0")},${String(Math.round((x % 1) * 1000)).padStart(3, "0")}`; const out = [];
   for (let i = 1, t = 0; t < 60; i++, t += 3) out.push(`${i}\n${f(t)} --> ${f(Math.min(t + 3, 59.9))}\n${T[i % T.length]}\n`); fs.writeFileSync(FIX + "/sample.srt", out.join("\n")); }
@@ -27,6 +29,7 @@ const srv = http.createServer((q, r) => { if (q.url.startsWith("/__fix/")) { con
   let p = path.join(ROOT, decodeURIComponent(q.url.split("?")[0].split("#")[0])); if (p.endsWith("/")) p += "index.html";
   fs.readFile(p, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "Content-Type": p.endsWith(".js") ? "text/javascript" : p.endsWith(".html") ? "text/html" : "application/octet-stream" }); r.end(d); }); });
 const expand = async (pg) => { if (await pg.locator("#composer.min").count()) await pg.click("#gripBtn"); };
+function loudness(file) { const out = require("child_process").spawnSync("ffmpeg", ["-hide_banner", "-i", file, "-af", "volumedetect", "-vn", "-f", "null", "-"], { encoding: "utf8" }).stderr; const m = out.match(/mean_volume: (-?[\d.]+) dB/); return m ? +m[1] : -999; }
 const fails = []; const ok = (c, m) => { if (!c) { fails.push(m); console.log("FAIL", m); } else console.log("ok", m); };
 const QC = 'Score 9/10.\n```json\n{"product":{"product_name":"Moon","category":"kids"},"seo":{"caption":"c","hashtags":["#k"]},"variations":[{"variation_id":"A","title":"t","hook_formula":"curiosity_gap","segments":[{"start_sec":0,"end_sec":3,"segment_role":"hook","narration":"Hi","visual_type":"ai_generated","on_screen_text":"Hi","sfx_type":"none"}]}]}\n```';
 const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEER\np\n## IMAGE & VISUALS\nv\n## SCENE & EDIT PLAN\ne\n## VOICEOVER & AUDIO\na\n## FINAL REVIEW & QC\n" + QC;
@@ -48,7 +51,7 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   ok(await page.locator(".mx-fab").isHidden(), "home: no floating menu (panel instead)");
   await page.click("#summon"); await page.waitForTimeout(400);
   ok(await page.locator("#drawer").isVisible(), "summon opens the panel");
-  ok(await page.locator("#drawer .di").count() === 13, "panel lists 13 features");
+  ok(await page.locator("#drawer .di").count() === 14, "panel lists 14 features");
   for (const t of ["AI video workspace", "Auto-clip reels", "Video factory progress", "Global Ops globe", "Command center", "HUD and downloads"]) ok((await page.locator("#drawer").innerText()).includes(t), "panel has " + t);
   await page.screenshot({ path: OUT + "/h1-drawer.png" });
   await page.keyboard.press("Escape"); ok(await page.locator("#drawer").isHidden(), "Escape closes the panel");
@@ -112,6 +115,23 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   await page.locator(".run").first().locator("[data-make]").click(); await page.waitForSelector("#viewer[open]", { timeout: 40000 });
   [dl] = await Promise.all([page.waitForEvent("download"), page.click("#vSave")]); await dl.saveAs(OUT + "/cartoon-video." + dl.suggestedFilename().split(".").pop());
   ok(fs.statSync(await dl.path()).size > 100000, "2D cartoon video made: " + Math.round(fs.statSync(await dl.path()).size / 1024) + " KB"); await page.click("#vClose");
+  ok(loudness(OUT + "/cartoon-video." + dl.suggestedFilename().split(".").pop()) > -60, "default music (lullaby for bedtime) is audible");
+  // music: pick a genre, upload a track, search free music (simulated Openverse answer)
+  const rm = page.locator(".run").first();
+  ok(await rm.locator("[data-mkmusic] option").count() >= 15 && (await rm.locator("[data-mkmusic]").inputValue()) === "lullaby", "13 genres offered; bedtime style starts on Lullaby");
+  await rm.locator("[data-mkmusic]").selectOption("lofi"); ok((await page.locator(".run").first().locator("[data-mkmusic]").inputValue()) === "lofi", "genre changed to Lo-fi");
+  let fcm = page.waitForEvent("filechooser"); await page.locator(".run").first().locator("[data-mkupload]").click(); (await fcm).setFiles(FIX + "/song.mp3"); await page.waitForTimeout(600);
+  ok((await page.locator(".run").first().locator("[data-mkmusic]").inputValue()) === "track", "uploaded track selected");
+  await ctx.route("https://api.openverse.org/**", (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ results: [
+    { id: "a1", title: "Night Rain", creator: "Test Artist", url: "http://localhost:8765/__fix/song.mp3", foreign_landing_url: "https://example.org/night-rain", license: "by", license_version: "4.0", license_url: "https://creativecommons.org/licenses/by/4.0/", duration: 6000, source: "jamendo" }] }) }));
+  await page.locator(".run").first().locator("[data-mksearch]").click(); await page.waitForSelector(".ms-row", { timeout: 5000 });
+  ok((await page.locator(".ms-row").first().innerText()).includes("CC BY 4.0"), "search results show the licence");
+  await page.locator("[data-msuse]").first().click(); await page.waitForTimeout(800);
+  ok(/Night Rain.*Test Artist.*CC BY 4.0/.test(await page.locator(".run").first().locator(".make").innerText()), "online track chosen, credit shown");
+  await page.locator(".run").first().locator("[data-make]").click(); await page.waitForSelector("#viewer[open]", { timeout: 40000 });
+  ok(/Music: "Night Rain" by Test Artist \(CC BY 4.0\)/.test(await page.locator("#vCap").innerText()), "artist credit added to the caption");
+  [dl] = await Promise.all([page.waitForEvent("download"), page.click("#vSave")]); await dl.saveAs(OUT + "/track-video." + dl.suggestedFilename().split(".").pop());
+  ok(loudness(OUT + "/track-video." + dl.suggestedFilename().split(".").pop()) > -40, "the chosen track plays in the video"); await page.click("#vClose");
   await expand(page); await page.click('[data-kind="reels"]');
 
   // 4. Long video 1 h 30 min
@@ -241,7 +261,7 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   await dk.close();
 
   // 8c. Whole-app sweep: every page loads without errors, local links resolve, nothing scrolls sideways on a phone
-  const PAGES = ["index.html", "workspace.html", "progress.html", "library.html", "upscaler.html", "globe.html", "hud.html", "command.html", "connectors.html", "install.html", "shadow.html"];
+  const PAGES = ["index.html", "workspace.html", "progress.html", "downloads.html", "library.html", "upscaler.html", "globe.html", "hud.html", "command.html", "connectors.html", "install.html", "shadow.html"];
   const sw = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const spg = await sw.newPage(); const sweepErr = []; spg.on("pageerror", (e) => sweepErr.push(spg.url() + ": " + e.message)); spg.on("console", (m) => m.type() === "error" && !/429|ERR_ABORTED/.test(m.text()) && sweepErr.push(spg.url() + ": " + m.text()));
   const missing = new Set();
@@ -304,6 +324,17 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   [dl] = await Promise.all([pp.waitForEvent("download"), pp.click("#download")]); await dl.saveAs(OUT + "/up-out.png");
   const pngDims = (buf) => [buf.readUInt32BE(16), buf.readUInt32BE(20)]; ok(pngDims(fs.readFileSync(OUT + "/up-out.png")).join("x") === "1920x1080" && /-1080p\.png$/.test(dl.suggestedFilename()), "downloaded file is 1920×1080: " + dl.suggestedFilename());
   await pp.click("#toLib"); await pp.click(".mx-pick [data-ok]"); await pp.waitForTimeout(300); ok(/Saved to your library/.test(await pp.locator(".toast").innerText()), "saved to the library");
+  // 8g. My downloads: everything downloaded is listed, newest first; downloading again moves it back to the top
+  await pp.goto("http://localhost:8765/downloads.html"); await pp.waitForTimeout(400);
+  let names = await pp.locator(".item .nm").allInnerTexts(); const countBefore = names.length;
+  ok(names.length >= 2 && /-1080p\.png$/.test(names[0]), "latest download is first: " + names.slice(0, 3).join(", "));
+  ok((await pp.locator(".item").first().innerText()).includes("LATEST") || (await pp.locator(".item .tag").first().innerText()) === "Latest", "newest is marked Latest");
+  const older = names[names.length - 1];
+  [dl] = await Promise.all([pp.waitForEvent("download"), pp.locator("[data-again]").last().click()]); await pp.waitForTimeout(400);
+  const before = (await pp.locator(".item .nm").allInnerTexts()).length; names = await pp.locator(".item .nm").allInnerTexts(); ok(names[0] === older && names.length === countBefore, "downloading again moves it to the top without a duplicate");
+  await pp.click('[data-f="image"]'); await pp.waitForTimeout(300); ok((await pp.locator(".item .nm").allInnerTexts()).every((n) => /\.(png|jpe?g|webp)$/.test(n)), "filter shows only images"); await pp.click('[data-f="all"]');
+  await pp.screenshot({ path: OUT + "/dl1.png" });
+  await pp.goto("http://localhost:8765/upscaler.html"); await pp.waitForTimeout(300);
   await pp.click("#again").catch(() => {}); await pp.setInputFiles("#fileIn", FIX + "/small.mp4"); await pp.locator("#step2:not([hidden])").waitFor();
   ok((await pp.locator("#info").innerText()).includes("0:03"), "shows video duration");
   await pp.check('input[value="1080p"]'); await pp.click("#start"); await pp.locator("#step4:not([hidden])").waitFor({ timeout: 40000 });
