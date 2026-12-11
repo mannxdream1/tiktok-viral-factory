@@ -9,6 +9,7 @@
 <script src="nav.js" defer></script>
 <title>MmannXdream · AI Video Workspace</title>
 <script src="ai.js"></script>
+<script src="library.js"></script>
 <script src="planner.js"></script>
 <script src="clipstudio.js"></script>
 <script src="editteam.js"></script>
@@ -282,7 +283,7 @@ dialog::backdrop{background:rgba(3,1,8,.7);backdrop-filter:blur(3px)}
 <header>
   <a class="logo" href="index.html" aria-label="Shadow Command home" style="text-decoration:none;color:inherit"><i aria-hidden="true"></i><div>MmannXdream<small>AI video workspace</small></div></a>
   <nav class="pages" data-inline-nav aria-label="Pages">
-    <a href="index.html">Home</a><a href="workspace.html" aria-current="page">Workspace</a><a href="progress.html">Progress</a><a href="globe.html">Globe</a><a href="command.html">Command</a><a href="hud.html">HUD</a><a href="connectors.html">AI connectors</a><a href="install.html">Install</a>
+    <a href="index.html">Home</a><a href="workspace.html" aria-current="page">Workspace</a><a href="progress.html">Progress</a><a href="library.html">Library</a><a href="upscaler.html">Upscaler</a><a href="globe.html">Globe</a><a href="command.html">Command</a><a href="hud.html">HUD</a><a href="connectors.html">AI connectors</a><a href="install.html">Install</a>
   </nav>
   <button class="hbtn" id="settingsBtn" type="button" aria-haspopup="dialog" aria-label="Settings">⚙<span class="lbl"> Settings</span></button>
 </header>
@@ -400,6 +401,7 @@ dialog::backdrop{background:rgba(3,1,8,.7);backdrop-filter:blur(3px)}
     <button type="button" class="btn" id="vFull" title="Full screen (F)">⛶ Full screen</button>
     <button type="button" class="btn pri" id="vSave">Save</button>
     <button type="button" class="btn" id="vCopy">Copy caption</button>
+    <button type="button" class="btn" id="vLib">Save to library</button>
     <button type="button" class="btn" id="vNext" aria-label="Next reel">▶</button>
   </div></div></dialog>
 <dialog id="ytHelp" aria-labelledby="ytT"><div class="dlg"><h2 id="ytT">Install yt-dlp to clip video links</h2>
@@ -465,6 +467,15 @@ function setMin(on, quiet) {
 }
 prompt.value = LS.get("draft", ""); grow();
 $("#gripBtn").onclick = () => setMin(!$("#composer").classList.contains("min"));
+// Bring the prompt box into view and put the cursor in it (used by "New prompt", after the viewer closes, and when typing anywhere).
+function focusPrompt(expand) { if (expand) setMin(false, true); $("#composer").scrollIntoView({ block: "end", behavior: "smooth" }); prompt.focus({ preventScroll: true }); const n = prompt.value.length; try { prompt.setSelectionRange(n, n); } catch (e) {} }
+// Typing anywhere goes to the prompt box (not while typing in another field, a dialog is open, or a shortcut is held).
+addEventListener("keydown", (e) => {
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || e.isComposing) return;
+  const t = e.target; if (t && (t.closest("input,textarea,select,[contenteditable=true],[contenteditable='']") || t.closest("dialog[open]"))) return;
+  if ([...document.querySelectorAll("dialog")].some((d) => d.open)) return;
+  focusPrompt(false);   // the key's character lands in the box
+});
 prompt.addEventListener("input", () => { grow(); LS.set("draft", prompt.value); syncSend(); });
 prompt.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#composer").requestSubmit(); }
@@ -871,7 +882,7 @@ function runHTML(run) {
   return `<article class="run" id="run-${run.id}">
     <div class="run-h"><div style="flex:1"><div class="q">${esc(run.prompt)}</div>
       <div class="meta">${esc(run.routeName)} · ${esc(run.mode === "fast" ? "Fast" : "Full team")} · ${esc(describe(run.opts))}${run.files.length ? " · 📎 " + esc(run.files.join(", ")) : ""}</div></div>
-      <button type="button" class="btn" data-reuse="${run.id}" title="Put this prompt back in the box">Reuse</button><button type="button" class="btn" data-remove="${run.id}" aria-label="Delete this run">✕</button></div>
+      <button type="button" class="btn" data-newprompt="1" title="Write a new prompt">✎ New prompt</button><button type="button" class="btn" data-reuse="${run.id}" title="Put this prompt back in the box">Reuse</button><button type="button" class="btn" data-remove="${run.id}" aria-label="Delete this run">✕</button></div>
     <div class="orch${working ? " busy" : ""}"><span class="sig" aria-hidden="true"></span><span><b>${esc(run.supreme || supreme())}</b> ${working ? "is commanding the team…" : done ? "approved the package." : run.steps.some((s) => s.status === "waiting") ? "is waiting for your answer from " + esc(run.routeName) + "." : "paused the team."}</span></div>
     ${run.handoff && run.steps.some((s) => s.status === "waiting") ? `<div class="handoff"><p class="note" style="color:var(--dim);font-size:13px">Open ${esc(run.routeName)} in a new tab with the full brief. ${run.files.length ? "Attach your files there too. " : ""}When it answers, copy the whole reply and paste it here.</p>
       <div class="row" style="margin:0 0 8px"><a class="btn pri" target="_blank" rel="noopener noreferrer" href="${esc(MXAI.ROUTES[run.route].url(run.handoffPrompt))}">Open ${esc(run.routeName)} with this brief ↗</a><button type="button" class="btn" data-copy="${run.id}">Copy prompt</button></div>
@@ -1033,7 +1044,7 @@ function makeHTML(run) {
       <span class="chip" style="height:34px"><label for="mk-look-${run.id}">Look</label><select id="mk-look-${run.id}" data-mklook="${run.id}"><option value="2d" ${look === "2d" ? "selected" : ""}>2D cartoon</option><option value="3d" ${look === "3d" ? "selected" : ""}>3D world</option><option value="pictures" ${look === "pictures" ? "selected" : ""} ${media.length ? "" : "disabled"}>My pictures</option></select></span>
       <button type="button" class="btn" data-addmedia="${run.id}">Add pictures or clips${media.length ? ` (${media.length})` : ""}</button>
       ${busyHere ? `<button type="button" class="btn pri" data-stopmake="${run.id}">Stop</button>` : `<button type="button" class="btn pri" data-make="${run.id}" ${MXMake.canRecord() ? "" : "disabled"}>Make ${vars.length} video${vars.length === 1 ? "" : "s"}</button>`}
-      ${vars.some((v, k) => madeOut.get(run.id + ":" + k)) ? `<button type="button" class="btn" data-watchmade="${run.id}">▶ Watch</button>` : ""}</div>
+      ${vars.some((v, k) => madeOut.get(run.id + ":" + k)) ? `<button type="button" class="btn" data-watchmade="${run.id}">▶ Watch</button>` : ""}<button type="button" class="btn" data-newprompt="1">✎ New prompt</button></div>
     <div class="made">${vars.map((v, k) => { const o = madeOut.get(run.id + ":" + k); const secs = Math.round(Math.max(0, ...(v.segments || []).map((x) => +x.end_sec || 0)));
       return `<div class="mrow"><span>${esc(v.title || "Video " + (k + 1))} · ${secs} s</span><div class="pb"><i id="mk-p-${run.id}-${k}" style="width:${o ? 100 : 0}%"></i></div>${o ? `<button type="button" class="btn" data-watchmade="${run.id}" data-k="${k}">▶</button><button type="button" class="btn" data-savemade="${run.id}" data-k="${k}">Save</button>` : ""}</div>`; }).join("")}</div>`}
   </div>`;
@@ -1060,6 +1071,7 @@ async function makeVideos(run) {
   makeCtl = null; renderRuns();
   if (done) { toast(`${done} video${done === 1 ? "" : "s"} ready.`); const items = madeItems(run); if (items.length) showItems(items, 0); }
 }
+$("#runs").addEventListener("click", (e) => { if (e.target.closest("[data-newprompt]")) { e.stopPropagation(); focusPrompt(true); } }, true);
 $("#runs").addEventListener("change", (e) => { const t = e.target; if (t.dataset.mklook) { const run = runs.find((r) => r.id === t.dataset.mklook); if (run) { run.make = { ...(run.make || { music: true, captions: true }), look: t.value }; saveRuns(); renderRuns(); } return; } if (!t.dataset.mk) return; const run = runs.find((r) => "run-" + r.id === t.closest(".run").id); if (!run) return;
   run.make = { ...(run.make || { music: true, captions: true }), [t.dataset.mk]: t.checked }; saveRuns(); renderRuns(); });
 $("#runs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
@@ -1181,7 +1193,7 @@ function clipHTML(run) {
   const file = clipVideos.get(run.id); const n = run.clips.filter((c) => c.on).length;
   const head = `<div class="run-h"><div style="flex:1"><div class="q">${esc(run.prompt)}</div>
       <div class="meta">Clip studio · ${esc(describe(run.opts))} · 🎬 ${esc(run.video)}${run.subs ? " + " + esc(run.subs) : ""}</div></div>
-      <button type="button" class="btn" data-remove="${run.id}" aria-label="Delete this run">✕</button></div>
+      <button type="button" class="btn" data-newprompt="1" title="Write a new prompt">✎ New prompt</button><button type="button" class="btn" data-remove="${run.id}" aria-label="Delete this run">✕</button></div>
     <div class="orch${run.status === "finding" || run.status === "rendering" ? " busy" : ""}"><span class="sig" aria-hidden="true"></span><span><b>${esc(run.supreme || supreme())}</b> ${run.status === "downloading" ? "is downloading the video…" : run.status === "finding" ? "is scanning the video for moments…" : run.status === "rendering" ? "is cutting your reels…" : run.status === "error" ? "hit a problem." : `found ${run.clips.length} moments${run.method === "ai" ? " (AI, from the transcript)" : run.method === "transcript" ? " (from the transcript)" : run.method === "audio" ? " (from the audio energy)" : ""}.`}</span></div>`;
   if (!file && run.status !== "downloading" && run.status !== "error") return head + `<div class="cs"><p class="status">The video isn't loaded (it stays on the device and isn't kept after the app closes). Reattach <b>${esc(run.video)}</b> to preview and render.</p><div class="row"><button type="button" class="btn pri" data-reattach="${run.id}">Reattach video</button>${run.clips.length ? `<button type="button" class="btn" data-plan="${run.id}">Download clip plan (.json)</button>` : ""}</div></div>`;
   if (run.status === "downloading") return head + `<div class="cs"><div class="status" id="cs-status-${run.id}"><span class="spin" aria-hidden="true"></span><span>Downloading with yt-dlp on this computer…</span></div><div class="pbar"><i></i></div><div class="row"><button type="button" class="btn" data-cancelyt="${run.id}">Cancel</button></div><p class="status">Only clip videos you own or have permission to use.</p></div>`;
@@ -1279,10 +1291,11 @@ async function fullscreen() {
   catch (e) { toast("Full screen: " + e.message); }
 }
 $("#vClose").onclick = () => $("#viewer").close();
-$("#viewer").addEventListener("close", () => { const v = $("#vVideo"); if (document.pictureInPictureElement !== v) v.pause(); });
+$("#viewer").addEventListener("close", () => { const v = $("#vVideo"); if (document.pictureInPictureElement !== v) v.pause(); setTimeout(() => prompt.focus({ preventScroll: true }), 60); });
 $("#vPrev").onclick = () => stepViewer(-1); $("#vNext").onclick = () => stepViewer(1);
 $("#vPip").onclick = pip; $("#vFull").onclick = fullscreen;
 $("#vSave").onclick = () => { if (!viewing) return; const it = viewing.items[viewing.k]; saveBlob(it.name, it.blob); };
+$("#vLib").onclick = async () => { if (!viewing) return; const it = viewing.items[viewing.k]; try { $("#viewer").close(); const f = await MXLib.saveWithPicker(it.blob, it.name, { from: "workspace" }); if (f) toast("Saved to your library."); } catch (e) { toast("Couldn't save: " + e.message); } };
 $("#vCopy").onclick = () => { if (!viewing) return; const it = viewing.items[viewing.k]; copyText(`${it.caption || it.title || ""}\n\n${(it.hashtags || []).join(" ")}`).then(() => toast("Caption copied."), () => toast("Copy blocked.")); };
 $("#viewer").addEventListener("keydown", (e) => { if (e.target.matches("input,select,textarea")) return;
   if (e.key === "ArrowRight") stepViewer(1); else if (e.key === "ArrowLeft") stepViewer(-1); else if (e.key.toLowerCase() === "f") fullscreen(); else if (e.key.toLowerCase() === "p") pip(); });

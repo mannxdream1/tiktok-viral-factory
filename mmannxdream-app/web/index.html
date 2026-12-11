@@ -102,6 +102,34 @@ body.has-army .ranks .soldier,body.has-army .scene{position:fixed;inset:0;displa
 .av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:700 20px var(--title);color:var(--night);background:linear-gradient(135deg,var(--violet-hi),var(--violet));box-shadow:0 0 16px rgba(155,107,255,.6)}
 .who{flex:1;min-width:0}.who b{display:block;font:600 17px var(--display);letter-spacing:.04em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who small{color:var(--mute);font-size:12px}
+.nmrow{display:flex;align-items:center;gap:6px;min-width:0}.nmrow b{min-width:0}
+.gear{flex:0 0 auto;width:28px;height:28px;border-radius:8px;border:1px solid var(--edge);background:rgba(155,107,255,.12);display:grid;place-items:center;cursor:pointer;padding:0}
+.gear svg{width:16px;height:16px;fill:none;stroke:var(--violet-hi);stroke-width:1.7}.gear:hover,.gear:focus-visible{background:rgba(155,107,255,.3);outline:0}
+.av{overflow:hidden;background-size:cover;background-position:center}.av.img{color:transparent}
+.dbanner{height:96px;margin:-16px -16px -40px;margin-top:calc(-1 * (env(safe-area-inset-top,0px) + 16px));background:linear-gradient(135deg,#2a1858,#0c1a3a) center/cover no-repeat;border-bottom:1px solid var(--edge);mask-image:linear-gradient(#000 60%,transparent)}
+.drawer .dh{position:relative}
+/* Profile settings */
+.pf{border:1px solid var(--edge);border-radius:18px;background:#0c0620;color:var(--ink);padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 24px);font-family:var(--body)}
+.pf::backdrop{background:rgba(3,1,8,.75);backdrop-filter:blur(2px)}
+.pf .in{padding:18px;display:flex;flex-direction:column;gap:14px}
+.pf h2{margin:0;font:600 18px var(--display);letter-spacing:.04em}
+.pf .pv{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--edge)}
+.pf .pv .bn{aspect-ratio:3/1;background:linear-gradient(135deg,#2a1858,#0c1a3a) center/cover no-repeat}
+.pf .pv .row2{display:flex;align-items:flex-end;gap:12px;padding:0 14px 12px;margin-top:-38px}
+.pf .pv .avp{width:76px;height:76px;border-radius:50%;border:3px solid #0c0620;background:linear-gradient(135deg,var(--violet-hi),var(--violet)) center/cover no-repeat;display:grid;place-items:center;font:700 30px var(--title);color:var(--night);flex:0 0 auto}
+.pf .pv .avp.img{color:transparent}.pf .pv b{font:600 16px var(--display);padding-bottom:6px}
+.pf .sec{display:flex;flex-direction:column;gap:8px;border:1px solid rgba(155,107,255,.2);border-radius:14px;padding:12px}
+.pf .sec h3{margin:0;font-size:14px}.pf .sec p{margin:0;color:var(--mute);font-size:12.5px}
+.pf .btns{display:flex;gap:8px;flex-wrap:wrap}
+.pf button.b{font:500 13.5px var(--body);color:var(--ink);border:1px solid var(--edge);background:rgba(40,20,80,.55);border-radius:999px;padding:7px 14px;cursor:pointer}
+.pf button.b:hover{border-color:var(--violet-hi)}.pf button.b.pri{background:linear-gradient(135deg,var(--violet-hi),var(--violet));color:var(--night);border:0;font-weight:700}.pf button.b.bad{color:#ffc2cf;border-color:rgba(255,107,139,.5)}
+.pf button.b:disabled{opacity:.45;cursor:not-allowed}
+.pf .crop{display:flex;flex-direction:column;gap:8px;align-items:center}
+.pf .crop canvas{max-width:100%;border-radius:12px;background:#000;cursor:grab;touch-action:none}.pf .crop canvas.round{border-radius:50%}
+.pf .crop label{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute);width:100%;max-width:420px}.pf .crop input[type=range]{flex:1}
+.pf .bar{height:6px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}.pf .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--violet),var(--tech))}
+.pf .msg{margin:0;font-size:13px;padding:8px 10px;border-radius:10px}.pf .msg.err{background:rgba(255,107,139,.1);border:1px solid rgba(255,107,139,.4);color:#ffd2dc}.pf .msg.ok{background:rgba(94,240,168,.08);border:1px solid rgba(94,240,168,.35);color:#c9ffe6}
+.pf .foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:12px 18px;border-top:1px solid rgba(155,107,255,.18);position:sticky;bottom:0;background:#0c0620}
 .dx{width:36px;height:36px;border-radius:10px;border:1px solid var(--edge);background:none;color:var(--ink);font-size:16px;cursor:pointer}
 .stats{display:flex;flex-direction:column;gap:6px}
 .sr2{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;border-radius:10px;background:rgba(255,255,255,.04);font-size:14px}
@@ -161,7 +189,8 @@ button:focus-visible{outline:2px solid var(--violet-hi);outline-offset:3px}
 
 <div class="scrim" id="scrim" hidden></div>
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dName" hidden data-inline-nav>
-  <div class="dh"><span class="av" aria-hidden="true" id="dAv">M</span><div class="who"><b id="dName">MmannXdream</b><small>Supreme super agent</small></div>
+  <div class="dbanner" id="dBanner" aria-hidden="true"></div>
+  <div class="dh"><span class="av" aria-hidden="true" id="dAv">M</span><div class="who"><span class="nmrow"><b id="dName">MmannXdream</b><button type="button" class="gear" id="dProfile" aria-label="Profile settings" title="Profile settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></span><small>Supreme super agent</small></div>
     <button type="button" class="dx" id="dClose" aria-label="Close">✕</button></div>
   <div class="stats">
     <div class="sr2"><span>Companions awake</span><b>27 / 27</b></div>
@@ -169,12 +198,27 @@ button:focus-visible{outline:2px solid var(--violet-hi);outline-offset:3px}
     <div class="sr2"><span>Clips found</span><b id="stClips">0</b></div>
     <div class="sr2"><span>AI model</span><b id="stModel" class="sm">Built-in planner</b></div>
   </div>
-  <nav class="dl" aria-label="Features"><a class="di" href="workspace.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H4z"/><path d="M8 20h8M12 16v4"/><path d="M10 8.5l4 2.5-4 2.5z"/></svg><span><b>AI video workspace</b><small>Make reels, shorts and long videos with the team</small></span></a><a class="di" href="workspace.html#autoclip"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.6 7.6 20 18M8.6 16.4 20 6"/></svg><span><b>Auto-clip reels</b><small>Cut your long video into reels, in the app</small></span></a><a class="di" href="progress.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span><b>Video factory progress</b><small>Every plan, clip and render on this device</small></span></a><a class="di" href="globe.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span><b>Global Ops globe</b><small>Zoom into teams and agent job cards</small></span></a><a class="di" href="command.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="4.5" cy="6" r="2"/><circle cx="19.5" cy="6" r="2"/><circle cx="12" cy="20.5" r="2"/><path d="M6.3 7.2 9.6 10.4M17.7 7.2l-3.3 3.2M12 15v3.5"/></svg><span><b>Command center</b><small>MmannXdream and both teams</small></span></a><a class="di" href="hud.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h3M8 17h6"/><path d="M15 14l2 2 3-3"/></svg><span><b>HUD and downloads</b><small>Live status and the downloads bay</small></span></a><a class="di" href="connectors.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7V3M15 7V3"/><rect x="6" y="7" width="12" height="7" rx="2"/><path d="M12 14v3a4 4 0 0 1-4 4"/></svg><span><b>AI connectors</b><small>Free AI keys and accounts</small></span></a><a class="di" href="install.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><span><b>Install on other devices</b><small>Mac, Windows, Android, iPhone</small></span></a><a class="di" href="workspace.html#guide"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span><b>Guide</b><small>What every feature does</small></span></a>
+  <nav class="dl" aria-label="Features"><a class="di" href="workspace.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H4z"/><path d="M8 20h8M12 16v4"/><path d="M10 8.5l4 2.5-4 2.5z"/></svg><span><b>AI video workspace</b><small>Make reels, shorts and long videos with the team</small></span></a><a class="di" href="workspace.html#autoclip"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.6 7.6 20 18M8.6 16.4 20 6"/></svg><span><b>Auto-clip reels</b><small>Cut your long video into reels, in the app</small></span></a><a class="di" href="library.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></svg><span><b>File library</b><small>Your folders and saved files</small></span></a><a class="di" href="upscaler.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v3h16v-3"/><path d="M12 15V4M8 8l4-4 4 4"/><path d="M17 11h3v3M7 11H4v3"/></svg><span><b>Upscaler</b><small>Images and videos to 1080p, 4K or 8K</small></span></a><a class="di" href="progress.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span><b>Video factory progress</b><small>Every plan, clip and render on this device</small></span></a><a class="di" href="globe.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span><b>Global Ops globe</b><small>Zoom into teams and agent job cards</small></span></a><a class="di" href="command.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="4.5" cy="6" r="2"/><circle cx="19.5" cy="6" r="2"/><circle cx="12" cy="20.5" r="2"/><path d="M6.3 7.2 9.6 10.4M17.7 7.2l-3.3 3.2M12 15v3.5"/></svg><span><b>Command center</b><small>MmannXdream and both teams</small></span></a><a class="di" href="hud.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h3M8 17h6"/><path d="M15 14l2 2 3-3"/></svg><span><b>HUD and downloads</b><small>Live status and the downloads bay</small></span></a><a class="di" href="connectors.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7V3M15 7V3"/><rect x="6" y="7" width="12" height="7" rx="2"/><path d="M12 14v3a4 4 0 0 1-4 4"/></svg><span><b>AI connectors</b><small>Free AI keys and accounts</small></span></a><a class="di" href="install.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><span><b>Install on other devices</b><small>Mac, Windows, Android, iPhone</small></span></a><a class="di" href="workspace.html#guide"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span><b>Guide</b><small>What every feature does</small></span></a>
     <button type="button" class="di" id="dArmy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l5-8 4 5 3-4 6 7z"/><circle cx="17" cy="6" r="2"/><path d="M3 4h18"/></svg><span><b id="dArmyT">Choose army backdrop</b><small>Your own image, stays on this device</small></span></button>
     <button type="button" class="di" id="dHero"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg><span><b>Choose hero image</b><small>Stays on this device only</small></span></button>
   </nav>
   <a class="enter" href="workspace.html">Enter the workspace <span aria-hidden="true">→</span></a>
 </aside>
+<dialog class="pf" id="pf" aria-labelledby="pfT"><div class="in">
+  <h2 id="pfT">Profile settings</h2>
+  <div class="pv" aria-label="Preview"><div class="bn" id="pfBn"></div><div class="row2"><div class="avp" id="pfAv">M</div><b id="pfName">MmannXdream</b></div></div>
+  <div class="sec"><h3>Profile picture</h3><p>JPG, PNG or WebP, up to 10 MB, at least 200 × 200 px. You crop it to a circle.</p>
+    <div class="btns"><button type="button" class="b" id="pfAvUp">Upload picture</button><button type="button" class="b bad" id="pfAvRm">Remove</button></div></div>
+  <div class="sec"><h3>Background banner</h3><p>JPG, PNG or WebP, up to 10 MB, at least 900 × 300 px. You crop it to 3:1.</p>
+    <div class="btns"><button type="button" class="b" id="pfBnUp">Upload banner</button><button type="button" class="b bad" id="pfBnRm">Remove</button></div></div>
+  <div class="sec crop" id="pfCrop" hidden><h3 id="pfCropT" style="align-self:flex-start">Crop</h3><canvas id="pfCv" aria-label="Drag to move the picture"></canvas>
+    <label for="pfZoom">Zoom <input type="range" id="pfZoom" min="1" max="4" step="0.01" value="1"></label>
+    <div class="btns"><button type="button" class="b" id="pfCropNo">Cancel crop</button><button type="button" class="b pri" id="pfCropOk">Use this crop</button></div></div>
+  <div class="bar" id="pfBar" hidden><i></i></div>
+  <p class="msg" id="pfMsg" hidden role="status"></p>
+  <input type="file" id="pfFile" hidden accept="image/jpeg,image/png,image/webp">
+  <p style="margin:0;color:var(--mute);font-size:12px">Your pictures are stored on this device only.</p>
+</div><div class="foot"><button type="button" class="b" id="pfCancel">Cancel</button><button type="button" class="b pri" id="pfSave">Save changes</button></div></dialog>
 <div class="hud legend" aria-hidden="true">
   <span style="color:var(--violet-hi)"><i style="background:var(--violet-hi)"></i>Super agent</span>
   <span style="color:var(--studio)"><i style="background:var(--studio)"></i>Studio companions · 7</span>
@@ -374,6 +418,72 @@ document.getElementById("dClose").addEventListener("click", closeDrawer); scrim.
 addEventListener("keydown", (e) => { if (drawer.hidden) return; if (e.key === "Escape") closeDrawer();
   if (e.key === "Tab") { const f = [...drawer.querySelectorAll("a,button")]; if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); } } });
 document.getElementById("dHero").addEventListener("click", () => { const b = document.getElementById("mx-pick"); if (b) b.click(); });
+// ---------- profile: picture + banner (kept in this device's storage only) ----------
+const PF = { av: "mx-profile-avatar", bn: "mx-profile-banner" };
+const pfGet = (k) => { try { return localStorage.getItem(PF[k]); } catch (e) { return null; } };
+function applyProfile() {
+  const av = pfGet("av"), bn = pfGet("bn"), dav = document.getElementById("dAv"), dbn = document.getElementById("dBanner");
+  dav.classList.toggle("img", !!av); dav.style.backgroundImage = av ? `url(${av})` : ""; dbn.style.backgroundImage = bn ? `url(${bn})` : "";
+}
+(function profile() {
+  const $p = (id) => document.getElementById(id); const dlg = $p("pf"); let draft = null, mode = null, crop = null;
+  const msg = (t, ok) => { const m = $p("pfMsg"); m.textContent = t || ""; m.hidden = !t; m.className = "msg " + (ok ? "ok" : "err"); };
+  const paint = () => { const av = draft.av, bn = draft.bn; $p("pfAv").classList.toggle("img", !!av); $p("pfAv").style.backgroundImage = av ? `url(${av})` : ""; $p("pfAv").textContent = document.getElementById("dAv").textContent;
+    $p("pfBn").style.backgroundImage = bn ? `url(${bn})` : ""; $p("pfName").textContent = document.getElementById("dName").textContent;
+    $p("pfAvUp").textContent = av ? "Replace picture" : "Upload picture"; $p("pfBnUp").textContent = bn ? "Replace banner" : "Upload banner"; $p("pfAvRm").disabled = !av; $p("pfBnRm").disabled = !bn; };
+  function open() { draft = { av: pfGet("av"), bn: pfGet("bn") }; msg(""); $p("pfCrop").hidden = true; paint(); dlg.showModal(); }
+  document.getElementById("dProfile").addEventListener("click", open);
+  const RULES = { av: { min: [200, 200], out: [400, 400], aspect: 1, label: "profile picture" }, bn: { min: [900, 300], out: [1500, 500], aspect: 3, label: "banner" } };
+  const sniff = async (f) => { const h = [...new Uint8Array(await f.slice(0, 12).arrayBuffer())].map((x) => x.toString(16).padStart(2, "0")).join("");
+    return h.startsWith("ffd8ff") ? "jpg" : h.startsWith("89504e47") ? "png" : h.startsWith("52494646") && h.slice(16, 24) === "57454250" ? "webp" : ""; };
+  function startUpload(which) { mode = which; $p("pfFile").value = ""; $p("pfFile").click(); }
+  $p("pfAvUp").onclick = () => startUpload("av"); $p("pfBnUp").onclick = () => startUpload("bn");
+  $p("pfAvRm").onclick = () => { draft.av = null; paint(); msg("Picture removed. Save to keep this change.", true); };
+  $p("pfBnRm").onclick = () => { draft.bn = null; paint(); msg("Banner removed. Save to keep this change.", true); };
+  $p("pfFile").onchange = async () => {
+    const f = $p("pfFile").files[0]; if (!f) return; const R = RULES[mode]; msg("");
+    if (f.size > 10e6) return msg(`That file is ${(f.size / 1e6).toFixed(1)} MB. The limit is 10 MB.`);
+    const kind = await sniff(f); if (!kind) return msg("Use a JPG, PNG or WebP image.");
+    const bar = $p("pfBar"); bar.hidden = false; const fr = new FileReader();
+    fr.onprogress = (e) => { if (e.lengthComputable) bar.firstElementChild.style.width = (e.loaded / e.total * 100) + "%"; };
+    fr.onerror = () => { bar.hidden = true; msg("Couldn't read that file."); };
+    fr.onload = () => { bar.firstElementChild.style.width = "100%"; const img = new Image();
+      img.onload = () => { setTimeout(() => (bar.hidden = true), 300);
+        if (img.naturalWidth < R.min[0] || img.naturalHeight < R.min[1]) return msg(`That image is ${img.naturalWidth} × ${img.naturalHeight} px. A ${R.label} needs at least ${R.min[0]} × ${R.min[1]} px.`);
+        const ar = img.naturalWidth / img.naturalHeight; if (mode === "bn" && ar < 1.2) msg("Tip: this image is tall, so most of it will be cropped away. A wide image works best for a banner.", true);
+        startCrop(img); };
+      img.onerror = () => { bar.hidden = true; msg("That image couldn't be opened. It may be damaged."); }; img.src = fr.result; };
+    fr.readAsDataURL(f);
+  };
+  function startCrop(img) {
+    const R = RULES[mode]; const cv = $p("pfCv"); const box = Math.min(420, dlg.clientWidth - 70); cv.width = Math.round(box); cv.height = Math.round(box / R.aspect); cv.classList.toggle("round", mode === "av");
+    const cover = Math.max(cv.width / img.naturalWidth, cv.height / img.naturalHeight);
+    crop = { img, cover, z: 1, x: (cv.width - img.naturalWidth * cover) / 2, y: (cv.height - img.naturalHeight * cover) / 2 };
+    $p("pfZoom").value = 1; $p("pfCropT").textContent = mode === "av" ? "Crop your profile picture" : "Crop your banner"; $p("pfCrop").hidden = false; drawCrop(); $p("pfCrop").scrollIntoView({ block: "nearest" });
+  }
+  function clampCrop() { const cv = $p("pfCv"), s = crop.cover * crop.z, w = crop.img.naturalWidth * s, h = crop.img.naturalHeight * s; crop.x = Math.min(0, Math.max(cv.width - w, crop.x)); crop.y = Math.min(0, Math.max(cv.height - h, crop.y)); }
+  function drawCrop() { const cv = $p("pfCv"), g = cv.getContext("2d"), s = crop.cover * crop.z; clampCrop(); g.clearRect(0, 0, cv.width, cv.height); g.imageSmoothingQuality = "high"; g.drawImage(crop.img, crop.x, crop.y, crop.img.naturalWidth * s, crop.img.naturalHeight * s); }
+  $p("pfZoom").oninput = () => { const cv = $p("pfCv"); const old = crop.cover * crop.z; crop.z = +$p("pfZoom").value; const ns = crop.cover * crop.z; const cx = cv.width / 2, cy = cv.height / 2;
+    crop.x = cx - (cx - crop.x) * ns / old; crop.y = cy - (cy - crop.y) * ns / old; drawCrop(); };
+  let drag = null; const cv = $p("pfCv");
+  cv.onpointerdown = (e) => { cv.setPointerCapture(e.pointerId); const r = cv.getBoundingClientRect(); drag = { x: e.clientX, y: e.clientY, k: cv.width / r.width }; cv.style.cursor = "grabbing"; };
+  cv.onpointermove = (e) => { if (!drag || !crop) return; crop.x += (e.clientX - drag.x) * drag.k; crop.y += (e.clientY - drag.y) * drag.k; drag.x = e.clientX; drag.y = e.clientY; drawCrop(); };
+  cv.onpointerup = cv.onpointercancel = () => { drag = null; cv.style.cursor = ""; };
+  cv.onwheel = (e) => { e.preventDefault(); $p("pfZoom").value = Math.max(1, Math.min(4, crop.z * (e.deltaY < 0 ? 1.08 : 0.93))); $p("pfZoom").oninput(); };
+  cv.tabIndex = 0; cv.onkeydown = (e) => { const d = { ArrowLeft: [8, 0], ArrowRight: [-8, 0], ArrowUp: [0, 8], ArrowDown: [0, -8] }[e.key]; if (d) { e.preventDefault(); crop.x += d[0]; crop.y += d[1]; drawCrop(); } };
+  $p("pfCropNo").onclick = () => { $p("pfCrop").hidden = true; crop = null; };
+  $p("pfCropOk").onclick = () => { const R = RULES[mode], cv = $p("pfCv"), k = R.out[0] / cv.width, s = crop.cover * crop.z; const o = document.createElement("canvas"); o.width = R.out[0]; o.height = R.out[1];
+    const g = o.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(crop.img, crop.x * k, crop.y * k, crop.img.naturalWidth * s * k, crop.img.naturalHeight * s * k);
+    draft[mode] = o.toDataURL("image/jpeg", mode === "av" ? 0.9 : 0.86); $p("pfCrop").hidden = true; crop = null; paint(); msg("Looks good? Press Save changes to keep it.", true); };
+  $p("pfCancel").onclick = () => dlg.close();
+  $p("pfSave").onclick = () => {
+    try { for (const k of ["av", "bn"]) { if (draft[k]) localStorage.setItem(PF[k], draft[k]); else localStorage.removeItem(PF[k]); } }
+    catch (e) { return msg("There isn't enough storage on this device to save these pictures. Try a smaller banner, or remove the army backdrop."); }
+    applyProfile(); dlg.close();
+  };
+})();
+applyProfile();
+
 // ---------- your army backdrop (private: kept in this device's storage only) ----------
 const ARMY_KEY = "mx-army-image";
 function applyArmy() {

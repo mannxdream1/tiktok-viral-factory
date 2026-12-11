@@ -32,6 +32,14 @@
       "url": "./workspace.html"
     },
     {
+      "name": "File library",
+      "url": "./library.html"
+    },
+    {
+      "name": "Upscaler",
+      "url": "./upscaler.html"
+    },
+    {
       "name": "Video factory progress",
       "url": "./progress.html"
     },

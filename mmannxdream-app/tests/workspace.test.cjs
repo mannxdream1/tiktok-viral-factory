@@ -16,6 +16,10 @@ if (!fs.existsSync(FIX + "/long.mp4")) require("child_process").execFileSync("ff
   const f = (x) => `00:${String(Math.floor(x / 60)).padStart(2, "0")}:${(x % 60).toFixed(3).padStart(6, "0")}`; const out = ["WEBVTT", "Kind: captions", "Language: en", ""]; let prev = "";
   for (let t = 0, i = 0; t < 718; t += 4, i++) { const line = T[i % T.length]; out.push(`${f(t)} --> ${f(t + 3.99)} align:start position:0%`, (prev ? prev + "\n" : "") + line + "<00:00:01.000><c> ok</c>", "", `${f(t + 3.99)} --> ${f(t + 4)} align:start position:0%`, line, ""); prev = line; }
   fs.writeFileSync(FIX + "/long.en.vtt", out.join("\n")); }
+for (const [n, args] of [["photo.png", ["-f", "lavfi", "-i", "testsrc2=size=640x360", "-frames:v", "1"]], ["banner.png", ["-f", "lavfi", "-i", "testsrc2=size=1600x600", "-frames:v", "1"]],
+  ["small.mp4", ["-f", "lavfi", "-i", "testsrc2=size=320x180:rate=24:duration=3", "-f", "lavfi", "-i", "sine=frequency=500:duration=3", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest"]]])
+  if (!fs.existsSync(FIX + "/" + n)) require("child_process").execFileSync("ffmpeg", ["-loglevel", "error", "-y", ...args, FIX + "/" + n]);
+fs.writeFileSync(FIX + "/fake.png", "this is not an image");
 { const T = ["Welcome back everyone", "So today I want to share", "the biggest mistake I made", "nobody tells you this secret", "why does this happen?", "here is how to fix it", "and that is the truth", "stop doing this right now", "the best lesson I learned", "thanks for watching"];
   const f = (x) => `00:00:${String(Math.floor(x)).padStart(2, "0")},${String(Math.round((x % 1) * 1000)).padStart(3, "0")}`; const out = [];
   for (let i = 1, t = 0; t < 60; i++, t += 3) out.push(`${i}\n${f(t)} --> ${f(Math.min(t + 3, 59.9))}\n${T[i % T.length]}\n`); fs.writeFileSync(FIX + "/sample.srt", out.join("\n")); }
@@ -44,7 +48,7 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   ok(await page.locator(".mx-fab").isHidden(), "home: no floating menu (panel instead)");
   await page.click("#summon"); await page.waitForTimeout(400);
   ok(await page.locator("#drawer").isVisible(), "summon opens the panel");
-  ok(await page.locator("#drawer .di").count() === 11, "panel lists 11 features");
+  ok(await page.locator("#drawer .di").count() === 13, "panel lists 13 features");
   for (const t of ["AI video workspace", "Auto-clip reels", "Video factory progress", "Global Ops globe", "Command center", "HUD and downloads"]) ok((await page.locator("#drawer").innerText()).includes(t), "panel has " + t);
   await page.screenshot({ path: OUT + "/h1-drawer.png" });
   await page.keyboard.press("Escape"); ok(await page.locator("#drawer").isHidden(), "Escape closes the panel");
@@ -91,6 +95,11 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   [dl] = await Promise.all([page.waitForEvent("download"), page.click("#vSave")]); await dl.saveAs(OUT + "/made-video." + dl.suggestedFilename().split(".").pop());
   ok(fs.statSync(await dl.path()).size > 30000 && /video-1\./.test(dl.suggestedFilename()), "made video saved: " + dl.suggestedFilename());
   await page.click("#vNext"); ok((await page.locator("#vMeta").innerText()).startsWith("2 of 2"), "next video in the viewer"); await page.click("#vClose");
+  await page.waitForTimeout(250); ok(await page.evaluate(() => document.activeElement && document.activeElement.id === "prompt"), "closing the viewer puts the cursor in the prompt box");
+  await page.locator(".run").first().locator(".make").click({ position: { x: 5, y: 5 } }); await page.evaluate(() => document.activeElement.blur());
+  await page.keyboard.type("Next idea"); ok((await page.inputValue("#prompt")).endsWith("Next idea"), "typing anywhere goes into the prompt box");
+  await page.fill("#prompt", ""); await page.locator(".run").first().locator(".make [data-newprompt]").click(); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => document.activeElement.id === "prompt" && !document.getElementById("composer").classList.contains("min")), "New prompt opens the box and focuses it");
 
   // 3c. 2D cartoon with characters and dialogue-only captions (no pictures attached)
   await expand(page); await page.click('[data-kind="kids"]'); await page.fill("#optCount", "1"); await page.fill("#optLen", "10");
@@ -232,7 +241,7 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   await dk.close();
 
   // 8c. Whole-app sweep: every page loads without errors, local links resolve, nothing scrolls sideways on a phone
-  const PAGES = ["index.html", "workspace.html", "progress.html", "globe.html", "hud.html", "command.html", "connectors.html", "install.html", "shadow.html"];
+  const PAGES = ["index.html", "workspace.html", "progress.html", "library.html", "upscaler.html", "globe.html", "hud.html", "command.html", "connectors.html", "install.html", "shadow.html"];
   const sw = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const spg = await sw.newPage(); const sweepErr = []; spg.on("pageerror", (e) => sweepErr.push(spg.url() + ": " + e.message)); spg.on("console", (m) => m.type() === "error" && !/429|ERR_ABORTED/.test(m.text()) && sweepErr.push(spg.url() + ": " + m.text()));
   const missing = new Set();
@@ -242,6 +251,64 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   ok(missing.size === 0, "all local links resolve " + [...missing].join(", "));
   ok(sweepErr.length === 0, "no errors on any page: " + sweepErr.join(" | "));
   await sw.close();
+
+  // 8d. Profile settings: gear next to the name, upload + crop + save, validation
+  const pc = await b.newContext({ viewport: { width: 1280, height: 860 }, acceptDownloads: true }); const pp = await pc.newPage(); watch(pp);
+  await pp.goto("http://localhost:8765/index.html"); await pp.click("#summon"); await pp.waitForTimeout(300);
+  ok(await pp.locator("#dProfile").isVisible(), "profile gear next to the name");
+  await pp.click("#dProfile"); ok(await pp.locator("#pf[open]").count() === 1, "profile settings open");
+  let fc = pp.waitForEvent("filechooser"); await pp.click("#pfAvUp"); (await fc).setFiles(ROOT + "/icons/favicon-32.png"); await pp.waitForTimeout(500);
+  ok(/at least 200 × 200/.test(await pp.locator("#pfMsg").innerText()), "too-small picture rejected with a clear message");
+  fc = pp.waitForEvent("filechooser"); await pp.click("#pfAvUp"); (await fc).setFiles(FIX + "/fake.png"); await pp.waitForTimeout(400);
+  ok(/JPG, PNG or WebP/.test(await pp.locator("#pfMsg").innerText()), "non-image rejected even with a .png name");
+  fc = pp.waitForEvent("filechooser"); await pp.click("#pfAvUp"); (await fc).setFiles(ROOT + "/icons/icon-512.png"); await pp.locator("#pfCrop:not([hidden])").waitFor();
+  const cvb = await pp.locator("#pfCv").boundingBox(); await pp.mouse.move(cvb.x + cvb.width / 2, cvb.y + cvb.height / 2); await pp.mouse.down(); await pp.mouse.move(cvb.x + cvb.width / 2 - 40, cvb.y + cvb.height / 2); await pp.mouse.up();
+  await pp.fill("#pfZoom", "1.6"); await pp.locator("#pfZoom").dispatchEvent("input"); await pp.click("#pfCropOk");
+  ok((await pp.locator("#pfAv").getAttribute("style") || "").includes("data:image/jpeg"), "cropped picture shows in the preview");
+  fc = pp.waitForEvent("filechooser"); await pp.click("#pfBnUp"); (await fc).setFiles(FIX + "/banner.png"); await pp.locator("#pfCrop:not([hidden])").waitFor(); await pp.click("#pfCropOk");
+  await pp.screenshot({ path: OUT + "/pf1-settings.png" });
+  await pp.click("#pfCancel"); ok(!(await pp.evaluate(() => localStorage.getItem("mx-profile-avatar"))), "Cancel keeps nothing");
+  await pp.click("#dProfile"); fc = pp.waitForEvent("filechooser"); await pp.click("#pfAvUp"); (await fc).setFiles(ROOT + "/icons/icon-512.png"); await pp.locator("#pfCrop:not([hidden])").waitFor(); await pp.click("#pfCropOk");
+  fc = pp.waitForEvent("filechooser"); await pp.click("#pfBnUp"); (await fc).setFiles(FIX + "/banner.png"); await pp.locator("#pfCrop:not([hidden])").waitFor(); await pp.click("#pfCropOk"); await pp.click("#pfSave");
+  ok(await pp.evaluate(() => { const a = localStorage.getItem("mx-profile-avatar"), bn = localStorage.getItem("mx-profile-banner"); return !!a && !!bn && document.getElementById("dAv").classList.contains("img"); }), "Save stores picture + banner and shows them");
+  await pp.reload(); await pp.click("#summon"); await pp.waitForTimeout(400); ok(await pp.evaluate(() => document.getElementById("dAv").style.backgroundImage.includes("data:image")), "profile picture kept after reload");
+  await pp.screenshot({ path: OUT + "/pf2-panel.png" });
+  await pp.click("#dProfile"); await pp.click("#pfAvRm"); await pp.click("#pfSave"); ok(!(await pp.evaluate(() => localStorage.getItem("mx-profile-avatar"))), "Remove + Save clears the picture");
+  // 8e. File library: folders and files
+  await pp.goto("http://localhost:8765/library.html"); await pp.waitForTimeout(300);
+  await pp.click("#newFolder"); await pp.fill("#nameIn", "Reels"); await pp.click("#nameOk"); await pp.waitForTimeout(200);
+  ok(await pp.locator(".card.folder").count() === 1, "new folder created");
+  await pp.click("#newFolder"); await pp.fill("#nameIn", "reels"); await pp.click("#nameOk"); await pp.waitForTimeout(200); ok(/already here/.test(await pp.locator(".toast").innerText()), "duplicate folder name refused");
+  await pp.locator(".card.folder [data-open]").first().click(); await pp.waitForTimeout(200);
+  await pp.setInputFiles("#upIn", [FIX + "/photo.png", FIX + "/small.mp4"]); await pp.waitForTimeout(600);
+  ok(await pp.locator(".card:not(.folder)").count() === 2, "uploaded 2 files into the folder");
+  ok((await pp.locator("#crumbs").innerText()).includes("Reels"), "breadcrumb shows the folder");
+  await pp.screenshot({ path: OUT + "/lib1.png" });
+  await pp.locator("[data-rn]").first().click(); await pp.fill("#nameIn", "renamed-clip.mp4"); await pp.click("#nameOk"); await pp.waitForTimeout(200);
+  ok((await pp.locator(".card:not(.folder) .nm").allInnerTexts()).includes("renamed-clip.mp4"), "file renamed");
+  [dl] = await Promise.all([pp.waitForEvent("download"), pp.locator("[data-dl]").first().click()]); ok(fs.statSync(await dl.path()).size > 1000, "file downloads from the library");
+  await pp.locator("[data-mv]").first().click(); await pp.click(".mx-pick [data-ok]"); await pp.waitForTimeout(300);
+  ok(await pp.locator(".card:not(.folder)").count() === 1, "file moved out to the top level");
+  await pp.click('[data-go=""]'); await pp.waitForTimeout(200); await pp.locator("[data-delf]").click(); await pp.click("#cfYes"); await pp.waitForTimeout(300);
+  ok(await pp.locator(".card.folder").count() === 0 && await pp.locator(".card").count() === 1, "folder and its contents deleted, moved file kept");
+  // 8f. Upscaler: image to 1080p with before/after, download, save to library; video to 1080p
+  await pp.goto("http://localhost:8765/upscaler.html"); await pp.waitForTimeout(300);
+  await pp.setInputFiles("#fileIn", FIX + "/fake.png"); await pp.waitForTimeout(300); ok(/isn't a supported image or video/.test(await pp.locator("#pickErr").innerText()), "upscaler rejects a fake image");
+  await pp.setInputFiles("#fileIn", FIX + "/photo.png"); await pp.locator("#step2:not([hidden])").waitFor();
+  ok((await pp.locator("#info").innerText()).includes("640 × 360"), "shows original dimensions");
+  ok((await pp.locator("#res").innerText()).includes("1920 × 1080") && (await pp.locator("#res").innerText()).includes("7680 × 4320"), "shows output sizes for 1080p, 4K and 8K");
+  await pp.check('input[value="1080p"]'); await pp.click("#start"); await pp.locator("#step4:not([hidden])").waitFor({ timeout: 30000 });
+  ok((await pp.locator("#outInfo").innerText()).includes("1920 × 1080"), "image upscaled to 1920 × 1080 (aspect kept)");
+  ok(await pp.locator("#cmp").count() === 1, "before/after comparison shown");
+  await pp.screenshot({ path: OUT + "/up1.png", fullPage: true });
+  [dl] = await Promise.all([pp.waitForEvent("download"), pp.click("#download")]); await dl.saveAs(OUT + "/up-out.png");
+  const pngDims = (buf) => [buf.readUInt32BE(16), buf.readUInt32BE(20)]; ok(pngDims(fs.readFileSync(OUT + "/up-out.png")).join("x") === "1920x1080" && /-1080p\.png$/.test(dl.suggestedFilename()), "downloaded file is 1920×1080: " + dl.suggestedFilename());
+  await pp.click("#toLib"); await pp.click(".mx-pick [data-ok]"); await pp.waitForTimeout(300); ok(/Saved to your library/.test(await pp.locator(".toast").innerText()), "saved to the library");
+  await pp.click("#again").catch(() => {}); await pp.setInputFiles("#fileIn", FIX + "/small.mp4"); await pp.locator("#step2:not([hidden])").waitFor();
+  ok((await pp.locator("#info").innerText()).includes("0:03"), "shows video duration");
+  await pp.check('input[value="1080p"]'); await pp.click("#start"); await pp.locator("#step4:not([hidden])").waitFor({ timeout: 40000 });
+  ok((await pp.locator("#outInfo").innerText()).includes("1920 × 1080"), "video upscaled to 1920 × 1080");
+  await pc.close();
 
   // 9. Mobile layout
   const m = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
