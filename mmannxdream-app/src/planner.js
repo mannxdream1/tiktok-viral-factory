@@ -55,7 +55,7 @@
   }[role] ?? (kids ? `A soft, simple moment in the story (${role}).` : `Point ${role.replace("beat ", "")}: one concrete example about ${topic}.`));
 
   // ---------- dialogue: what the characters actually say (captions show only this) ----------
-  const subjectOf = (p) => { const m = String(p || "").match(/\babout\s+(.+?)(?:\s+for\s+(?:kids|children|ages?|toddlers)|[,.!?\n]|$)/i); const t = m ? m[1] : topicOf(p); return t.replace(/^(a|an|the)\s+/i, "").trim() || "this"; };
+  const subjectOf = (p) => { const m = String(p || "").match(/\babout\s+(.+?)(?:\s+for\s+(?:kids|children|ages?|toddlers)|[,.!?\n]|$)/i); const t = (m ? m[1] : topicOf(p)).replace(/\(([^)]*)\)/g, (x, a) => /\d/.test(a) ? " " : x).replace(/\s+/g, " "); return t.replace(/^(a|an|the)\s+/i, "").trim() || "this"; };
   const KID_LINES = [
     ["friend", "Look up! The sky is full of twinkly stars."], ["hero", "Wow, they're so bright tonight!"], ["friend", "Let's count them together. One, two, three…"], ["hero", "Four, five… *yawn* six…"],
     ["friend", "Listen. Can you hear the crickets singing?"], ["hero", "They sound so soft and sleepy."], ["friend", "Take a big slow breath with me."], ["hero", "In… and out. I feel cozy now."],
@@ -82,7 +82,8 @@
   }
 
   const titleOf = (idea, hook, kids) => { const subj = subjectOf(idea).split(/\s+/); const h = String(hook).replace(/[.!?…]+$/, "").split(/\s+/);
-    return kids || h.length > 6 ? cap(subj.slice(0, 5).join(" ")) : h.join(" "); };
+    const t = kids || h.length > 6 ? cap(subj.slice(0, 5).join(" ")) : h.join(" ");
+    return t.replace(/\(([^)]*)\)/g, (m, a) => /\d/.test(a) ? " " : m).replace(/\b\d+\s+s\b|\b\d+(\.\d+)?\s*(secs?|seconds?|mins?|minutes?)\b/gi, " ").replace(/[()]/g, " ").replace(/\s+/g, " ").trim().replace(/(\s+(a|an|the|of|and|or|to|in|on|at|with|for|my|your|who|that))+$/i, "") || cap(subj.join(" ")); };
 
   function plan(opts, idea, supreme) {
     const st = STYLE[opts.style] || STYLE.Cinematic; const topic = topicOf(idea); const kids = /kids/i.test(opts.style) || opts.type === "kids";

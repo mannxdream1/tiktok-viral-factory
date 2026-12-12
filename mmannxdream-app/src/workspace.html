@@ -136,6 +136,9 @@ dialog.gal{width:min(1120px,calc(100vw - 24px));max-height:calc(100vh - 24px);ba
 .vstage video{max-width:100%;max-height:min(68vh,720px);display:block}
 .vcap{margin:0;font-size:13.5px;color:var(--txt)}.vcap span{color:var(--cyan)}
 .vbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.hdopts{display:grid;gap:8px;margin-top:10px}.hdopts .hdo{display:flex;gap:10px;align-items:flex-start;margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;color:var(--txt)}
+.hdopts .hdo:has(input:checked){border-color:rgba(63,224,255,.7);background:rgba(63,224,255,.08)}.hdopts .hdo small{display:block;color:var(--dim);font-size:12px;margin-top:2px}.hdopts .hdo input{margin-top:3px}
+.hdtxt{width:190px;border:0;background:transparent;color:var(--txt);font:inherit;font-size:12.5px;outline:none}.hdauto{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim);font-size:12px}
 .team{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:rgba(155,107,255,.07)}
 .team b{font-size:13px;margin-right:4px}.team .ag2{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
 .team .ag2.done{color:var(--ok);border-color:rgba(94,240,168,.4)}.team .ag2.run{color:var(--cyan);border-color:rgba(63,224,255,.45)}
@@ -425,6 +428,7 @@ dialog::backdrop{background:rgba(3,1,8,.7);backdrop-filter:blur(3px)}
     <button type="button" class="btn" id="vPrev" aria-label="Previous reel">◀</button>
     <button type="button" class="btn" id="vPip" title="Keeps playing in a small floating window (P)">⧉ Picture-in-picture</button>
     <button type="button" class="btn" id="vFull" title="Full screen (F)">⛶ Full screen</button>
+    <button type="button" class="btn" id="vHead" hidden title="Edit or remove the headline, then remake">✎ Headline</button>
     <button type="button" class="btn pri" id="vSave">Save</button>
     <button type="button" class="btn" id="vCopy">Copy caption</button>
     <button type="button" class="btn" id="vLib">Save to library</button>
@@ -438,6 +442,13 @@ dialog::backdrop{background:rgba(3,1,8,.7);backdrop-filter:blur(3px)}
   <div id="msList" class="ms-list"></div>
   <p class="note" style="margin:0;color:var(--dim);font-size:12px">Always credit the artist; the app adds the credit to your caption. Popular songs from Spotify or YouTube are copyrighted and aren't in this search.</p></div></dialog>
 <dialog id="gallery" class="gal" aria-label="Templates"><div class="gh"><b style="font-size:16px">✨ Templates</b><div class="tabs" id="galTabs" role="tablist" aria-label="Template categories"></div><button type="button" class="dx" id="galClose" aria-label="Close" style="width:36px;height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:none;color:#fff;cursor:pointer">✕</button></div><div class="grid" id="galGrid"></div></dialog>
+<dialog id="headDlg" style="width:min(520px,calc(100vw - 24px))" aria-labelledby="hdT"><div class="dlg"><h2 id="hdT">Headline</h2><p class="note">The big words at the top of the video.</p>
+  <div class="hdopts" role="radiogroup" aria-label="Headline">
+    <label class="hdo"><input type="radio" name="hdMode" value="auto"> <span><b>Auto</b><small id="hdAuto"></small></span></label>
+    <label class="hdo"><input type="radio" name="hdMode" value="custom"> <span><b>My own</b><small>Type the words you want</small></span></label>
+    <input type="text" id="hdText" maxlength="90" placeholder="e.g. Bunny's sleepy night" aria-label="Your headline">
+    <label class="hdo"><input type="radio" name="hdMode" value="off"> <span><b>None</b><small>No headline, just the story and captions</small></span></label></div>
+  <div class="row" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn" id="hdCancel">Cancel</button><button type="button" class="btn pri" id="hdRemake">Remake video</button></div></div></dialog>
 <dialog id="brandDlg" style="width:min(1100px,calc(100vw - 24px))" aria-labelledby="bkT"><div class="dlg"><h2 id="bkT">Brand kit</h2><p class="note">Logo, colours, fonts and a brand board. Everything stays on this device.</p>
   <div class="bk"><div><label for="bkName">Brand name</label><input type="text" id="bkName" maxlength="40" placeholder="Little Sunshine Sleep">
   <label for="bkTag">Tagline</label><input type="text" id="bkTag" maxlength="80" placeholder="Calm stories for sleepy heads">
@@ -640,6 +651,7 @@ const INFO = {
   voice: "<b>Voice-over</b>: the characters speak their lines.<ul><li><b>Auto</b> gives every character its own voice (Bunny, Moon, Star and the narrator all sound different) in the script's language.</li><li>Or pick one voice for the whole video. <b>Speed</b> makes it slower or faster; <b>Preview voice</b> plays a line.</li><li><b>HD voices</b>: 54 natural voices (English US/UK, Hindi, Spanish, French, Italian, Portuguese, Japanese, Mandarin), free and offline, from the <code>mxvoice</code> voice server on your computer.</li><li><b>Phone voices</b> (Android app) and <b>computer voices</b> (Mac/Windows app) work with nothing to install.</li></ul>A scene is made longer if its line needs more time, and the music gets quieter under the voice.",
   templates: "<b>Templates</b> set everything up for a kind of video in one tap: type, count, length, aspect, style, look, music, filter and caption style. Marketing (ad multiplier, UGC videos, shorts), explainers (editorial motion graphics, faceless videos), kids and cartoon, and apps (brand kit, website, filters). <b>Free mode</b> clears the template. You can still change any setting afterwards.",
   filter: "<b>Filter</b>: a colour look for the whole video: cinematic, teal & orange, warm, cool, vivid, pastel, dreamy glow, vintage film, retro 70s, VHS, neon, matte fade, sepia, black & white, film noir, light leak or bright & cheerful. <b>Strength</b> sets how strong it is. For single pictures or clips, use the <b>Filters</b> page.",
+  headline: "<b>Headline</b>: the big words at the top of the video. <b>Auto</b> uses the title from the script, <b>My own</b> lets you type it, <b>None</b> removes it. Already made the video? Press <b>✎ Headline</b> under the video to change it and remake.",
   capstyle: "<b>Caption style</b>: <b>Classic</b> shows the speaker's name and big word-by-word captions in the middle. <b>UGC top</b> shows bold white captions near the top, like phone-made social videos.",
   music: "<b>Music</b> for your video.<ul><li><b>Made in the app</b>: 13 genres (lullaby, lo-fi, cinematic, pop, hip-hop, electronic, acoustic, ambient, synthwave, cartoon, suspense, Indian, inspiring), generated fresh every time: free and copyright-free. Press <b>Preview music</b> to hear 8 seconds.</li><li><b>Upload music</b>: your own MP3, WAV, M4A or OGG (only music you own or have rights to).</li><li><b>Search free music</b>: Creative Commons tracks from Openverse that allow commercial use; the artist credit is added to your caption.</li></ul>The music fades in and out and loops if it's shorter than the video.",
   make: "<b>Make the video</b> turns the team's script into finished videos right here.<ul><li><b>2D cartoon</b>: characters drawn in code (bunny, cat, bear, fox, owl, dino, robot, kid, moon, star) in a scene that fits the story (night sky, meadow, space, underwater, city, bedroom, studio). They blink, look at each other and their mouths move on their own lines; the camera frames wide, medium and close-ups.</li><li><b>3D world</b>: the same characters in a 3D world (Three.js) with a slow camera orbit.</li><li><b>My pictures</b>: your photos or clips with slow zoom.</li></ul>Captions show only what is said, 1–3 words at a time with a speaker tag; emoji captions add a matching emoji. Music and transitions are generated. It records in real time. Spoken voiceover needs the video factory on a computer.",
@@ -1122,6 +1134,7 @@ function makeHTML(run) {
       <label class="chip" style="height:34px"><input type="checkbox" data-mk="emoji" ${mk.emoji !== false ? "checked" : ""}> Emoji captions</label>
       <span class="chip" style="height:34px"><label for="mk-look-${run.id}">Look</label><select id="mk-look-${run.id}" data-mklook="${run.id}"><option value="2d" ${look === "2d" ? "selected" : ""}>2D cartoon</option><option value="3d" ${look === "3d" ? "selected" : ""}>3D world</option><option value="motion" ${look === "motion" ? "selected" : ""}>Motion graphics</option><option value="pictures" ${look === "pictures" ? "selected" : ""} ${media.length ? "" : "disabled"}>My pictures</option></select></span>
       ${filterHTML(run)}
+      ${headHTML(run)}
       <button type="button" class="btn" data-addmedia="${run.id}">Add pictures or clips${media.length ? ` (${media.length})` : ""}</button>
       ${busyHere ? `<button type="button" class="btn pri" data-stopmake="${run.id}">Stop</button>` : `<button type="button" class="btn pri" data-make="${run.id}" ${MXMake.canRecord() ? "" : "disabled"}>Make ${vars.length} video${vars.length === 1 ? "" : "s"}</button>`}
       ${vars.some((v, k) => madeOut.get(run.id + ":" + k)) ? `<button type="button" class="btn" data-watchmade="${run.id}">▶ Watch</button>` : ""}<button type="button" class="btn" data-newprompt="1">✎ New prompt</button></div>
@@ -1230,6 +1243,37 @@ function filterHTML(run) {
 $("#runs").addEventListener("change", (e) => { const t = e.target; const id = t.dataset.mkfilter || t.dataset.mkcap; if (!id) return; e.stopPropagation(); const run = runs.find((r) => r.id === id); if (!run) return;
   run.make = { ...(run.make || { music: true, captions: true }), [t.dataset.mkfilter ? "filter" : "cap"]: t.value }; saveRuns(); renderRuns(); }, true);
 $("#runs").addEventListener("input", (e) => { const t = e.target; if (!t.dataset.mkfk) return; const run = runs.find((r) => r.id === t.dataset.mkfk); if (run) { run.make = { ...(run.make || { music: true, captions: true }), fk: +t.value }; saveRuns(); } });
+
+// ---------- headline: auto, my own words, or none ----------
+function autoHead(run) { const v = variationsOf(run)[0]; const sg = v && (v.segments || [])[0]; return MXMake.cleanHead(sg && sg.on_screen_text) || (sg && sg.on_screen_text ? MXMake.cleanHead(v.title) : ""); }
+function setHead(run, mode, text) { run.make = { ...(run.make || { music: true, captions: true }), head: mode, ...(text !== undefined ? { headText: text } : {}) }; saveRuns(); }
+function headHTML(run) {
+  const mk = run.make || {}; const m = mk.head || "auto"; const a = autoHead(run);
+  return `<span class="chip" style="height:34px"><label for="mk-h-${run.id}">Headline</label><select id="mk-h-${run.id}" data-mkhead="${run.id}"><option value="auto" ${m === "auto" ? "selected" : ""}>Auto</option><option value="custom" ${m === "custom" ? "selected" : ""}>My own</option><option value="off" ${m === "off" ? "selected" : ""}>None</option></select><button type="button" class="info" data-info="headline" aria-label="About: headline">i</button></span>` +
+    (m === "custom" ? `<span class="chip" style="height:34px"><input type="text" class="hdtxt" id="mk-ht-${run.id}" data-mkheadtext="${run.id}" maxlength="90" value="${esc(mk.headText ?? a)}" placeholder="Type your headline" aria-label="Headline text"></span>`
+      : m === "auto" ? `<span class="chip hdauto" style="height:34px" title="${esc(a)}">${a ? "“" + esc(a) + "”" : "no headline in this script"}</span>` : "");
+}
+$("#runs").addEventListener("change", (e) => { const t = e.target; if (!t.dataset.mkhead) return; e.stopPropagation(); const run = runs.find((r) => r.id === t.dataset.mkhead); if (!run) return;
+  setHead(run, t.value, t.value === "custom" && (run.make || {}).headText === undefined ? autoHead(run) : undefined); renderRuns();
+  if (t.value === "custom") { const i = $("#mk-ht-" + run.id); if (i) { i.focus(); i.select(); } } }, true);
+$("#runs").addEventListener("input", (e) => { const t = e.target; if (!t.dataset.mkheadtext) return; const run = runs.find((r) => r.id === t.dataset.mkheadtext); if (run) setHead(run, "custom", t.value); });
+let headRun = null;
+function openHeadDlg(run) {
+  headRun = run; const mk = run.make || {}; const m = mk.head || "auto"; const a = autoHead(run);
+  $("#hdAuto").textContent = a ? "“" + a + "”" : "This script has no headline"; $("#hdText").value = mk.headText ?? a;
+  document.querySelectorAll('[name="hdMode"]').forEach((r) => { r.checked = r.value === m; }); $("#headDlg").showModal();
+  if (m === "custom") { $("#hdText").focus(); $("#hdText").select(); }
+}
+$("#hdText").addEventListener("input", () => { document.querySelector('[name="hdMode"][value="custom"]').checked = true; });
+$("#hdText").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("#hdRemake").click(); } });
+$("#hdCancel").onclick = () => $("#headDlg").close();
+$("#hdRemake").onclick = () => {
+  const run = headRun; if (!run) return; const m = (document.querySelector('[name="hdMode"]:checked') || {}).value || "auto"; const txt = $("#hdText").value.trim();
+  if (m === "custom" && !txt) { toast("Type a headline, or pick None."); $("#hdText").focus(); return; }
+  setHead(run, m, m === "custom" ? txt : undefined); $("#headDlg").close(); if ($("#viewer").open) $("#viewer").close(); renderRuns();
+  if (makeCtl || renderCtl) return toast("Saved. Press Make when the current video finishes."); makeVideos(run);
+};
+$("#vHead").onclick = () => { const it = viewing && viewing.items[viewing.k]; const run = it && runs.find((r) => r.id === it.runId); if (run) openHeadDlg(run); };
 
 // ---------- brand kit maker ----------
 const VIBES = {
@@ -1406,7 +1450,7 @@ $("#msList").addEventListener("click", async (e) => {
 function castNames(run) { const j = extractJSON(run) || {}; const c = (j.cast && j.cast.length ? j.cast : MXAnim.cast(run.prompt, run.opts.type, run.opts.style)); return c.map((x) => x.name).join(", "); }
 function madeItems(run) {
   const vars = variationsOf(run); const j = extractJSON(run) || {}; const base = slug(run.prompt.split("\n")[0]);
-  return vars.map((v, k) => ({ v, k, o: madeOut.get(run.id + ":" + k) })).filter((x) => x.o).map(({ v, k, o }) => ({ key: k, url: o.url, blob: o.blob, ext: o.ext, title: v.title || `Video ${k + 1}`,
+  return vars.map((v, k) => ({ v, k, o: madeOut.get(run.id + ":" + k) })).filter((x) => x.o).map(({ v, k, o }) => ({ runId: run.id, key: k, url: o.url, blob: o.blob, ext: o.ext, title: v.title || `Video ${k + 1}`,
     caption: ((j.seo && j.seo.caption) || "") + (musicSel(run) === "track" && runMusic.get(run.id) && runMusic.get(run.id).credit ? "\n" + runMusic.get(run.id).credit : ""), hashtags: (j.seo && j.seo.hashtags) || [], meta: `${Math.round(o.seconds)} s · ${run.opts.aspect}`, name: `${base}-video-${k + 1}.${o.ext}` }));
 }
 async function makeVideos(run) {
@@ -1417,7 +1461,7 @@ async function makeVideos(run) {
     if (makeCtl.ctl.signal.aborted) break;
     const mk = run.make || {}; const media = runMedia.get(run.id) || []; const j = extractJSON(run) || {};
     try { const r = await MXMake.render(vars[k], { aspect: run.opts.aspect, res: run.opts.res, style: run.opts.style, type: run.opts.type, prompt: run.prompt, cast: (j.cast || []).filter((c) => c && MXAnim.KINDS[c.kind]),
-        look: mk.look || (media.length ? "pictures" : "2d"), filter: { id: mk.filter || "none", k: mk.fk ?? 0.8 }, capStyle: mk.cap || "classic", media: (mk.look || (media.length ? "pictures" : "2d")) === "pictures" ? media : [], captions: mk.captions !== false, emoji: mk.emoji !== false,
+        look: mk.look || (media.length ? "pictures" : "2d"), filter: { id: mk.filter || "none", k: mk.fk ?? 0.8 }, capStyle: mk.cap || "classic", headline: { mode: mk.head || "auto", text: mk.headText ?? autoHead(run) }, media: (mk.look || (media.length ? "pictures" : "2d")) === "pictures" ? media : [], captions: mk.captions !== false, emoji: mk.emoji !== false,
         voice: voiceOpts(run),
         music: (() => { const sel = musicSel(run), vol = mk.vol ?? 0.8; return sel === "none" ? { mode: "none" } : sel === "track" ? { mode: "track", track: runMusic.get(run.id).blob, volume: vol } : { mode: "genre", genre: sel, volume: vol }; })() },
         (f, msg) => { if (makeCtl) makeCtl.prog = (k + f) / vars.length; const b = $(`#mk-p-${run.id}-${k}`); if (!b) return; b.style.width = Math.round(f * 100) + "%"; const lab = b.parentElement.previousElementSibling; if (lab) { if (!lab.dataset.base) lab.dataset.base = lab.textContent; lab.textContent = msg ? lab.dataset.base + " · " + msg : lab.dataset.base; } }, makeCtl.ctl.signal);
@@ -1627,7 +1671,7 @@ function openViewer(run, i) { const items = clipItems(run); if (!items.length) r
 function showItems(items, k) {
   viewing = { items, k }; const it = items[k]; const v = $("#vVideo");
   v.src = it.url;
-  $("#vTitle").textContent = it.title;
+  $("#vTitle").textContent = it.title; $("#vHead").hidden = !it.runId;
   $("#vMeta").textContent = `${items.length > 1 ? `${k + 1} of ${items.length} · ` : ""}${it.meta} · ${it.ext.toUpperCase()}`;
   $("#vCap").innerHTML = it.caption ? `${esc(it.caption)} <span>${esc((it.hashtags || []).join(" "))}</span>` : "";
   $("#vPip").hidden = !(document.pictureInPictureEnabled || v.webkitSupportsPresentationMode || (NATIVE && NATIVE.pipAvailable && NATIVE.pipAvailable()));

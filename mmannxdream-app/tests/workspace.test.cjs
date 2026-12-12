@@ -385,7 +385,13 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   ok(await tr.locator("[data-mkfilter] option").count() >= 18, "filter list has 18 looks");
   await tr.locator("[data-mkfilter]").selectOption("vintage"); await tr.locator("[data-make]").click(); await tp.waitForSelector("#viewer[open]", { timeout: 90000 });
   let [tdl] = await Promise.all([tp.waitForEvent("download"), tp.click("#vSave")]); ok(fs.statSync(await tdl.path()).size > 100000, "motion video with vintage filter made");
+  ok(await tp.locator("#vHead").isVisible(), "viewer has the Headline button");
+  await tp.click("#vHead"); ok(await tp.locator("#headDlg").isVisible(), "headline dialog opens"); await tp.click("#hdCancel");
+  ok(await tp.evaluate(() => MXMake.cleanHead("30 s)") === "" && MXMake.cleanHead("Bunny and Moon (30 s)") === "Bunny and Moon" && MXMake.cleanHead("The 60s were wild") === "The 60s were wild"), "auto headline drops lengths like (30 s)");
   await tp.click("#vClose");
+  await tr.locator("[data-mkhead]").selectOption("custom"); ok(await tp.evaluate(() => !!document.activeElement.dataset.mkheadtext), "My own headline focuses the text box");
+  await tp.keyboard.press("Control+A"); await tp.keyboard.type("My headline"); ok((await tr.locator("[data-mkheadtext]").inputValue()) === "My headline", "own headline typed");
+  await tr.locator("[data-mkhead]").selectOption("off"); ok((await tr.locator("[data-mkhead]").inputValue()) === "off", "headline can be turned off");
   await tp.click("#tplBtn"); await tp.click('#galTabs [data-cat="apps"]'); await tp.click('[data-tpl="brandkit"]'); await tp.fill("#bkName", "Test Brand"); await tp.waitForTimeout(300);
   [tdl] = await Promise.all([tp.waitForEvent("download"), tp.click("#bkPng")]); ok(/\.png$/.test(tdl.suggestedFilename()) && fs.statSync(await tdl.path()).size > 20000, "brand board PNG downloads");
   await tp.click("#bkWeb"); await tp.fill("#wsLink", "javascript:alert(1)"); await tp.waitForTimeout(500);

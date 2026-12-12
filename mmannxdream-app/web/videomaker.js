@@ -46,11 +46,20 @@
   }
 
   // variation: {title, segments:[{start_sec,end_sec,narration,on_screen_text,segment_role}]}
+  // Headline text from a script, without stray lengths like "(30 s)" or brackets; empty when nothing readable is left.
+  function cleanHead(x) {
+    const t = String(x || "").replace(/\(([^)]*)\)/g, (m, a) => /\d\s*(s|secs?|seconds?|mins?|minutes?|h|hrs?|hours?)\b/i.test(a) ? " " : m)
+      .replace(/\b\d+\s+s\b|\b\d+(\.\d+)?\s*(secs?|seconds?|mins?|minutes?)\b\.?/gi, " ").replace(/[()[\]{}]/g, " ").replace(/\s+/g, " ").replace(/^[\s,.;:·–—-]+|[\s,;:·–—-]+$/g, "").trim();
+    return /\p{L}{2,}/u.test(t) ? t : "";
+  }
   async function render(variation, o, onProgress, signal) {
     if (!canRecord()) throw new Error("This browser can't record video. Use the MmannXdream app, Chrome or Edge.");
     const segs = (variation.segments || []).map((s) => { const c = window.MXAnim ? MXAnim.cleanLine(s.narration) : { speaker: null, text: String(s.narration || "") };
       return { a: +s.start_sec || 0, b: +s.end_sec || 0, text: String(s.on_screen_text || ""), say: c.text, speaker: s.speaker || c.speaker || "", role: s.segment_role || "" }; }).filter((s) => s.b > s.a).sort((x, y) => x.a - y.a);
     if (!segs.length) throw new Error("The script has no scenes.");
+    // headline (big text at the top): auto from the script, the owner's own text, or none
+    const hd = o.headline || {}; const auto = segs.map((s) => cleanHead(s.text)); if (!auto[0] && segs[0].text) auto[0] = cleanHead(variation.title);
+    segs.forEach((s, i) => { s.head = hd.mode === "off" ? "" : hd.mode === "custom" ? (i === 0 ? String(hd.text || "").replace(/\s+/g, " ").trim().slice(0, 90) : "") : auto[i]; });
     let total = segs[segs.length - 1].b;
     if (total > 600) throw new Error("Videos longer than 10 minutes are made with the video factory on a computer (tvf faceless --script-file).");
     const [aw, ah] = (o.aspect || "9:16").split(":").map(Number); const short = { "720p": 720, "1080p": 1080, "4K": 1080 }[o.res] || 1080;
@@ -165,9 +174,10 @@
         floatCast.forEach((c, j) => { const ci = castList.indexOf(c); A.character(g, c.kind, W * (0.8 - j * 0.6), H * 0.22 + cs * 1.2, cs * 0.95, { t, talk: sp === ci && talkNow, look: -1, sleepy: /bedtime/i.test(o.style || "") && i === segs.length - 1 }); }); }
       if (look === "pictures") { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "rgba(0,0,0,.35)"); gr.addColorStop(0.45, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,.55)"); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
       g.textAlign = "center"; g.lineJoin = "round";
-      if (s.text && o.capStyle !== "ugc" && (i === 0 || /hook|cta/i.test(s.role))) { const pop = Math.min(1, (t - s.a) / 0.3); const sc = 0.85 + 0.15 * (1 - Math.pow(1 - pop, 3)); const out = Math.min(1, (s.b - t) / 0.3); g.save(); g.globalAlpha = Math.min(pop, out, (t - s.a) < 3 ? 1 : Math.max(0, 1 - (t - s.a - 3) / 0.4)); g.translate(W / 2, H * 0.11); g.scale(sc, sc);
-        g.font = `900 ${Math.round(70 * u)}px system-ui, sans-serif`; const lines = wrap(g, s.text.toUpperCase(), W * 0.84).slice(0, 2);
-        lines.forEach((l, j) => { const y = j * 82 * u; g.lineWidth = 14 * u; g.strokeStyle = "#000"; g.strokeText(l, 0, y); g.fillStyle = "#fff"; g.fillText(l, 0, y); }); g.restore(); }
+      if (s.head && o.capStyle !== "ugc" && (i === 0 || /hook|cta/i.test(s.role))) { const pop = Math.min(1, (t - s.a) / 0.3); const sc = 0.85 + 0.15 * (1 - Math.pow(1 - pop, 3)); const out = Math.min(1, (s.b - t) / 0.3); g.save(); g.globalAlpha = Math.min(pop, out, (t - s.a) < 3 ? 1 : Math.max(0, 1 - (t - s.a - 3) / 0.4)); g.translate(W / 2, H * 0.11); g.scale(sc, sc);
+        let fs = 70; g.font = `900 ${Math.round(fs * u)}px system-ui, sans-serif`; let lines = wrap(g, s.head.toUpperCase(), W * 0.84);
+        while (lines.length > 2 && fs > 40) { fs -= 6; g.font = `900 ${Math.round(fs * u)}px system-ui, sans-serif`; lines = wrap(g, s.head.toUpperCase(), W * 0.84); } lines = lines.slice(0, 3);
+        lines.forEach((l, j) => { const y = j * fs * 1.17 * u; g.lineWidth = 14 * u; g.strokeStyle = "#000"; g.strokeText(l, 0, y); g.fillStyle = "#fff"; g.fillText(l, 0, y); }); g.restore(); }
       if (o.captions !== false && A) { const pg = capPages[i].find((p) => t >= p.a && t < p.b) || null;
         const name = sp >= 0 ? castList[sp].name : (s.speaker && !/narrat/i.test(s.speaker) ? s.speaker : (s.speaker ? "Narrator" : ""));
         const ugc = o.capStyle === "ugc"; A.drawCaptions(g, W, H, t, pg, { y: ugc ? H * 0.2 : look === "pictures" ? H * 0.74 : H * (H > W ? 0.33 : 0.3), size: ugc ? 62 : undefined, speaker: ugc ? "" : name, speakerColor: speakerColor(sp), emoji: o.emoji !== false }); }
@@ -190,5 +200,5 @@
       const type = (mt || "video/webm").split(";")[0]; return { blob: new Blob(chunks, { type }), mime: type, ext: type.includes("mp4") ? "mp4" : "webm", seconds: total };
     } finally { try { ac.close(); } catch (e) {} if (world3d) world3d.dispose(); for (const m of media) { if (m.kind === "video") { m.el.pause(); m.el.removeAttribute("src"); try { m.el.load(); } catch (e) {} } setTimeout(() => URL.revokeObjectURL(m.url), 1000); } }
   }
-  window.MXMake = { render, canRecord };
+  window.MXMake = { render, canRecord, cleanHead };
 })();
