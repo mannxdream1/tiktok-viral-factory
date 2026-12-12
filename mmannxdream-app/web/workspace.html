@@ -1570,18 +1570,6 @@ if (MXAI.server()) MXAI.refreshServerProviders().then(renderModelBtn).catch(() =
 addEventListener("storage", (e) => { if (e.key && e.key.startsWith("mx-conn:")) renderModelBtn(); });
 addEventListener("pageshow", renderModelBtn);
 if (matchMedia("(min-width:700px)").matches) prompt.focus();
-})();
-
-// Close (X) button in the top-right corner of every settings-style window
-document.querySelectorAll("dialog .dlg").forEach(box => {
-  if (box.querySelector(".dlg-x")) return;
-  const d = box.closest("dialog"), x = document.createElement("button");
-  x.type = "button"; x.className = "dlg-x"; x.textContent = "✕";
-  x.setAttribute("aria-label", "Close"); x.title = "Close (Esc)";
-  x.onclick = () => d.close("x");
-  box.prepend(x);
-});
-
 // ---------- run in background: while videos are being made, other pages open over the workspace so nothing stops ----------
 const bgLayer = document.createElement("div"); bgLayer.id = "bgLayer"; bgLayer.hidden = true;
 bgLayer.innerHTML = '<iframe id="bgFrame" title="MmannXdream page" allow="microphone; clipboard-write; fullscreen"></iframe>';
@@ -1612,6 +1600,18 @@ addEventListener("message", (e) => { if (e.source === $("#bgFrame").contentWindo
 bgPill.onclick = closeBg;
 // a normal browser tab: warn before reloading or closing while work is running
 if (!window.MXDesktop && !window.MXNative) addEventListener("beforeunload", (e) => { if (jobRunning()) { e.preventDefault(); e.returnValue = ""; } });
+})();
+
+// Close (X) button in the top-right corner of every settings-style window
+document.querySelectorAll("dialog .dlg").forEach(box => {
+  if (box.querySelector(".dlg-x")) return;
+  const d = box.closest("dialog"), x = document.createElement("button");
+  x.type = "button"; x.className = "dlg-x"; x.textContent = "✕";
+  x.setAttribute("aria-label", "Close"); x.title = "Close (Esc)";
+  x.onclick = () => d.close("x");
+  box.prepend(x);
+});
+
 </script>
 </body>
 
