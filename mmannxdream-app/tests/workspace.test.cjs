@@ -56,7 +56,7 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   ok(await page.locator(".mx-fab").isHidden(), "home: no floating menu (panel instead)");
   await page.click("#summon"); await page.waitForTimeout(400);
   ok(await page.locator("#drawer").isVisible(), "summon opens the panel");
-  ok(await page.locator("#drawer .di").count() === 15, "panel lists 15 features");
+  ok(await page.locator("#drawer .di").count() === 17, "panel lists 17 features");
   for (const t of ["AI video workspace", "Auto-clip reels", "Video factory progress", "Global Ops globe", "Command center", "HUD and downloads"]) ok((await page.locator("#drawer").innerText()).includes(t), "panel has " + t);
   await page.screenshot({ path: OUT + "/h1-drawer.png" });
   await page.keyboard.press("Escape"); ok(await page.locator("#drawer").isHidden(), "Escape closes the panel");
@@ -411,7 +411,7 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   // 9. Mobile layout
   const m = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const mp = await m.newPage(); watch(mp);
-  for (const u of ["index.html", "workspace.html", "progress.html", "filters.html"]) { await mp.goto("http://localhost:8765/" + u); await mp.waitForTimeout(400);
+  for (const u of ["index.html", "workspace.html", "progress.html", "filters.html", "deck.html", "analytics.html"]) { await mp.goto("http://localhost:8765/" + u); await mp.waitForTimeout(400);
     ok(await mp.evaluate(() => document.documentElement.scrollWidth <= 390), "no sideways scroll on phone: " + u); }
   await mp.goto("http://localhost:8765/index.html"); await mp.waitForTimeout(400); await mp.click("#summon"); await mp.waitForTimeout(400);
   await mp.screenshot({ path: OUT + "/m1-drawer.png" });

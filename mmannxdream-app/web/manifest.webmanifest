@@ -28,8 +28,16 @@
   ],
   "shortcuts": [
     {
+      "name": "Command Deck",
+      "url": "./deck.html"
+    },
+    {
       "name": "AI video workspace",
       "url": "./workspace.html"
+    },
+    {
+      "name": "Analytics",
+      "url": "./analytics.html"
     },
     {
       "name": "My downloads",

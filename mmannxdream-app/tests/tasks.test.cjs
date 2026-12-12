@@ -37,7 +37,8 @@ const APP = { args: ["--autoplay-policy=no-user-gesture-required"] };   // like 
       ok(c.state === "paused" && Math.abs(c.progress - a) < 0.01, "Pause stops the video where it is");
       await pg.click('#mx-panel [data-c="resume"]'); await waitState(pg, "make", ["done"]); ok(true, "Resume finishes it");
       ok(!(await pg.locator("#viewer[open]").count()), "the finished video waits; it doesn't pop over Home");
-      ok(/ready/.test(await pg.locator("#mx-pill").innerText()), "dock says the video is ready");
+      const pillOk = await pg.waitForFunction(() => /ready/.test(document.getElementById("mx-pill").textContent), null, { timeout: 4000, polling: 200 }).then(() => true, () => false);
+      ok(pillOk, "dock says the video is ready: " + (await pg.locator("#mx-pill").innerText()).replace(/\s+/g, " "));
       await openPanel(pg); await pg.locator('#mx-panel [data-c="open"]').first().click(); await pg.waitForTimeout(700);
       ok(await pg.locator("#mx-bg").isHidden() && await pg.locator("#viewer[open]").count() === 1, "View goes back to the workspace and plays the video");
       await pg.click("#vClose");
@@ -133,6 +134,48 @@ const APP = { args: ["--autoplay-policy=no-user-gesture-required"] };   // like 
       ok(await pg.locator(".run").first().locator("[data-dlagain]").count() === 1, "after a reload the ZIP can be downloaded again (kept 24 hours)");
       const c2 = pg.locator(".run").first(); await c2.locator("[data-dlres]").selectOption("original"); await c2.locator("[data-dlpick]").first().check();
       const [d4] = await Promise.all([pg.waitForEvent("download"), c2.locator("[data-dlsel]").click()]); ok(d4.suggestedFilename() === "video_01_original.mp4", "one video downloads as a single file: " + d4.suggestedFilename());
+      await b.close(); }
+
+    // 6c. Command Deck + Analytics: the AI command starts a run in the workspace, the deck follows tasks, ZIPs media; analytics charts and CSV
+    { const cp = require("child_process"); const b = await chromium.launch(APP); const pg = await (await b.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true })).newPage(); watch(pg, "deck");
+      await pg.goto(U("deck.html")); await pg.waitForTimeout(800);
+      ok(await pg.locator(".dk-side a[aria-current=page]").innerText() === "Dashboard" && await pg.locator("#guardian").isVisible(), "deck: sidebar and the animated guardian hero");
+      ok(await pg.locator("#goBtn").isDisabled(), "deck: Generate is off until there's an idea");
+      await pg.click('[data-k="kids"]'); await pg.fill("#cmdText", "A sleepy owl counts the stars"); await pg.click("#goBtn"); await pg.waitForURL(/workspace\.html/); await pg.waitForTimeout(1500);
+      ok((await pg.locator(".run").first().innerText()).includes("A sleepy owl counts the stars"), "deck: the AI command starts the run in the workspace");
+      if (await pg.locator("#optLen").isVisible()) await pg.fill("#optLen", "5");
+      await pg.locator(".run [data-make]").first().click(); await pg.waitForTimeout(1200); await pg.click('a[href="deck.html"]'); await pg.waitForTimeout(1800);
+      ok(await pg.locator("#mx-bg").isVisible() && /Working/.test(await pg.frameLocator("#mx-bg iframe").locator("#tq").innerText()), "deck opens over the working workspace and its queue shows the running video");
+      await waitState(pg, "make", ["done"], 240000); await pg.goto(U("workspace.html")); await pg.waitForTimeout(800);
+      await pg.locator(".run [data-make]").first().click(); await pg.waitForTimeout(1500); await waitState(pg, "make", ["done"], 240000); await pg.goto(U("deck.html")); await pg.waitForTimeout(2500);
+      ok(await pg.locator(".mi").count() >= 1 && /VIDEOS MADE\s*\d/.test(await pg.locator("#kpis").innerText()), "deck: media library and numbers come from this device");
+      await pg.locator("#mAll").check(); const [dz] = await Promise.all([pg.waitForEvent("download", { timeout: 30000 }), pg.click("#mZip")]);
+      const zf = OUT + "/deck.zip"; await dz.saveAs(zf); const nz = cp.execSync(`unzip -Z1 ${zf} 2>/dev/null || true`).toString().trim();
+      ok(/\.zip$/.test(dz.suggestedFilename()) ? nz.split("\n").length >= 1 && !/error/i.test(cp.execSync(`unzip -t ${zf}`).toString()) : /\.(mp4|webm)$/.test(dz.suggestedFilename()), "deck: batch download gives a valid file: " + dz.suggestedFilename());
+      await pg.goto(U("analytics.html")); await pg.waitForTimeout(3500);
+      ok(await pg.locator("#perf svg rect[data-i]").count() === 14 && await pg.locator("#legend span").count() === 6, "analytics: 14-day stacked chart with a legend");
+      ok(/Tasks finished\s*[1-9]/i.test(await pg.locator("#kpis").innerText()) && await pg.locator("#tbl tbody tr").count() >= 1, "analytics: KPIs and the task table use the real task history");
+      await pg.hover("#perf rect[data-i='13']"); await pg.waitForTimeout(150); ok(await pg.locator(".tip").isVisible(), "analytics: hovering a day shows the breakdown");
+      ok(await pg.locator("#radar circle[data-i]").count() === 6 && await pg.locator("#rings svg").count() === 3, "analytics: capability radar and utilization rings");
+      ok(await pg.locator("#fps svg path").count() >= 1, "analytics: live frame-rate chart draws");
+      await pg.click('#range [data-d="7"]'); ok(await pg.locator("#perf svg rect[data-i]").count() === 7, "analytics: date range switches to 7 days");
+      const [dc] = await Promise.all([pg.waitForEvent("download"), pg.click("#csv")]); const csv = fs.readFileSync(await dc.path(), "utf8"); ok(csv.startsWith("task,type,status,seconds,finished") && csv.split("\n").length >= 2, "analytics: CSV export");
+      await b.close(); }
+
+    // 6d. MmannXdream Command: agent network, details panel, assign, tabs; cards on phones
+    { const b = await chromium.launch(); const pg = await (await b.newContext({ viewport: { width: 1440, height: 1000 } })).newPage(); watch(pg, "command");
+      await pg.goto(U("command.html")); await pg.waitForTimeout(1000);
+      ok(/MmannXdream\s*Command/.test(await pg.locator(".hd h1").innerText()) && await pg.locator("#net .nd").count() === 28, "command: brand header and the network of the Super Agent + 27 agents");
+      await pg.focus('#net .nd[data-id="clipping-specialist"]'); await pg.keyboard.press("Enter"); await pg.waitForTimeout(450);
+      ok(await pg.locator("#det.on").isVisible() && /Clipping/.test(await pg.locator("#detName").innerText()), "command: keyboard opens an agent's details panel");
+      await pg.keyboard.press("Escape"); await pg.waitForTimeout(400); ok(!(await pg.locator("#det.on").count()), "command: Escape closes it");
+      await pg.click('#tabs [data-v="tech"]'); ok(await pg.locator("#net .nd.hi").count() === 21, "command: Tech team tab highlights the 20 tech agents + core");
+      await pg.fill("#q", "subtitle"); ok(await pg.locator("#net .nd.hi").count() === 2, "command: search finds an agent");
+      await pg.fill("#q", ""); await pg.click('#tabs [data-v="all"]'); await pg.click('[data-assign="core"]'); await pg.fill("#asText", "A tiny dragon learns to fly");
+      await pg.click("#asGo"); await pg.waitForURL(/workspace\.html/, { timeout: 8000 }); await pg.waitForTimeout(1200);
+      ok((await pg.locator(".run").first().innerText()).includes("A tiny dragon learns to fly"), "command: Assign a task starts it in the workspace");
+      const ph = await (await b.newContext({ ...devices["Pixel 7"], deviceScaleFactor: 1 })).newPage(); watch(ph, "command-phone"); await ph.goto(U("command.html")); await ph.waitForTimeout(900);
+      ok(await ph.locator(".acard").count() === 27 && await ph.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "command on a phone: the network becomes a card grid that fits");
       await b.close(); }
 
     // 7. phone and tablet: dock, task list and the page layer fit; the Back button closes the layer

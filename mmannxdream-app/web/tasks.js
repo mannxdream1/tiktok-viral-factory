@@ -72,13 +72,17 @@
     onPause(fn) { this._pf.add(fn); return () => this._pf.delete(fn); }
     // for step-by-step work: resolves when not paused; throws when cancelled
     async gate() { while (this.paused && !this.signal.aborted) await new Promise((r) => this._gw.push(r)); if (this.signal.aborted) throw abortErr(); }
-    _end(f, note) { if (this._ended) return; this._acc(); this._ended = true; clearTimeout(this._pend); live.delete(this.id); this._set({ ...f, eta: null, ended: Date.now(), seen: isTop && !bgVisible() && !document.hidden /* finished in front of you counts as seen */ }, true); if (this._release) this._release(); if (note) note(); }
+    _end(f, note) { if (this._ended) return; this._acc(); this._ended = true; logEnd(this._rec, f.state); clearTimeout(this._pend); live.delete(this.id); this._set({ ...f, eta: null, ended: Date.now(), seen: isTop && !bgVisible() && !document.hidden /* finished in front of you counts as seen */ }, true); if (this._release) this._release(); if (note) note(); }
     done(o) { o = o || {}; this._end({ state: "done", progress: 1, msg: o.msg || "", stage: "Finished" }, () => notify((this._rec.icon || "✅") + " " + this._rec.title + " is ready", o.msg || "", this.id)); }
     fail(err) { const m = (err && err.message) || String(err || "Something went wrong."); this._end({ state: "failed", error: m, msg: "" }, () => notify("⚠️ " + this._rec.title + " failed", m, this.id)); }
     cancelled() { this._end({ state: "cancelled", msg: "" }); }
     // finish according to an error: cancelled or failed
     settle(err) { if (this.signal.aborted || (err && err.cancelled)) this.cancelled(); else this.fail(err); }
   }
+  // a long, small history of finished tasks for the analytics page (kind, result, time spent, when)
+  function logEnd(r, state) { try { const L = JSON.parse(localStorage.getItem("mx-task-log") || "[]"); L.push({ id: r.id, k: r.kind, s: state, ms: Math.round(r.activeMs || 0), t: Date.now(), n: String(r.title || "").slice(0, 80) });
+    localStorage.setItem("mx-task-log", JSON.stringify(L.slice(-600))); } catch (e) {} }
+  const log = () => { try { return JSON.parse(localStorage.getItem("mx-task-log") || "[]"); } catch (e) { return []; } };
   function create(spec) {
     const now = Date.now(); const id = "t" + now.toString(36) + Math.random().toString(36).slice(2, 6);
     const rec = { id, kind: spec.kind, title: spec.title || "Task", icon: spec.icon || "⚙️", page: spec.page || here(), ref: spec.ref || "", lane: spec.lane || "",
@@ -358,6 +362,6 @@
   const boot = () => { render(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 
-  window.MXTasks = { create, get, all, control, register, interrupted, watchInterrupted, pendingFromHash, busyWith, liveWork, store, bindPause, frameLoop, audioAllowed, online, sleep, fmtEta,
+  window.MXTasks = { create, get, all, log, control, register, interrupted, watchInterrupted, pendingFromHash, busyWith, liveWork, store, bindPause, frameLoop, audioAllowed, online, sleep, fmtEta,
     notify, toast, go, isQuota: (e) => !!e && /quota/i.test(String(e.name) + " " + String(e.message)), openBg, hideBg, on: (f) => { subs.add(f); return () => subs.delete(f); }, isTop, ACTIVE, _inst: INST, render };
 })();

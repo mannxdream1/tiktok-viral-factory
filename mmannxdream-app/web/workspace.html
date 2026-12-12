@@ -336,7 +336,7 @@ dialog::backdrop{background:rgba(3,1,8,.7);backdrop-filter:blur(3px)}
 <header>
   <a class="logo" href="index.html" aria-label="Shadow Command home" style="text-decoration:none;color:inherit"><i aria-hidden="true"></i><div>MmannXdream<small>AI video workspace</small></div></a>
   <nav class="pages" data-inline-nav aria-label="Pages">
-    <a href="index.html">Home</a><a href="workspace.html" aria-current="page">Workspace</a><a href="progress.html">Progress</a><a href="downloads.html">Downloads</a><a href="library.html">Library</a><a href="upscaler.html">Upscaler</a><a href="filters.html">Filters</a><a href="globe.html">Globe</a><a href="command.html">Command</a><a href="hud.html">HUD</a><a href="connectors.html">AI connectors</a><a href="install.html">Install</a>
+    <a href="index.html">Home</a><a href="deck.html">Deck</a><a href="workspace.html" aria-current="page">Workspace</a><a href="progress.html">Progress</a><a href="downloads.html">Downloads</a><a href="library.html">Library</a><a href="upscaler.html">Upscaler</a><a href="filters.html">Filters</a><a href="globe.html">Globe</a><a href="command.html">Command</a><a href="hud.html">HUD</a><a href="connectors.html">AI connectors</a><a href="install.html">Install</a>
   </nav>
   <button class="hbtn" id="settingsBtn" type="button" aria-haspopup="dialog" aria-label="Settings">⚙<span class="lbl"> Settings</span></button>
 </header>
@@ -2122,6 +2122,9 @@ async function restoreSaved() {
   renderRuns();
   const stopped = [];
   MXTasks.watchInterrupted(["plan", "make", "find", "clips", "export"], (t) => { stopped.push(t); toast("Picking up a task that stopped when the page closed…"); restartTask(t, true); });
+  // a prompt sent from the Command Deck: fill it in and start it here
+  const ar = LS.get("autorun", null); LS.set("autorun", null);
+  if (ar && ar.prompt && Date.now() - (ar.at || 0) < 120000) { if (ar.kind && KINDS.some((k) => k.id === ar.kind)) setKind(ar.kind, true); setMin(false, true); prompt.value = ar.prompt; grow(); syncSend(); setTimeout(() => $("#composer").requestSubmit(), 50); }
   const p = MXTasks.pendingFromHash();
   if (p && !stopped.some((x) => x.id === p.task.id)) { if (p.cmd === "open" || MXTasks.ACTIVE.has(p.task.state)) openRunTask(p.task); else MXTasks.control(p.task.id, p.cmd === "resume" ? "resume" : "retry"); }
 })();

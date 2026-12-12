@@ -1,154 +1,153 @@
 <title>MmannXdream Command</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<meta name="description" content="MmannXdream Command: the Super Agent and its 27 specialists as a live network, with tasks, activity and projects.">
+<script src="library.js"></script>
+<script src="ai.js"></script>
+<script src="deckui.js"></script>
 <style>
-/* Layout: a night-sky command deck. MmannXdream is the sun at the center, the content studio orbits close,
-   the 20-agent tech team orbits wide. Click any body to open its file in the side dossier. Deliberately one dark look. */
-:root{
-  color-scheme:dark;
-  --space:#0b0a1a;        /* deep indigo night */
-  --space-2:#14122b;      /* panels */
-  --line:#2a2650;         /* hairlines, orbits */
-  --ink:#ecebff;          /* main text */
-  --dim:#9d9bc4;          /* secondary text */
-  --sun:#ffb547;          /* MmannXdream core */
-  --sun-2:#ff7a3d;
-  --studio:#ff8fb1;       /* content studio ring */
-  --tech:#5ee1ff;         /* tech team ring */
-  --ok:#6ff0a8;
-  --display:"Unbounded",ui-sans-serif,system-ui,sans-serif;
-  --body:"Manrope",ui-sans-serif,system-ui,sans-serif;
-  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
-}
-*{box-sizing:border-box}
-body{background:var(--space);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px;
-  background-image:radial-gradient(ellipse 60% 50% at 50% 42%,#221a4a 0%,transparent 70%),radial-gradient(ellipse 40% 30% at 85% 10%,#1a1440 0%,transparent 70%)}
-.wrap{max-width:1240px;margin:0 auto;display:grid;gap:18px}
-header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
-.brand{display:grid;gap:2px}
-.brand small{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
-.brand h1{margin:0;font-family:var(--display);font-weight:800;font-size:clamp(20px,3vw,28px);letter-spacing:-.01em}
-.brand h1 span{color:var(--sun)}
-.filters{display:flex;gap:6px;flex-wrap:wrap}
-.filters button{font:600 13px var(--body);color:var(--dim);background:transparent;border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
-.filters button i{width:8px;height:8px;border-radius:50%;display:inline-block}
-.filters button[aria-pressed="true"]{color:var(--ink);border-color:var(--ink);background:#ffffff0d}
-.filters button:focus-visible,.node:focus-visible,.core:focus-visible,.chip:focus-visible{outline:2px solid var(--sun);outline-offset:3px}
-
-.deck{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
-@media (max-width:980px){.deck{grid-template-columns:minmax(0,1fr)}}
-
-.stage{position:relative;width:100%;aspect-ratio:1/1;max-height:860px;margin:0 auto}
-.stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.orbit{fill:none;stroke:var(--line);stroke-width:1}
-.orbit.dash{stroke-dasharray:2 6}
-.spoke{stroke-width:1;opacity:.28;transition:opacity .2s}
-.spoke.studio{stroke:var(--studio)} .spoke.tech{stroke:var(--tech)}
-.spoke.hot{opacity:.95;stroke-width:1.6}
-.pulse{r:3}
-.pulse.studio{fill:var(--studio)} .pulse.tech{fill:var(--tech)}
-
-.core{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:23%;aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;
-  display:grid;place-items:center;text-align:center;color:#2a1300;padding:0;
-  background:radial-gradient(circle at 38% 32%,#fff3d6 0%,var(--sun) 38%,var(--sun-2) 100%);
-  box-shadow:0 0 0 10px #ffb5471a,0 0 0 26px #ffb5470d,0 0 90px 20px #ff9a3d55}
-@media (prefers-reduced-motion:no-preference){.core{animation:breathe 5s ease-in-out infinite}}
-@keyframes breathe{50%{box-shadow:0 0 0 14px #ffb54724,0 0 0 34px #ffb54710,0 0 120px 30px #ff9a3d66}}
-.core b{display:block;font-family:var(--display);font-weight:800;font-size:clamp(12px,1.75vw,19px);letter-spacing:-.01em;line-height:1.05}
-.core span{display:block;font-family:var(--mono);font-size:clamp(8.5px,.85vw,10.5px);letter-spacing:.12em;text-transform:uppercase;margin-top:6px;opacity:.75}
-
-.node{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:5px;background:none;border:0;padding:0;cursor:pointer;color:var(--ink);width:96px;transition:opacity .25s}
-.node .dot{width:var(--d,42px);height:var(--d,42px);border-radius:50%;display:grid;place-items:center;font:700 12px var(--mono);letter-spacing:.02em;position:relative;transition:transform .15s}
-.node.studio .dot{--d:54px;background:#2a1430;color:var(--studio);border:1.5px solid var(--studio);box-shadow:0 0 18px #ff8fb133}
-.node.tech .dot{background:#0e2230;color:var(--tech);border:1.5px solid var(--tech);box-shadow:0 0 14px #5ee1ff26}
-.node.lead .dot{background:var(--tech);color:#04202b}
-.node .dot::after{content:"";position:absolute;right:-1px;top:-1px;width:9px;height:9px;border-radius:50%;background:var(--ok);border:2px solid var(--space)}
-.node .lbl{font-size:11.5px;font-weight:600;line-height:1.2;text-align:center;color:var(--dim);text-wrap:balance}
-.node:hover .dot,.node.sel .dot{transform:scale(1.12)}
-.node:hover .lbl,.node.sel .lbl{color:var(--ink)}
-.node.sel .dot{box-shadow:0 0 0 4px var(--space),0 0 0 6px currentColor}
-.node.faded{opacity:.15}
-
-.dossier{background:var(--space-2);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:14px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px)}
-@media (max-width:980px){.dossier{position:static}}
-.dossier .tag{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;display:flex;gap:8px;align-items:center}
-.dossier .tag i{width:8px;height:8px;border-radius:50%}
-.dossier h2{margin:0;font-family:var(--display);font-weight:700;font-size:21px;line-height:1.2;text-wrap:balance}
-.dossier p{margin:0;color:var(--dim)}
-.dossier dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;font-size:13.5px}
-.dossier dt{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);padding-top:2px}
-.dossier dd{margin:0;min-width:0;overflow-wrap:anywhere}
-.status{display:inline-flex;align-items:center;gap:7px;font-weight:600}
-.status i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
-.hint{font-size:12.5px;color:var(--dim);border-top:1px solid var(--line);padding-top:12px}
-
-.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#ffffff05}
-.facts div{padding:12px 16px;border-left:1px solid var(--line);display:grid;gap:2px}
-.facts div:first-child{border-left:0}
-.facts b{font-family:var(--display);font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
-.facts span{font-size:12.5px;color:var(--dim)}
-@media (max-width:640px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.facts div:nth-child(3){border-left:0}.facts div:nth-child(n+3){border-top:1px solid var(--line)}}
-
-/* Phone: the orbit becomes a list */
-.list{display:none;gap:14px}
-.list h3{margin:0;font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{font:600 13px var(--body);border-radius:999px;padding:7px 12px;cursor:pointer;background:transparent;color:var(--ink)}
-.chip.studio{border:1px solid var(--studio)} .chip.tech{border:1px solid var(--tech)}
-.chip.sel{background:#ffffff14}
-.chip[hidden]{display:none}
-.mcore{display:none;border-radius:18px;padding:18px;text-align:center;color:#2a1300;background:radial-gradient(circle at 35% 25%,#fff3d6,var(--sun) 45%,var(--sun-2));border:0;cursor:pointer;width:100%}
-.mcore b{font-family:var(--display);font-weight:800;font-size:22px;display:block}
-.mcore span{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
-@media (max-width:640px){.stage{display:none}.list{display:grid}.mcore{display:block}}
-footer{font-size:12.5px;color:var(--dim);display:flex;flex-wrap:wrap;gap:6px 18px}
-footer a{color:var(--tech)}
+.hd{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--s2) var(--s3);margin-bottom:var(--s3)}
+.hd h1{margin:0;flex:1 1 320px;font:700 clamp(28px,4vw,48px)/1.05 var(--display);letter-spacing:-.01em}
+.hd h1 .a{background:linear-gradient(90deg,#ffb347,#ffd27a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(255,170,60,.35))}
+.hd h1 small{display:block;margin-top:var(--s1);font:12px var(--mono);letter-spacing:.24em;color:var(--ink3)}
+.ctrls{display:flex;flex-wrap:wrap;gap:var(--s1);align-items:center}
+.ctrls .field{width:auto}.srch{position:relative}.srch svg{position:absolute;left:12px;top:50%;width:16px;height:16px;transform:translateY(-50%);fill:none;stroke:var(--ink3);stroke-width:2}.srch input{padding-left:36px;min-width:220px}
+.ibtn{position:relative;width:40px;height:40px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.04);display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.ibtn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.ibtn .n{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font:700 11px/18px var(--body)}
+.health{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:12px;border:1px solid rgba(62,224,143,.4);background:rgba(62,224,143,.07);font:600 13px var(--body)}
+.health.warn{border-color:rgba(242,177,74,.45);background:rgba(242,177,74,.07)}
+.glass.pop{position:absolute;z-index:45;right:0;top:48px;width:min(360px,calc(100vw - 32px));padding:var(--s2)}
+.tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line);overflow-x:auto;scrollbar-width:none;margin-bottom:var(--s3)}
+.tabs button,.tabs a{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 var(--s2);border:0;border-radius:10px;background:none;color:var(--ink2);font:500 14px var(--body);cursor:pointer;text-decoration:none;white-space:nowrap}
+.tabs [aria-selected=true]{background:linear-gradient(135deg,rgba(165,133,255,.28),rgba(63,214,240,.12));color:var(--ink);box-shadow:inset 0 0 0 1px rgba(165,133,255,.45)}
+.tabs i{width:8px;height:8px;border-radius:50%}
+.metrics{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;margin-bottom:var(--s3);overflow:hidden}
+.metrics div{padding:var(--s2) var(--s3);border-right:1px solid var(--line)}.metrics div:last-child{border-right:0}
+.metrics b{display:block;font:600 26px/1.15 var(--display);font-variant-numeric:tabular-nums}.metrics span{font-size:12.5px;color:var(--ink3)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--s3)}
+.c8{grid-column:span 8}.c4{grid-column:span 4}.c12{grid-column:1/-1}
+/* the network map */
+.map{position:relative;padding:var(--s2);overflow:hidden}
+.map .bgrid{position:absolute;inset:-40px;background-image:linear-gradient(rgba(120,140,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(120,140,255,.06) 1px,transparent 1px);background-size:40px 40px;mask-image:radial-gradient(circle at 50% 50%,#000 30%,transparent 72%);transform:translate(calc(var(--px,0) * -10px),calc(var(--py,0) * -10px));pointer-events:none}
+#net{display:block;width:100%;height:auto;max-height:920px;margin:0 auto;position:relative}
+#net .lk{fill:none;stroke-width:1.4;opacity:.42;transition:opacity .25s,stroke-width .25s}#net .lk.peer{stroke-dasharray:4 6;opacity:.22}
+#net .lk.hi{opacity:.95;stroke-width:2.4}#net.dim .lk:not(.hi){opacity:.07}#net.dim .nd:not(.hi){opacity:.28}
+#net .nd{cursor:pointer;transition:opacity .25s}#net .nd .ring{transition:transform .25s;transform-box:fill-box;transform-origin:center}
+#net .nd:hover .ring,#net .nd:focus-visible .ring,#net .nd.sel .ring{transform:scale(1.1)}
+#net .nd:focus{outline:none}#net .nd:focus-visible .halo{stroke:#fff;stroke-width:3;opacity:1}
+#net .halo{fill:none;opacity:0}#net .nd.sel .halo{opacity:.9}
+#net text{pointer-events:none}.code{font:700 19px var(--mono)}.lbl{font:600 15px var(--body);fill:var(--ink2)}
+.grp{font:600 15px var(--mono);letter-spacing:.24em;text-transform:uppercase}
+@media (prefers-reduced-motion:no-preference){#net .pulse{animation:pulse 2.4s ease-in-out infinite}@keyframes pulse{50%{opacity:.35}}#net .corering{animation:spin 40s linear infinite;transform-origin:580px 580px}@keyframes spin{to{transform:rotate(360deg)}}}
+.cards{display:none;flex-direction:column;gap:var(--s3)}
+.cards h4{margin:0 0 var(--s1);font:600 12px var(--mono);letter-spacing:.2em;text-transform:uppercase}
+.cards .row{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--s1)}
+.acard{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;padding:12px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--ink);text-align:left;cursor:pointer;font:inherit;transition:border-color .2s,transform .2s}
+.acard:hover{transform:translateY(-2px);border-color:var(--line2)}.acard .av2{position:relative;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 13px var(--mono);border:2px solid}
+.acard .av2 i{position:absolute;right:-1px;top:-1px;width:11px;height:11px;border-radius:50%;border:2px solid var(--bg1)}.acard b{display:block;font-size:13.5px;line-height:1.25}.acard small{color:var(--ink3);font-size:12px}
+/* side cards */
+.sa{display:flex;flex-direction:column;gap:var(--s2)}
+.core{display:grid;grid-template-columns:72px minmax(0,1fr);gap:var(--s2);align-items:center}
+.core .orb{width:72px;height:72px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff3d6,#ffc45c 35%,#ff8a2a 75%);box-shadow:0 0 40px rgba(255,160,60,.55);display:grid;place-items:center;font:800 16px var(--display);color:#2a1300}
+.core b{font:600 18px var(--display)}.core small{display:block;color:var(--ink3);font-size:12.5px}
+.prog{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s1);text-align:center}
+.prog svg{width:72px;height:72px}.prog span{display:block;font-size:12px;color:var(--ink3)}
+.tq{display:flex;flex-direction:column;gap:var(--s1);max-height:300px;overflow:auto;margin-top:var(--s2)}
+.ti{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.025)}
+.ti .ic{font-size:17px;text-align:center}.ti b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ti small{color:var(--ink3);font-size:12px}.ti .bar{margin-top:5px}
+.qt{display:flex;gap:4px;margin-top:var(--s2);flex-wrap:wrap}.qt button{flex:1;min-height:32px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ink2);font:500 12.5px var(--body);cursor:pointer}.qt button[aria-pressed=true]{color:var(--ink);border-color:rgba(63,214,240,.55);background:rgba(63,214,240,.1)}
+.bars{display:flex;align-items:flex-end;gap:6px;height:120px;margin-top:var(--s2)}.bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.bars i{display:block;width:100%;max-width:26px;border-radius:4px 4px 0 0;background:#16abc9;min-height:2px}.bars span{font:10.5px var(--mono);color:var(--ink3)}
+.act{display:flex;flex-direction:column;margin-top:var(--s1);max-height:330px;overflow:auto}
+.ac{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid rgba(168,148,255,.08)}.ac b{display:block;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ac small{color:var(--ink3);font-size:12px}.ac time{font:11px var(--mono);color:var(--ink3)}
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:var(--s1);margin-top:var(--s2)}
+.qa a,.qa button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.025);text-decoration:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:border-color .2s,transform .2s}
+.qa a:hover,.qa button:hover{transform:translateY(-2px);border-color:rgba(255,179,71,.55)}.qa svg{width:20px;height:20px;fill:none;stroke:#ffb347;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.qa b{font-size:13.5px}.qa small{color:var(--ink3);font-size:12px}
+.lst{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:var(--s2);margin-top:var(--s2)}
+.lst a{display:block;padding:var(--s2);border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.025);text-decoration:none}.lst a:hover{border-color:var(--line2)}.lst b{display:block;font-size:14px}.lst small{color:var(--ink3);font-size:12.5px}
+/* details panel */
+.glass.det{position:fixed;z-index:50;top:70px;right:16px;bottom:16px;width:min(420px,calc(100vw - 32px));display:flex;flex-direction:column;border-radius:var(--r3);overflow:hidden;transform:translateX(calc(100% + 24px));transition:transform .32s cubic-bezier(.2,.8,.2,1);visibility:hidden}
+.det.on{transform:none;visibility:visible}
+.det header{display:grid;grid-template-columns:64px minmax(0,1fr) 40px;gap:var(--s2);align-items:center;padding:var(--s3);border-bottom:1px solid var(--line)}
+.det .big{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font:700 18px var(--mono);border:2px solid}
+.det h2{margin:0;font:600 20px var(--display)}.det header small{color:var(--ink3);font-size:12.5px}
+.det .bd{flex:1;overflow:auto;padding:var(--s3);display:flex;flex-direction:column;gap:var(--s3)}
+.det h3{margin:0 0 var(--s1);font:600 12px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--ink3)}
+.det p{margin:0;color:var(--ink2);font-size:14px}.det .stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s1)}.det .stats3 div{padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.det .stats3 b{display:block;font:600 20px var(--display)}.det .stats3 span{font-size:12px;color:var(--ink3)}
+.det .peers{display:flex;flex-wrap:wrap;gap:6px}.det .peers button{border:1px solid var(--line2);background:rgba(255,255,255,.03);color:var(--ink2);border-radius:999px;padding:6px 12px;font:500 12.5px var(--body);cursor:pointer}
+.det footer{display:flex;flex-wrap:wrap;gap:var(--s1);padding:var(--s2) var(--s3);border-top:1px solid var(--line)}
+.det footer .btn{flex:1 1 auto}
+.stt{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600}.stt i{width:9px;height:9px;border-radius:50%}
+dialog.cf{border:1px solid var(--line2);border-radius:var(--r3);background:#0e0a26;color:var(--ink);padding:var(--s3);width:min(440px,calc(100vw - 32px))}
+dialog.cf::backdrop{background:rgba(3,2,10,.7);backdrop-filter:blur(3px)}dialog.cf h2{margin:0 0 var(--s1);font:600 18px var(--display)}dialog.cf p{margin:0 0 var(--s2);color:var(--ink2)}
+dialog.cf .row{display:flex;justify-content:flex-end;gap:var(--s1);margin-top:var(--s2)}
+@media (max-width:1280px){.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.metrics div:nth-child(4){border-right:0}.metrics div:nth-child(n+5){border-top:1px solid var(--line)}.c8,.c4{grid-column:1/-1}}
+@media (max-width:900px){#net,.map .bgrid{display:none}.cards{display:flex}.map{padding:var(--s2)}
+  .det{top:auto;left:0;right:0;bottom:0;width:auto;max-height:86vh;border-radius:var(--r3) var(--r3) 0 0;transform:translateY(105%)}.det.on{transform:none}}
+@media (max-width:860px){.grid{gap:var(--s2)}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics div{border-right:1px solid var(--line)!important;border-top:1px solid var(--line)}.metrics div:nth-child(2n){border-right:0!important}.metrics div:nth-child(-n+2){border-top:0}
+  .srch input{min-width:0;width:100%}.srch{flex:1 1 100%}.card{padding:var(--s2)}}
+@media (prefers-reduced-motion:reduce){.det{transition:none}.acard,.qa a,.qa button{transition:none}}
 </style>
-
-<div class="wrap">
-  <header>
-    <div class="brand"><small>Command deck · 27 agents</small><h1><span>MmannXdream</span> Command</h1></div>
-    <div class="filters" role="group" aria-label="Show agents">
-      <button id="f-all" aria-pressed="true" data-f="all">All agents</button>
-      <button id="f-studio" aria-pressed="false" data-f="studio"><i style="background:var(--studio)"></i>Content studio · 7</button>
-      <button id="f-tech" aria-pressed="false" data-f="tech"><i style="background:var(--tech)"></i>Tech team · 20</button>
+<main id="main" data-inline-nav>
+  <div class="hd">
+    <h1><span class="a">MmannXdream</span> Command<small>SUPER AGENT · 27 SPECIALISTS · LIVE NETWORK</small></h1>
+    <div class="ctrls" style="position:relative">
+      <label class="sr" for="wsSel">Workspace</label><select class="field" id="wsSel" aria-label="Workspace"><option value="all">All work</option><option value="video">Videos</option><option value="clips">Clips</option><option value="media">Filters &amp; upscales</option></select>
+      <div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><label class="sr" for="q">Search agents</label><input class="field" id="q" type="search" placeholder="Search agents and roles…"></div>
+      <button class="ibtn" id="bell" aria-label="Alerts" aria-expanded="false" aria-controls="alertsPop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/></svg><span class="n" id="bellN" hidden>0</span></button>
+      <span class="health" id="health" role="status"><span class="dot" aria-hidden="true"></span><span id="healthT">Healthy</span></span>
+      <div class="glass pop" id="alertsPop" hidden></div>
     </div>
-  </header>
-
-  <div class="facts" role="list">
-    <div role="listitem"><b>27</b><span>agents on call</span></div>
-    <div role="listitem"><b>7</b><span>studio teams</span></div>
-    <div role="listitem"><b>20</b><span>tech team agents</span></div>
-    <div role="listitem"><b id="next">–</b><span>until next tech check</span></div>
   </div>
+  <div class="tabs" role="tablist" aria-label="Workspace views" id="tabs">
+    <button role="tab" data-v="all" aria-selected="true">All agents</button>
+    <button role="tab" data-v="studio" aria-selected="false"><i style="background:#ff74c4" aria-hidden="true"></i>Content studio · 7</button>
+    <button role="tab" data-v="tech" aria-selected="false"><i style="background:#3fd6f0" aria-hidden="true"></i>Tech team · 20</button>
+    <button role="tab" data-v="projects" aria-selected="false">Projects</button>
+    <button role="tab" data-v="activity" aria-selected="false">Activity</button>
+    <a href="connectors.html">Settings</a>
+  </div>
+  <div class="glass metrics" id="metrics" aria-label="System overview"></div>
 
-  <div class="deck">
-    <div>
-      <div class="stage" id="stage" aria-label="Agent constellation">
-        <svg id="sky" aria-hidden="true"></svg>
-        <button class="core" id="core" type="button"><span style="margin:0 0 4px">Super agent</span><b>Mmann<br>Xdream</b><span>coordinating</span></button>
-      </div>
-      <div class="list" id="list">
-        <button class="mcore" id="mcore" type="button"><span>Super agent</span><b>MmannXdream</b><span>coordinating 27 agents</span></button>
-        <h3>Content studio</h3><div class="chips" id="chips-studio"></div>
-        <h3>Tech team</h3><div class="chips" id="chips-tech"></div>
-      </div>
+  <div class="grid" id="mainGrid">
+    <section class="glass lit map c8" aria-labelledby="mapT" id="mapSec">
+      <h3 class="sr" id="mapT">Agent network</h3>
+      <div class="bgrid" aria-hidden="true"></div>
+      <svg id="net" viewBox="0 0 1160 1160" role="group" aria-label="Agent network: the Super Agent in the centre and 27 specialists around it. Select an agent for details."></svg>
+      <div class="cards" id="cards"></div>
+    </section>
+    <div class="sa c4">
+      <section class="glass card" aria-labelledby="coreT">
+        <div class="core"><span class="orb" aria-hidden="true">MX</span><div><b id="coreT">MmannXdream</b><small>Super Agent · <span id="coreState">Coordinating</span></small><small id="coreSub"></small></div></div>
+        <div class="prog" id="rings" style="margin-top:var(--s2)"></div>
+        <div style="display:flex;gap:var(--s1);margin-top:var(--s2)"><button class="btn pri" style="flex:1" data-assign="core">Assign a task</button><button class="btn" data-open="core">Details</button></div>
+      </section>
+      <section class="glass card" aria-labelledby="tqT">
+        <h3 id="tqT">Task queue <span class="ct" id="tqSum"></span></h3>
+        <div class="qt" role="group" aria-label="Show tasks" id="qt"><button data-q="processing" aria-pressed="true">Processing</button><button data-q="queued" aria-pressed="false">Queued</button><button data-q="done" aria-pressed="false">Completed</button><button data-q="failed" aria-pressed="false">Failed</button></div>
+        <div class="tq" id="tq" role="list"></div>
+      </section>
     </div>
-    <aside class="dossier" id="dossier" aria-live="polite"></aside>
+    <section class="glass card c4" aria-labelledby="pfT"><h3 id="pfT">Performance <span class="ct">last 7 days</span></h3><p class="sub" id="pfSub"></p><div class="bars" id="bars" role="img"></div></section>
+    <section class="glass card c4" aria-labelledby="acT"><h3 id="acT">Recent activity</h3><div class="act" id="act" aria-live="polite"></div></section>
+    <section class="glass card c4" aria-labelledby="qaT"><h3 id="qaT">Quick actions</h3><div class="qa" id="qa"></div></section>
   </div>
+  <section class="glass card" id="altView" hidden aria-live="polite"></section>
+</main>
 
-  <footer>
-    <span>Green dot: on call.</span>
-    <span>Every agent reads the team's lessons before working (8 so far). New lessons arrive as a "Team learnings" pull request for you to approve.</span>
-    <span>Skills remembered: 7, pinned in skills-registry/ and restored with one command.</span>
-    <span>Tech team checks run every 6 hours (00:21, 06:21, 12:21, 18:21 UTC) and alert your phone only on problems.</span>
-    <span>Fixes arrive as pull requests in <a href="https://github.com/mannxdream1/tiktok-viral-factory/pulls" target="_blank" rel="noopener">mannxdream1/tiktok-viral-factory</a>.</span>
-  </footer>
-</div>
-
+<aside class="glass det" id="det" aria-labelledby="detName" role="dialog" aria-modal="false">
+  <header><span class="big" id="detAv"></span><div><h2 id="detName"></h2><small id="detSub"></small></div><button class="ibtn" id="detX" aria-label="Close details">✕</button></header>
+  <div class="bd" id="detBd"></div>
+  <footer id="detFt"></footer>
+</aside>
+<dialog class="cf" id="assign" aria-labelledby="asT"><form method="dialog" id="asForm"><h2 id="asT">Assign a task</h2><p id="asP"></p>
+  <label class="sr" for="asText">Task</label><textarea class="field" id="asText" rows="4" maxlength="2000" required placeholder="e.g. A 60 s bedtime story about a sleepy moon bunny"></textarea>
+  <div class="row"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn pri" value="go" id="asGo">Send to the team</button></div></form></dialog>
+<dialog class="cf" id="confirm" aria-labelledby="cfT"><form method="dialog"><h2 id="cfT">Cancel this task?</h2><p id="cfP"></p><div class="row"><button class="btn" value="no">Keep it running</button><button class="btn pri" value="yes" style="background:linear-gradient(135deg,#ff6b7f,#d9476a)">Cancel task</button></div></form></dialog>
 <script>
+(() => {
+"use strict";
+MXDeck.shell({ title: "MMANNXDREAM COMMAND" });
+const $ = (q) => document.querySelector(q); const { esc, fmtDur, ago, KIND } = MXDeck; const NS = "http://www.w3.org/2000/svg";
 const CORE = {id:"core", name:"MmannXdream", group:"core", code:"MX",
   role:"Super agent. Plans every project, briefs the teams, scores concepts, runs the review gate, and makes the final call.",
   owns:"The 10-step studio workflow, the review gate before anything ships, and the ops rules for the tech team.",
@@ -185,126 +184,179 @@ const AGENTS = [
   {id:"incident-reporter",g:"tech",code:"IR",name:"Incident Reporter",role:"Writes the run report and the alert that reaches your phone.",owns:"ops/reports/, notifications"},
   {id:"upstream-watcher",g:"tech",code:"UW",name:"Upstream Watcher",role:"Tracks the original repos, yt-dlp, FFmpeg and faster-whisper for changes that affect you.",owns:"Upstream changes"},
 ];
-const COLORS = {studio:"var(--studio)", tech:"var(--tech)", core:"var(--sun)"};
-let filter = "all", selected = "core";
 
-// Next tech check: minute 21 of every 6th hour, UTC
-function nextRun(now = new Date()){
-  for (let add = 0; add <= 7; add++){
-    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), now.getUTCHours() + add, 21, 0));
-    if (d.getUTCHours() % 6 === 0 && d > now) return d;
-  }
+// six groups around the Super Agent (ids from the team files above)
+const GROUPS = [
+  { id: "content", name: "Content", col: "#ff74c4", ids: ["trend-research", "genre-research", "story-characters", "thumbnail-design", "optimization-branding", "publishing-performance"] },
+  { id: "media", name: "Media", col: "#b58cff", ids: ["video-production", "clipping-specialist", "subtitle-typography", "media-engineer"] },
+  { id: "tech", name: "Technology", col: "#3fd6f0", ids: ["python-pipeline-engineer", "node-ts-engineer", "llm-integration-engineer", "api-integrations-engineer", "mcp-bridge-engineer"] },
+  { id: "auto", name: "Automation", col: "#3fd6f0", ids: ["skill-packager", "docs-writer", "dependency-auditor", "upstream-watcher"] },
+  { id: "qa", name: "Quality assurance", col: "#3fd6f0", ids: ["ci-test-runner", "code-reviewer", "qa-visual-verifier", "performance-cost-analyst"] },
+  { id: "ops", name: "Operations", col: "#3fd6f0", ids: ["ops-commander", "release-manager", "incident-reporter", "secrets-guardian"] }];
+const byId = Object.fromEntries(AGENTS.map((a) => [a.id, a])); GROUPS.forEach((g) => g.ids.forEach((id) => (byId[id].grp = g)));
+const colOf = (a) => (a.g === "studio" ? "#ff74c4" : "#3fd6f0");
+// which app tasks each agent's work shows up in (live status comes from these)
+const WORK = { "story-characters": ["plan"], "trend-research": ["plan"], "genre-research": ["plan"], "optimization-branding": ["plan"], "publishing-performance": ["export"], "thumbnail-design": ["make"], "video-production": ["make"],
+  "clipping-specialist": ["clips", "find"], "subtitle-typography": ["clips", "make"], "media-engineer": ["make", "export", "upscale", "filter"], "llm-integration-engineer": ["plan"], "qa-visual-verifier": ["make"], "performance-cost-analyst": ["make", "export"], "ops-commander": [] };
+const NEEDS_NET = new Set(["llm-integration-engineer", "api-integrations-engineer", "upstream-watcher", "trend-research", "mcp-bridge-engineer"]);
+const STATE = { busy: ["#3fd6f0", "Busy"], active: ["#3ee08f", "Active"], idle: ["#3ee08f", "Online"], error: ["#ff6b7f", "Needs attention"], offline: ["#9187b8", "Offline"] };
+function status(a) {
+  if (a.id === "core") return MXTasks.all().some((t) => MXTasks.ACTIVE.has(t.state)) ? "busy" : "idle";
+  const k = WORK[a.id] || []; const T = MXTasks.all();
+  if (NEEDS_NET.has(a.id) && !navigator.onLine) return "offline";
+  if (T.some((t) => k.includes(t.kind) && (t.state === "running" || t.state === "waiting"))) return "busy";
+  if (T.some((t) => k.includes(t.kind) && (t.state === "failed" || t.state === "attention") && Date.now() - (t.ended || t.updated || 0) < 864e5)) return "error";
+  if (MXTasks.log().some((x) => k.includes(x.k) && x.s === "done" && Date.now() - x.t < 3600e3)) return "active";
+  return "idle";
 }
-function tick(){
-  const ms = nextRun() - new Date(), h = Math.floor(ms / 3.6e6), m = Math.floor(ms % 3.6e6 / 6e4);
-  document.getElementById("next").textContent = `${h}h ${String(m).padStart(2, "0")}m`;
-}
-tick(); setInterval(tick, 30000);
+let view = "all", q = "", sel = null; const wsKinds = { all: null, video: ["make", "plan", "export"], clips: ["clips", "find"], media: ["filter", "upscale"] };
+const ws = () => wsKinds[$("#wsSel").value];
+const matches = (a) => (view !== "studio" || a.g === "studio") && (view !== "tech" || a.g === "tech") && (!q || (a.name + " " + a.role + " " + a.code).toLowerCase().includes(q));
 
-const stage = document.getElementById("stage"), sky = document.getElementById("sky");
-const NS = "http://www.w3.org/2000/svg";
-const nodes = {};
-function layout(){
-  const W = stage.clientWidth || 800, c = W / 2;
-  sky.setAttribute("viewBox", `0 0 ${W} ${W}`);
-  sky.innerHTML = "";
-  const rIn = W * 0.255, rOut = W * 0.425;
-  for (const [r, cls] of [[rIn, "orbit"], [rOut, "orbit dash"]]){
-    const o = document.createElementNS(NS, "circle"); o.setAttribute("cx", c); o.setAttribute("cy", c); o.setAttribute("r", r); o.setAttribute("class", cls); sky.appendChild(o);
-  }
-  const groups = {studio: AGENTS.filter(a => a.g === "studio"), tech: AGENTS.filter(a => a.g === "tech")};
-  for (const [g, list] of Object.entries(groups)){
-    const r = g === "studio" ? rIn : rOut, off = g === "studio" ? -Math.PI / 2 : -Math.PI / 2 + Math.PI / list.length;
-    list.forEach((a, i) => {
-      const t = off + i * 2 * Math.PI / list.length, x = c + r * Math.cos(t), y = c + r * Math.sin(t);
-      a.x = x; a.y = y;
-      const ln = document.createElementNS(NS, "line");
-      ln.setAttribute("x1", c); ln.setAttribute("y1", c); ln.setAttribute("x2", x); ln.setAttribute("y2", y);
-      ln.setAttribute("class", `spoke ${g}`); ln.dataset.id = a.id; sky.appendChild(ln);
-      let n = nodes[a.id];
-      if (!n){
-        n = document.createElement("button"); n.type = "button";
-        n.className = `node ${g}${a.lead ? " lead" : ""}`; n.dataset.id = a.id;
-        n.innerHTML = `<span class="dot">${a.code}</span><span class="lbl">${a.name}</span>`;
-        n.setAttribute("aria-label", `${a.name}: ${a.role}`);
-        n.addEventListener("click", () => select(a.id));
-        stage.appendChild(n); nodes[a.id] = n;
-      }
-      n.style.left = `${x / W * 100}%`; n.style.top = `${y / W * 100}%`;
-    });
-  }
-  applyState();
+// ---------- the network map ----------
+const svg = $("#net"); const C = 580; const pos = {};
+function el(n, a, p) { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; }
+function buildMap() {
+  svg.innerHTML = ""; const defs = el("defs", {}, svg);
+  const rg = el("radialGradient", { id: "coreG", cx: "40%", cy: "35%", r: "70%" }, defs); [["0", "#fff3d6"], ["0.35", "#ffc45c"], ["1", "#ff7a1f"]].forEach(([o, c]) => el("stop", { offset: o, "stop-color": c }, rg));
+  const gl = el("radialGradient", { id: "glowG" }, defs); [["0", "rgba(255,170,60,.45)"], ["1", "rgba(255,170,60,0)"]].forEach(([o, c]) => el("stop", { offset: o, "stop-color": c }, gl));
+  const f = el("filter", { id: "soft", x: "-50%", y: "-50%", width: "200%", height: "200%" }, defs); el("feGaussianBlur", { stdDeviation: "6" }, f);
+  for (const [r, d] of [[270, ""], [365, "2 8"], [460, ""]]) el("circle", { cx: C, cy: C, r, fill: "none", stroke: "rgba(168,148,255,.11)", "stroke-dasharray": d }, svg);
+  const links = el("g", {}, svg), flows = el("g", {}, svg), nodes = el("g", {}, svg);
+  // sectors: each group gets a slice in proportion to its size, with a gap between groups
+  const total = AGENTS.length, gap = 0.06; let n = 0; let ang = -Math.PI / 2 - (Math.PI * 2 * GROUPS[0].ids.length / total) / 2;
+  for (const g of GROUPS) { const span = Math.PI * 2 * g.ids.length / total; const a0 = ang + gap / 2, a1 = ang + span - gap / 2;
+    // group arc + label
+    const R = 528; const p0 = [C + R * Math.cos(a0), C + R * Math.sin(a0)], p1 = [C + R * Math.cos(a1), C + R * Math.sin(a1)];
+    el("path", { d: `M${p0} A${R},${R} 0 0 1 ${p1}`, fill: "none", stroke: g.col, "stroke-width": 2, opacity: 0.55, "stroke-linecap": "round" }, svg);
+    const am = (a0 + a1) / 2, lx = C + 552 * Math.cos(am), ly = C + 552 * Math.sin(am); const t = el("text", { x: lx, y: ly + 4, "text-anchor": "middle", class: "grp", fill: g.col, opacity: 0.9 }, svg); t.textContent = g.name;
+    g.ids.forEach((id, i) => { const a = byId[id]; const th = a0 + (a1 - a0) * (g.ids.length === 1 ? 0.5 : i / (g.ids.length - 1)); const r = [270, 365, 460][n++ % 3];
+      pos[id] = [C + r * Math.cos(th), C + r * Math.sin(th)]; });
+    ang += span; }
+  // links: each agent to the core (curved), and neighbours inside a group
+  for (const a of AGENTS) { const [x, y] = pos[a.id]; const mx = (x + C) / 2, my = (y + C) / 2; const dx = x - C, dy = y - C; const k = 0.18; const cx = mx - dy * k, cy = my + dx * k; const col = colOf(a);
+    const d = `M${C},${C} Q${cx},${cy} ${x},${y}`; const p = el("path", { d, class: "lk", stroke: col, "data-a": a.id, id: "lk-" + a.id }, links);
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) { const dot = el("circle", { r: 3.2, fill: col, opacity: 0.9 }, flows); const m = el("animateMotion", { dur: (3 + Math.random() * 4).toFixed(1) + "s", repeatCount: "indefinite", begin: (Math.random() * 3).toFixed(1) + "s", keyPoints: "1;0", keyTimes: "0;1", calcMode: "linear" }, dot); el("mpath", { href: "#lk-" + a.id }, m); dot.dataset.a = a.id; } }
+  for (const g of GROUPS) for (let i = 0; i < g.ids.length - 1; i++) { const [x1, y1] = pos[g.ids[i]], [x2, y2] = pos[g.ids[i + 1]]; el("path", { d: `M${x1},${y1} L${x2},${y2}`, class: "lk peer", stroke: g.col, "data-a": g.ids[i], "data-b": g.ids[i + 1] }, links); }
+  // core
+  el("circle", { cx: C, cy: C, r: 170, fill: "url(#glowG)" }, nodes); const cr = el("circle", { cx: C, cy: C, r: 140, fill: "none", stroke: "rgba(255,190,110,.35)", "stroke-dasharray": "2 10", class: "corering" }, nodes); void cr;
+  const core = el("g", { class: "nd", tabindex: 0, role: "button", "data-id": "core", "aria-label": "MmannXdream, Super Agent, coordinating. Open details." }, nodes);
+  el("circle", { cx: C, cy: C, r: 118, fill: "none", class: "halo", stroke: "#ffd27a", "stroke-width": 3 }, core);
+  el("circle", { cx: C, cy: C, r: 110, fill: "url(#coreG)", class: "ring" }, core);
+  const t1 = el("text", { x: C, y: C - 52, "text-anchor": "middle", fill: "#5a2a00", style: "font:600 13px var(--mono);letter-spacing:.24em" }, core); t1.textContent = "SUPER AGENT";
+  const t2 = el("text", { x: C, y: C + 4, "text-anchor": "middle", fill: "#2a1300", style: "font:800 30px var(--display)" }, core); t2.textContent = "MmannXdream";
+  const t3 = el("text", { x: C, y: C + 56, "text-anchor": "middle", fill: "#5a2a00", style: "font:600 13px var(--mono);letter-spacing:.22em", id: "coreLbl" }, core); t3.textContent = "COORDINATING";
+  // agents
+  for (const a of AGENTS) { const [x, y] = pos[a.id]; const col = colOf(a); const st = status(a); const rr = a.lead ? 40 : 34;
+    const g = el("g", { class: "nd", tabindex: 0, role: "button", "data-id": a.id, "aria-label": `${a.name}, ${a.grp.name}, ${STATE[st][1]}. Open details.` }, nodes);
+    el("circle", { cx: x, cy: y, r: rr + 8, class: "halo", stroke: col, "stroke-width": 2 }, g);
+    const ring = el("g", { class: "ring" }, g);
+    el("circle", { cx: x, cy: y, r: rr, fill: a.lead ? col : "#0d0a26", stroke: col, "stroke-width": 3 }, ring);
+    if (a.lead) el("circle", { cx: x, cy: y, r: rr + 4, fill: "none", stroke: col, opacity: 0.4, filter: "url(#soft)" }, ring);
+    const ct = el("text", { x, y: y + 7, "text-anchor": "middle", class: "code", fill: a.lead ? "#06121a" : col }, ring); ct.textContent = a.code;
+    el("circle", { cx: x + rr * 0.72, cy: y - rr * 0.72, r: 8, fill: STATE[st][0], stroke: "#0a0820", "stroke-width": 3, class: st === "busy" || st === "error" ? "pulse st" : "st" }, ring);
+    const words = a.name.split(" "); const two = a.name.length > 14 && words.length > 1; const mid = Math.ceil(words.length / 2);
+    const lb = el("text", { x, y: y + rr + 22, "text-anchor": "middle", class: "lbl" }, g);
+    if (two) { el("tspan", { x, dy: 0 }, lb).textContent = words.slice(0, mid).join(" "); el("tspan", { x, dy: 18 }, lb).textContent = words.slice(mid).join(" "); } else lb.textContent = a.name; }
+  wireMap(); applyFilter();
 }
-function buildList(){
-  for (const a of AGENTS){
-    const b = document.createElement("button"); b.type = "button"; b.className = `chip ${a.g}`; b.dataset.id = a.id; b.textContent = a.name;
-    b.addEventListener("click", () => { select(a.id); document.getElementById("dossier").scrollIntoView({behavior: "smooth", block: "start"}); });
-    document.getElementById(`chips-${a.g}`).appendChild(b);
-  }
+function wireMap() {
+  svg.querySelectorAll(".nd").forEach((n) => { const id = n.dataset.id;
+    const on = (e) => { highlight(id); const a = id === "core" ? null : byId[id]; if (e && e.clientX) MXDeck.tip(a ? `<b>${esc(a.name)}</b><div class="row">${esc(a.grp.name)} · ${STATE[status(a)][1]}</div><div class="row">${esc(a.role.split(".")[0])}.</div>` : `<b>MmannXdream · Super Agent</b><div class="row">Coordinates every team.</div>`, e.clientX, e.clientY); };
+    n.addEventListener("pointermove", on); n.addEventListener("focus", () => highlight(id)); n.addEventListener("pointerleave", () => { MXDeck.tip(null); highlight(sel); }); n.addEventListener("blur", () => highlight(sel));
+    n.addEventListener("click", () => openDet(id)); n.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDet(id); } }); });
 }
-function applyState(){
-  for (const a of AGENTS){
-    const show = filter === "all" || filter === a.g;
-    nodes[a.id]?.classList.toggle("faded", !show);
-    nodes[a.id]?.classList.toggle("sel", selected === a.id);
-    const chip = document.querySelector(`.chip[data-id="${a.id}"]`);
-    if (chip){ chip.hidden = !show; chip.classList.toggle("sel", selected === a.id); }
-  }
-  sky.querySelectorAll(".spoke").forEach(l => {
-    const a = AGENTS.find(x => x.id === l.dataset.id);
-    l.style.display = filter === "all" || filter === a.g ? "" : "none";
-    l.classList.toggle("hot", selected === l.dataset.id);
-  });
-}
-function select(id){
-  selected = id;
-  const a = id === "core" ? CORE : AGENTS.find(x => x.id === id), g = a.g || "core";
-  const team = g === "studio" ? "Content studio" : g === "tech" ? "Tech team" : "Super agent";
-  const reports = g === "core" ? "You" : g === "tech" && !a.lead ? "Ops Commander → MmannXdream" : "MmannXdream";
-  const status = g === "tech" ? `On call · next check in ${document.getElementById("next").textContent}` : "Ready for the next project";
-  document.getElementById("dossier").innerHTML = `
-    <div class="tag" style="color:${COLORS[g]}"><i style="background:${COLORS[g]}"></i>${team}${a.lead ? " · lead" : ""}</div>
-    <h2>${a.name}</h2>
-    <p>${a.role}</p>
-    <dl>
-      <dt>Status</dt><dd><span class="status"><i></i>${status}</span></dd>
-      <dt>Owns</dt><dd>${a.owns}</dd>
-      ${a.step ? `<dt>Workflow</dt><dd>${a.step}</dd>` : ""}
-      ${a.works ? `<dt>How</dt><dd>${a.works}</dd>` : ""}
-      <dt>Reports to</dt><dd>${reports}</dd>
-      <dt>Learns from</dt><dd>${g === "studio" ? "studio/brand/learnings.md" : g === "tech" ? "ops/LEARNINGS.md" : "Both lesson files"}</dd>
-      <dt>Agent file</dt><dd style="font-family:var(--mono);font-size:12.5px">${g === "core" ? CORE.where : g === "studio" ? `.claude/agents/${a.id}.md (studio)` : `.claude/agents/${a.id}.md (tiktok-viral-factory)`}</dd>
-    </dl>
-    <p class="hint">${g === "tech" ? "Tech fixes arrive as pull requests. Nothing reaches your main code until you merge." : g === "studio" ? "Start a project by asking MmannXdream, e.g. “start the Little Sunshine Sleep pilot”." : "Click any agent around the core to open its file."}</p>`;
-  applyState();
-}
-document.querySelectorAll(".filters button").forEach(b => b.addEventListener("click", () => {
-  filter = b.dataset.f;
-  document.querySelectorAll(".filters button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
-  applyState();
-}));
-document.getElementById("core").addEventListener("click", () => select("core"));
-document.getElementById("mcore").addEventListener("click", () => select("core"));
+function highlight(id) { svg.classList.toggle("dim", !!id); svg.querySelectorAll(".hi").forEach((x) => x.classList.remove("hi")); if (!id) return applyFilter();
+  const peers = peersOf(id); svg.querySelectorAll(".nd").forEach((n) => { if (n.dataset.id === id || n.dataset.id === "core" || peers.includes(n.dataset.id)) n.classList.add("hi"); });
+  svg.querySelectorAll(".lk").forEach((l) => { if (id === "core" ? !l.classList.contains("peer") : (l.dataset.a === id || l.dataset.b === id)) l.classList.add("hi"); }); }
+function applyFilter() { const any = view !== "all" || q; svg.classList.toggle("dim", !!any); svg.querySelectorAll(".nd").forEach((n) => { const id = n.dataset.id; if (id === "core") { n.classList.add("hi"); return; } n.classList.toggle("hi", matches(byId[id])); });
+  svg.querySelectorAll(".lk").forEach((l) => l.classList.toggle("hi", !!any && matches(byId[l.dataset.a]) && !l.classList.contains("peer"))); cards(); }
+const peersOf = (id) => id === "core" ? AGENTS.map((a) => a.id) : (byId[id].grp.ids.filter((x) => x !== id));
+function refreshStatus() { svg.querySelectorAll(".nd").forEach((n) => { const id = n.dataset.id; if (id === "core") return; const a = byId[id]; const st = status(a); const d = n.querySelector(".st"); d.setAttribute("fill", STATE[st][0]); d.setAttribute("class", st === "busy" || st === "error" ? "pulse st" : "st"); n.setAttribute("aria-label", `${a.name}, ${a.grp.name}, ${STATE[st][1]}. Open details.`); });
+  const busy = MXTasks.all().some((t) => MXTasks.ACTIVE.has(t.state)); const lbl = $("#coreLbl"); if (lbl) lbl.textContent = busy ? "COORDINATING" : "STANDING BY"; $("#coreState").textContent = busy ? "Coordinating" : "Standing by"; cards(); }
+// small screens: the same network as cards, grouped
+function cards() { $("#cards").innerHTML = GROUPS.map((g) => { const L = g.ids.map((id) => byId[id]).filter(matches); if (!L.length) return "";
+  return `<div><h4 style="color:${g.col}">${esc(g.name)}</h4><div class="row">${L.map((a) => { const st = status(a); const col = colOf(a); return `<button class="acard" data-open="${a.id}"><span class="av2" style="border-color:${col};color:${col}">${esc(a.code)}<i style="background:${STATE[st][0]}"></i></span><span><b>${esc(a.name)}</b><small>${STATE[st][1]}</small></span></button>`; }).join("")}</div></div>`; }).join("") || '<div class="empty">No agent matches your search.</div>'; }
 
-/* Dispatch pulses: MmannXdream sending work out along the spokes */
-const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-function pulse(){
-  if (calm || stage.offsetParent === null) return;
-  const pool = AGENTS.filter(a => filter === "all" || filter === a.g);
-  const a = pool[Math.floor(Math.random() * pool.length)], W = stage.clientWidth, c = W / 2;
-  const dot = document.createElementNS(NS, "circle");
-  dot.setAttribute("class", `pulse ${a.g}`); dot.setAttribute("r", 3); dot.setAttribute("cx", c); dot.setAttribute("cy", c);
-  sky.appendChild(dot);
-  const t0 = performance.now(), dur = 1400;
-  (function step(t){
-    const k = Math.min(1, (t - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-    dot.setAttribute("cx", c + (a.x - c) * e); dot.setAttribute("cy", c + (a.y - c) * e);
-    dot.setAttribute("opacity", String(k < .85 ? 1 : (1 - k) / .15));
-    if (k < 1) requestAnimationFrame(step); else dot.remove();
-  })(t0);
-}
-setInterval(pulse, 700);
+// ---------- details panel ----------
+function openDet(id) { sel = id; highlight(id); svg.querySelectorAll(".nd").forEach((n) => n.classList.toggle("sel", n.dataset.id === id));
+  const a = id === "core" ? CORE : byId[id]; const st = status(id === "core" ? { id: "core" } : a); const col = id === "core" ? "#ffb347" : colOf(a); const k = id === "core" ? null : (WORK[id] || []);
+  const T = MXTasks.all().filter((t) => !k || k.includes(t.kind)); const L = MXTasks.log().filter((x) => !k || k.includes(x.k)); const ok = L.filter((x) => x.s === "done"), bad = L.filter((x) => x.s === "failed");
+  $("#detAv").textContent = id === "core" ? "MX" : a.code; $("#detAv").style.cssText = id === "core" ? "background:radial-gradient(circle at 38% 32%,#fff3d6,#ffc45c 35%,#ff8a2a 75%);border-color:#ffb347;color:#2a1300" : `border-color:${col};color:${col}`;
+  $("#detName").textContent = a.name; $("#detSub").innerHTML = `${id === "core" ? "Super Agent" : esc(a.grp.name) + " · " + (a.g === "studio" ? "Content studio" : "Tech team")} · <span class="stt"><i style="background:${STATE[st][0]}"></i>${STATE[st][1]}</span>`;
+  const cur = T.filter((t) => MXTasks.ACTIVE.has(t.state));
+  $("#detBd").innerHTML = `<div><h3>About</h3><p>${esc(a.role)}</p>${a.owns ? `<p style="margin-top:8px"><b style="color:var(--ink)">Owns:</b> ${esc(a.owns)}</p>` : ""}${a.step ? `<p style="margin-top:8px"><b style="color:var(--ink)">Workflow:</b> ${esc(a.step)}</p>` : ""}${a.works ? `<p style="margin-top:8px">${esc(a.works)}</p>` : ""}</div>
+    <div><h3>Performance</h3><div class="stats3"><div><b>${ok.length}</b><span>tasks done</span></div><div><b>${ok.length + bad.length ? Math.round(ok.length / (ok.length + bad.length) * 100) + "%" : "–"}</b><span>success</span></div><div><b>${ok.length ? fmtDur(ok.reduce((s, x) => s + x.ms, 0) / ok.length) : "–"}</b><span>avg time</span></div></div>${k && !k.length ? `<p style="margin-top:8px;font-size:12.5px;color:var(--ink3)">This agent works in the 6-hourly tech health check on GitHub, not in the app, so its numbers aren't counted here.</p>` : ""}</div>
+    <div><h3>Current assignments</h3>${cur.length ? cur.map((t) => `<div class="ti"><span class="ic">${esc(t.icon)}</span><div><b>${esc(t.title)}</b><small>${esc(t.stage || t.state)} · ${Math.round(t.progress * 100)}%</small><div class="bar"><i style="width:${Math.round(t.progress * 100)}%"></i></div></div></div>`).join("") : `<p>${a.g === "tech" && k && !k.length ? `On call. Next health check in ${MXDeck.hm(MXDeck.nextSweep())}.` : "Nothing right now."}</p>`}</div>
+    <div><h3>Activity history</h3>${L.length ? L.slice(-6).reverse().map((x) => `<div class="ac"><span>${x.s === "done" ? "✅" : x.s === "failed" ? "⚠️" : "⏹"}</span><div><b>${esc(x.n)}</b><small>${esc((KIND[x.k] || [x.k])[0])} · ${x.s}</small></div><time>${ago(x.t)}</time></div>`).join("") : "<p>No history on this device yet.</p>"}</div>
+    <div><h3>Connected agents</h3><div class="peers">${id === "core" ? GROUPS.map((g) => `<button data-tabv="${g.ids.some((i) => byId[i].g === "studio") ? "studio" : "tech"}">${esc(g.name)} · ${g.ids.length}</button>`).join("") : `<button data-open="core">MmannXdream (Super Agent)</button>` + peersOf(id).map((p) => `<button data-open="${p}">${esc(byId[p].name)}</button>`).join("")}</div></div>`;
+  const studio = id === "core" || a.g === "studio"; const review = { "clipping-specialist": "workspace.html#autoclip", "media-engineer": "upscaler.html", "publishing-performance": "downloads.html" }[id] || (studio ? "workspace.html" : "analytics.html");
+  $("#detFt").innerHTML = studio ? `<button class="btn pri" data-assign="${id}">Assign a task</button><a class="btn" href="${review}">Review work</a><a class="btn" href="library.html">Open projects</a>`
+    : `<button class="btn pri" data-brief="${id}">Copy a brief</button><a class="btn" href="${review}">${review === "analytics.html" ? "System activity" : "Review work"}</a>`;
+  const d = $("#det"); d.classList.add("on"); $("#detX").focus(); }
+function closeDet() { $("#det").classList.remove("on"); const was = sel; sel = null; svg.querySelectorAll(".nd.sel").forEach((n) => n.classList.remove("sel")); highlight(null); const n = svg.querySelector(`.nd[data-id="${was}"]`); if (n && getComputedStyle(svg).display !== "none") n.focus(); }
+$("#detX").onclick = closeDet; addEventListener("keydown", (e) => { if (e.key === "Escape" && $("#det").classList.contains("on") && !document.querySelector("dialog[open]")) closeDet(); });
+document.addEventListener("click", (e) => { const o = e.target.closest("[data-open]"); if (o) { openDet(o.dataset.open); return; }
+  const as = e.target.closest("[data-assign]"); if (as) { assign(as.dataset.assign); return; }
+  const br = e.target.closest("[data-brief]"); if (br) { const a = byId[br.dataset.brief]; const t = `Brief for ${a.name} (MmannXdream tech team): ${a.role} Owns: ${a.owns}. Task: `; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => MXTasks.toast("Brief copied. Paste it into Claude with what you need."), () => MXTasks.toast(t)); return; }
+  const tv = e.target.closest("[data-tabv]"); if (tv) { setView(tv.dataset.tabv); closeDet(); } });
+// assign: a task for the studio becomes a new video plan in the workspace
+function assign(id) { const a = id === "core" ? CORE : byId[id]; $("#asT").textContent = `Assign a task to ${a.name}`; $("#asP").textContent = id === "core" ? "MmannXdream briefs the right teams. It opens in the workspace and starts right away." : `${a.name} works on it with the rest of the studio. It opens in the workspace and starts right away.`; $("#asText").value = ""; $("#assign").showModal(); $("#asText").focus(); }
+$("#assign").addEventListener("close", () => { if ($("#assign").returnValue !== "go") return; const t = $("#asText").value.trim(); if (!t) return;
+  try { localStorage.setItem("mx-ws:autorun", JSON.stringify({ prompt: t, kind: "reels", at: Date.now() })); } catch (e) {} MXTasks.toast("Sent to the team…"); MXTasks.go("workspace.html#reels"); });
 
-buildList(); layout(); select("core");
-new ResizeObserver(() => layout()).observe(stage);
+// ---------- tabs, search, workspace ----------
+function setView(v) { view = v; document.querySelectorAll("#tabs [role=tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.v === v)));
+  const alt = v === "projects" || v === "activity"; $("#mainGrid").hidden = alt; $("#altView").hidden = !alt; if (alt) altView(); else applyFilter(); }
+$("#tabs").addEventListener("click", (e) => { const b = e.target.closest("[role=tab]"); if (b) setView(b.dataset.v); });
+$("#tabs").addEventListener("keydown", (e) => { if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return; const T = [...document.querySelectorAll("#tabs [role=tab]")]; const i = T.indexOf(document.activeElement); if (i < 0) return; const n = T[(i + (e.key === "ArrowRight" ? 1 : T.length - 1)) % T.length]; n.focus(); setView(n.dataset.v); });
+$("#q").addEventListener("input", () => { q = $("#q").value.trim().toLowerCase(); applyFilter(); });
+$("#wsSel").onchange = () => { tasks(); perf(); activity(); if (!$("#altView").hidden) altView(); };
+function altView() { const box = $("#altView"); const K = ws();
+  if (view === "projects") { const R = (MXDeck.ls("mx-ws:runs", []) || []).slice().reverse().filter((r) => !K || (K.includes("clips") ? r.kind === "clips" : r.kind !== "clips"));
+    box.innerHTML = `<h3>Projects <span class="ct">${R.length} on this device</span></h3>` + (R.length ? `<div class="lst">${R.map((r) => `<a href="workspace.html"><b>${esc(r.prompt.split("\n")[0])}</b><small>${esc((r.opts && r.opts.typeName) || (r.kind === "clips" ? "Clips" : "Video"))} · ${esc(r.routeName || "")} · ${ago(r.created)}</small></a>`).join("")}</div>` : '<div class="empty" style="margin-top:16px">No projects yet. Assign a task to MmannXdream to start one.</div>'); }
+  else { const L = MXTasks.log().filter((x) => !K || K.includes(x.k)).slice().reverse();
+    box.innerHTML = `<h3>Activity <span class="ct">${L.length} finished tasks</span></h3>` + (L.length ? `<div class="act" style="max-height:none">${L.slice(0, 80).map((x) => `<div class="ac"><span>${x.s === "done" ? "✅" : x.s === "failed" ? "⚠️" : "⏹"}</span><div><b>${esc(x.n)}</b><small>${esc((KIND[x.k] || [x.k])[0])} · ${x.s}${x.ms ? " · " + fmtDur(x.ms) : ""}</small></div><time datetime="${new Date(x.t).toISOString()}">${ago(x.t)}</time></div>`).join("")}</div>` : '<div class="empty" style="margin-top:16px">Finished tasks show here.</div>'); } }
+
+// ---------- metrics, rings, queue, performance, activity, alerts ----------
+function metrics() { const T = MXTasks.all(); const L = MXTasks.log(); const on = AGENTS.filter((a) => status(a) !== "offline").length + 1; const act = T.filter((t) => MXTasks.ACTIVE.has(t.state)).length;
+  const wk = L.filter((x) => Date.now() - x.t < 7 * 864e5); const ok = wk.filter((x) => x.s === "done").length, bad = wk.filter((x) => x.s === "failed").length; const health = ok + bad ? Math.round(ok / (ok + bad) * 100) : 100;
+  $("#metrics").innerHTML = [[`${on}/28`, "agents online"], ["7", "studio teams"], ["20", "tech team agents"], [act, "ongoing tasks"], [L.filter((x) => x.s === "done").length, "tasks completed"], [health + "%", "system health"], [MXDeck.hm(MXDeck.nextSweep()), "until next tech check"]].map(([v, l]) => `<div><b>${esc(v)}</b><span>${l}</span></div>`).join("");
+  const hb = $("#health"); hb.classList.toggle("warn", health < 80 || !navigator.onLine); $("#healthT").textContent = !navigator.onLine ? "Offline · local only" : health >= 80 ? `Healthy · ${health}%` : `Check failures · ${health}%`;
+  const rr = (v, c, n) => { const r = 28, C2 = 2 * Math.PI * r; return `<div><svg viewBox="0 0 72 72" role="img" aria-label="${n} ${Math.round(v)}%"><circle cx="36" cy="36" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6"/><circle cx="36" cy="36" r="${r}" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C2 * v / 100).toFixed(1)} ${C2}" transform="rotate(-90 36 36)" style="transition:stroke-dasharray .6s"/><text x="36" y="41" text-anchor="middle" fill="var(--ink)" font-size="14" font-weight="600">${Math.round(v)}%</text></svg><span>${n}</span></div>`; };
+  const run = T.find((t) => t.state === "running"); $("#rings").innerHTML = rr(run ? run.progress * 100 : 0, "#ffb347", run ? "Current task" : "Idle") + rr(health, "#22b874", "Success · 7 d") + rr((on / 28) * 100, "#16abc9", "Agents online");
+  $("#coreSub").textContent = run ? `${run.title} · ${run.stage || ""}` : act ? `${act} task${act === 1 ? "" : "s"} waiting` : "Ready for the next project"; }
+let qv = "processing"; const QS = { processing: ["running", "paused", "attention", "waiting"], queued: ["queued"], done: ["done"], failed: ["failed", "cancelled"] };
+function tasks() { const K = ws(); const all = MXTasks.all().filter((t) => !K || K.includes(t.kind)).reverse(); const rows = all.filter((t) => QS[qv].includes(t.state));
+  $("#tqSum").textContent = `${all.filter((t) => QS.processing.includes(t.state)).length} processing · ${all.filter((t) => t.state === "queued").length} queued`;
+  $("#tq").innerHTML = rows.length ? rows.map((t) => { const p = Math.round(t.progress * 100); const live = MXTasks.ACTIVE.has(t.state);
+    return `<div class="ti" role="listitem"><span class="ic" aria-hidden="true">${esc(t.icon)}</span><div><b>${esc(t.title)}</b><small>${esc([t.stage, t.msg, t.error].filter(Boolean).join(" · ") || ago(t.updated || t.created))}</small>${live || t.state === "done" ? `<div class="bar" role="progressbar" aria-label="${esc(t.title)}" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i></div>` : ""}</div>
+      <div style="display:flex;gap:6px">${live ? `<button class="btn sm" data-cancel="${t.id}" aria-label="Cancel ${esc(t.title)}">Cancel</button>` : ""}${t.state === "failed" || t.state === "cancelled" ? `<button class="btn sm" data-c="retry" data-id="${t.id}">Retry</button>` : ""}<button class="btn sm" data-c="open" data-id="${t.id}">${t.state === "done" ? "View" : "Open"}</button></div></div>`; }).join("")
+    : `<div class="empty">${qv === "processing" ? "Nothing processing right now." : qv === "queued" ? "Nothing waiting." : qv === "done" ? "Finished tasks show here." : "No failed tasks."}</div>`; }
+$("#qt").onclick = (e) => { const b = e.target.closest("[data-q]"); if (!b) return; qv = b.dataset.q; document.querySelectorAll("#qt button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); tasks(); };
+let toCancel = null;
+$("#tq").onclick = (e) => { const c = e.target.closest("[data-cancel]"); if (c) { toCancel = c.dataset.cancel; const t = MXTasks.get(toCancel); $("#cfP").textContent = `“${t ? t.title : "This task"}” stops now. Anything it already finished is kept.`; $("#confirm").showModal(); return; }
+  const b = e.target.closest("button[data-c]"); if (b) MXTasks.control(b.dataset.id, b.dataset.c); };
+$("#confirm").addEventListener("close", () => { if ($("#confirm").returnValue === "yes" && toCancel) { MXTasks.control(toCancel, "cancel"); MXTasks.toast("Cancelled."); } toCancel = null; });
+function perf() { const K = ws(); const d0 = new Date(); d0.setHours(0, 0, 0, 0); const D = Array.from({ length: 7 }, (_, i) => d0.getTime() - (6 - i) * 864e5);
+  const L = MXTasks.log().filter((x) => x.s === "done" && (!K || K.includes(x.k))); const n = D.map((s) => L.filter((x) => x.t >= s && x.t < s + 864e5).length); const mx = Math.max(1, ...n);
+  $("#bars").setAttribute("aria-label", "Finished tasks per day: " + n.map((v, i) => `${new Date(D[i]).toLocaleDateString(undefined, { weekday: "short" })} ${v}`).join(", "));
+  $("#bars").innerHTML = n.map((v, i) => `<div title="${v} finished"><i style="height:${(v / mx) * 100}%"></i><span>${new Date(D[i]).toLocaleDateString(undefined, { weekday: "narrow" })}</span></div>`).join("");
+  const all = MXTasks.log().filter((x) => Date.now() - x.t < 7 * 864e5 && (!K || K.includes(x.k))); const ok = all.filter((x) => x.s === "done");
+  $("#pfSub").textContent = all.length ? `${ok.length} finished · ${Math.round(ok.length / all.length * 100)}% success · avg ${ok.length ? fmtDur(ok.reduce((s, x) => s + x.ms, 0) / ok.length) : "–"}` : "No finished tasks this week yet."; }
+function activity() { const K = ws(); const L = MXTasks.log().filter((x) => !K || K.includes(x.k)).slice(-12).reverse();
+  $("#act").innerHTML = L.length ? L.map((x) => `<div class="ac"><span aria-hidden="true">${x.s === "done" ? (KIND[x.k] || ["", "✅"])[1] : x.s === "failed" ? "⚠️" : "⏹"}</span><div><b>${esc(x.n)}</b><small>${esc((KIND[x.k] || [x.k])[0])} · ${x.s === "done" ? "finished" : x.s}</small></div><time datetime="${new Date(x.t).toISOString()}">${ago(x.t)}</time></div>`).join("") : '<div class="empty">What the team finishes shows here.</div>'; }
+function alerts() { const A = MXTasks.all().filter((t) => t.state === "attention" || (t.state === "failed" && Date.now() - (t.ended || 0) < 864e5)); $("#bellN").hidden = !A.length; $("#bellN").textContent = A.length;
+  $("#alertsPop").innerHTML = `<h3>Alerts</h3>` + (A.length ? A.map((t) => `<div class="ti" style="margin-top:8px"><span class="ic">⚠️</span><div><b>${esc(t.title)}</b><small>${esc(t.state === "attention" ? t.msg : t.error)}</small></div><button class="btn sm" data-c="${t.state === "failed" ? "retry" : "resume"}" data-id="${t.id}">${t.state === "failed" ? "Retry" : "Continue"}</button></div>`).join("") : '<p class="sub">All clear. Failed tasks and tasks that need you show here.</p>'); }
+$("#bell").onclick = (e) => { e.stopPropagation(); const p = $("#alertsPop"); p.hidden = !p.hidden; $("#bell").setAttribute("aria-expanded", String(!p.hidden)); };
+$("#alertsPop").onclick = (e) => { const b = e.target.closest("button[data-c]"); if (b) MXTasks.control(b.dataset.id, b.dataset.c); };
+document.addEventListener("click", (e) => { if (!e.target.closest("#alertsPop,#bell")) { $("#alertsPop").hidden = true; $("#bell").setAttribute("aria-expanded", "false"); } });
+const QA = [["workspace.html#reels", "video", "Generate a video", "Plan, script and make"], ["filters.html", "image", "Create images", "Filters and looks"], ["workspace.html#autoclip", "clip", "Clip content", "Long video into reels"], ["", "net", "Assign a task", "To the Super Agent"], ["downloads.html", "download", "Review outputs", "Everything you saved"], ["analytics.html", "chart", "System activity", "Charts and history"]];
+$("#qa").innerHTML = QA.map(([u, ic, b, s]) => u ? `<a href="${u}">${MXDeck.svg(ic)}<b>${b}</b><small>${s}</small></a>` : `<button type="button" data-assign="core">${MXDeck.svg(ic)}<b>${b}</b><small>${s}</small></button>`).join("");
+// soft parallax on the map grid
+$("#mapSec").addEventListener("pointermove", (e) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty("--px", ((e.clientX - r.left) / r.width - 0.5).toFixed(3)); e.currentTarget.style.setProperty("--py", ((e.clientY - r.top) / r.height - 0.5).toFixed(3)); });
+
+buildMap(); const all = () => { metrics(); tasks(); perf(); activity(); alerts(); refreshStatus(); };
+all(); MXTasks.on(() => { clearTimeout(all.t); all.t = setTimeout(all, 200); }); setInterval(metrics, 30000); addEventListener("online", all); addEventListener("offline", all);
+})();
 </script>
