@@ -15,6 +15,7 @@
 <script src="editteam.js"></script>
 <script src="musicgen.js"></script>
 <script src="animkit.js"></script>
+<script src="voice.js"></script>
 <script src="videomaker.js"></script>
 <style>
 :root{--bg:#05020c;--panel:rgba(16,9,34,.78);--panel2:rgba(24,14,48,.9);--line:rgba(170,140,255,.28);--line2:rgba(170,140,255,.5);
@@ -265,6 +266,10 @@ details.adv{margin-top:14px}details.adv summary{cursor:pointer;color:var(--dim);
 dialog{border:1px solid var(--line2);border-radius:22px;background:#0c0620;color:var(--txt);width:min(520px,calc(100vw - 32px));padding:0;box-shadow:0 0 60px rgba(110,60,255,.35)}
 dialog::backdrop{background:rgba(3,1,8,.7);backdrop-filter:blur(3px)}
 .dlg{padding:20px}
+#bgLayer{position:fixed;inset:0;z-index:2000;background:#05020c}#bgLayer iframe{width:100%;height:100%;border:0;display:block}
+#bgPill{position:fixed;z-index:2001;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;align-items:center;gap:10px;max-width:calc(100vw - 90px);padding:9px 10px 9px 14px;border-radius:999px;border:1px solid var(--line2);background:rgba(12,6,32,.94);color:var(--txt);font:600 13px system-ui,sans-serif;cursor:pointer;box-shadow:0 0 24px rgba(110,60,255,.45)}
+#bgPill b{padding:6px 12px;border-radius:999px;background:linear-gradient(135deg,#7b5cff,#3fb8ff);color:#fff;font-weight:600;white-space:nowrap}#bgPill .bar{width:60px;height:5px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden}#bgPill .bar i{display:block;height:100%;background:linear-gradient(90deg,#9b6bff,#3fd0ff)}
+#bgPill:focus-visible{outline:2px solid var(--vio2);outline-offset:2px}
 .dlg-x{position:sticky;top:10px;float:right;margin:-8px -8px 0 8px;z-index:3;width:38px;height:38px;border-radius:12px;border:1px solid var(--line2);background:#160c33;color:var(--txt);font-size:18px;line-height:1;cursor:pointer;display:grid;place-items:center}.dlg-x:hover,.dlg-x:focus-visible{background:#2a1858;outline:2px solid var(--vio2)}
 .dlg h2{margin:0 0 4px;font-size:19px}
 .dlg label{display:block;font-size:13px;color:var(--dim);margin:14px 0 6px}
@@ -272,7 +277,7 @@ dialog::backdrop{background:rgba(3,1,8,.7);backdrop-filter:blur(3px)}
 .dlg .note{font-size:12.5px;color:var(--dim);margin:6px 0 0}
 .dlg fieldset{border:1px solid var(--line);border-radius:14px;margin:16px 0 0;padding:6px 14px 14px}
 .dlg legend{font-size:12px;color:var(--vio2);padding:0 6px}
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 110px);transform:translateX(-50%);z-index:60;background:#170c33;border:1px solid var(--line2);
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 110px);transform:translateX(-50%);z-index:2002;background:#170c33;border:1px solid var(--line2);
   border-radius:999px;padding:10px 18px;font-size:13.5px;box-shadow:0 0 30px rgba(110,60,255,.4);max-width:calc(100vw - 32px)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
@@ -418,6 +423,20 @@ dialog::backdrop{background:rgba(3,1,8,.7);backdrop-filter:blur(3px)}
   <p class="note" id="msStatus" role="status" style="margin:0;color:var(--dim)"></p>
   <div id="msList" class="ms-list"></div>
   <p class="note" style="margin:0;color:var(--dim);font-size:12px">Always credit the artist; the app adds the credit to your caption. Popular songs from Spotify or YouTube are copyrighted and aren't in this search.</p></div></dialog>
+<dialog id="voiceDlg" aria-labelledby="vsT"><div class="dlg"><h2 id="vsT">Set up voices</h2>
+  <p class="note">Voices are free. Use whichever fits your device:</p>
+  <h3 style="font-size:14px;margin:14px 0 4px">HD voices on your Mac or PC (best quality)</h3>
+  <p class="note">54 natural voices: English (US/UK), Hindi, Spanish, French, Italian, Portuguese, Japanese, Mandarin. Free for commercial use (Kokoro, Apache-2.0). Install once in Terminal (needs Python 3):</p>
+  <pre class="cmd" style="white-space:pre-wrap;word-break:break-all"><code id="vsCmd">git clone -b claude/fix-and-build https://github.com/mannxdream1/tiktok-viral-factory ~/tiktok-viral-factory
+bash ~/tiktok-viral-factory/mmannxdream-app/voice/install.sh
+mxvoice serve</code></pre>
+  <div class="row"><button type="button" class="btn" id="vsCopy">Copy commands</button><button type="button" class="btn" id="vsStart" hidden>Start voice server</button></div>
+  <p class="note">Keep <code>mxvoice serve</code> running while you make videos. It only listens on this computer.</p>
+  <label for="vsUrl">Voice server address</label><input type="url" id="vsUrl" placeholder="http://127.0.0.1:8787">
+  <h3 style="font-size:14px;margin:14px 0 4px">Phone and computer voices (nothing to install)</h3>
+  <p class="note"><b>Android app</b>: your phone's voices appear by themselves. Add more in Settings → Text-to-speech → Google → Install voice data. <b>Mac app</b>: the Mac's voices appear by themselves; add more in System Settings → Accessibility → Spoken Content → Manage Voices.</p>
+  <p class="note" id="vsState" role="status"></p>
+  <div class="row" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn" id="vsCheck">Check again</button><button type="button" class="btn pri" id="vsClose">Done</button></div></div></dialog>
 <dialog id="ytHelp" aria-labelledby="ytT"><div class="dlg"><h2 id="ytT">Install yt-dlp to clip video links</h2>
   <p class="note">yt-dlp is the free, open-source downloader (github.com/yt-dlp/yt-dlp). ffmpeg joins HD video and audio. Install both once, then paste the link again.</p>
   <label>Run this in Terminal (Mac) or PowerShell (Windows):</label><pre class="cmd"><code id="ytCmd"></code></pre>
@@ -581,6 +600,7 @@ const INFO = {
   model: "<b>AI model</b>: who does the thinking.<ul><li><b>Built-in planner</b>: free, offline, no key. Ready-to-use structure, timings and prompts; template wording.</li><li><b>Free tier</b> (Gemini, Groq, OpenRouter, GitHub Models): real AI writing inside this app with your own free key. Daily limits apply.</li><li><b>Paid</b>: Claude API and OpenAI API, only through your own secure server.</li><li><b>Opens another app</b>: your ChatGPT or Claude account in a new tab; you paste the answer back.</li></ul>",
   keys: "<b>Free AI keys</b>: get one in a minute from the provider's site, paste it here, and that model works inside this app. Keys stay on this device. Gemini is the best free choice: it also reads images, PDFs, audio and video.",
   server: "<b>Secure server</b>: your own MmannXdream Control Center on Cloudflare's free plan. It holds paid keys so they never sit in the app.",
+  voice: "<b>Voice-over</b>: the characters speak their lines.<ul><li><b>Auto</b> gives every character its own voice (Bunny, Moon, Star and the narrator all sound different) in the script's language.</li><li>Or pick one voice for the whole video. <b>Speed</b> makes it slower or faster; <b>Preview voice</b> plays a line.</li><li><b>HD voices</b>: 54 natural voices (English US/UK, Hindi, Spanish, French, Italian, Portuguese, Japanese, Mandarin), free and offline, from the <code>mxvoice</code> voice server on your computer.</li><li><b>Phone voices</b> (Android app) and <b>computer voices</b> (Mac/Windows app) work with nothing to install.</li></ul>A scene is made longer if its line needs more time, and the music gets quieter under the voice.",
   music: "<b>Music</b> for your video.<ul><li><b>Made in the app</b>: 13 genres (lullaby, lo-fi, cinematic, pop, hip-hop, electronic, acoustic, ambient, synthwave, cartoon, suspense, Indian, inspiring), generated fresh every time: free and copyright-free. Press <b>Preview music</b> to hear 8 seconds.</li><li><b>Upload music</b>: your own MP3, WAV, M4A or OGG (only music you own or have rights to).</li><li><b>Search free music</b>: Creative Commons tracks from Openverse that allow commercial use; the artist credit is added to your caption.</li></ul>The music fades in and out and loops if it's shorter than the video.",
   make: "<b>Make the video</b> turns the team's script into finished videos right here.<ul><li><b>2D cartoon</b>: characters drawn in code (bunny, cat, bear, fox, owl, dino, robot, kid, moon, star) in a scene that fits the story (night sky, meadow, space, underwater, city, bedroom, studio). They blink, look at each other and their mouths move on their own lines; the camera frames wide, medium and close-ups.</li><li><b>3D world</b>: the same characters in a 3D world (Three.js) with a slow camera orbit.</li><li><b>My pictures</b>: your photos or clips with slow zoom.</li></ul>Captions show only what is said, 1–3 words at a time with a speaker tag; emoji captions add a matching emoji. Music and transitions are generated. It records in real time. Spoken voiceover needs the video factory on a computer.",
   editteam: "<b>Edit team</b>: five agents polish every clip before rendering.<ul><li><b>Trim editor</b> starts on the hook line and ends on a full sentence.</li><li><b>Hook writer</b> writes the title shown for the first 3 seconds.</li><li><b>Caption writer</b> writes the post caption and hashtags.</li><li><b>Style director</b> picks caption style, slow zoom, progress bar and fades for the content type.</li><li><b>QC reviewer</b> flags clips that start mid-sentence, run long or have long quiet parts.</li></ul>With an AI model connected, one AI call writes the hooks and captions; otherwise built-in rules do it. Your own edits are kept.",
@@ -589,6 +609,7 @@ const INFO = {
 const GUIDE = [
   ["Make videos", ["Pick a <b>video type</b>, set <b>how many</b> and the <b>length</b>, choose aspect, resolution, style and language, describe the idea (attach pictures or clips to use as footage), then press <b>Generate</b>.", "The supreme agent writes the brief; Script, Video prompts, Visuals, Edit plan, Voice and QC follow.", "Press <b>🎬 Make the video</b> to render the finished videos here; they open in the viewer (picture-in-picture, full screen, Save)."]],
   ["Auto-clip reels from a long video", ["In the Mac or Windows app you can paste a <b>YouTube link</b> instead: yt-dlp on your computer downloads it with its captions (install once: Mac <code>brew install yt-dlp ffmpeg</code>, Windows <code>winget install yt-dlp.yt-dlp Gyan.FFmpeg</code>).", "Pick <b>Auto-clip reels</b> or <b>Podcast clips</b>, attach the video (any size; it never leaves your device) and, if you have them, its <b>.srt</b> subtitles.", "Set the number of clips and the clip length (3 s to 3 min). Press Generate: moments are found, you can adjust each start and end, preview, then <b>Render</b> them in the app with the hook title and captions burned in.", "Rendering plays each clip once in real time (a 30 s clip takes about 30 s). Keep the app open.", "The <b>Edit team</b> (trim, hook, caption, style, QC) polishes every clip automatically; change anything before you render.", "Finished reels open in the <b>viewer</b>: ◀ ▶ to browse, <b>Picture-in-picture</b> to keep watching in a floating window, <b>Full screen</b>, Save and Copy caption."]],
+  ["Voice-over", ["In <b>Make the videos</b>, pick a <b>Voice</b>: <b>Auto</b> gives each character its own voice, or choose one voice for everything.", "HD voices: install once on your Mac with <code>bash mmannxdream-app/voice/install.sh</code>, then run <code>mxvoice serve</code> while you make videos.", "The command line can also voice a script or dub a finished video: <code>mxvoice dub video.mp4 script.json -o voiced.mp4</code>."]],
   ["Models", ["<b>Built-in planner</b> works with no key and no internet.", "For written scripts, add a free key in <b>Settings → Free AI keys</b> (Gemini recommended) or right from the model picker.", "Paid models are always labelled Paid and only run through your own server."]],
   ["Prompt box", ["<b>Attach</b> (or drag and drop, or paste) images, video, PDF, text and audio. <b>Voice</b> turns speech into text. <b>History</b> and <b>Save</b> keep your prompts. <b>Clear</b> empties the box.", "Enter generates; Shift+Enter adds a new line. Switching model keeps your prompt and files."]],
   ["Results", ["Each step shows its progress; a failed step has <b>Retry</b> and <b>Switch model</b>.", "Runs are kept on this device. <b>Reuse</b> puts a prompt back in the box."]],
@@ -1052,9 +1073,10 @@ function makeHTML(run) {
   const tooLong = longest > 600;
   return `<div class="make"><div class="mk-h"><b>🎬 Make the video${vars.length > 1 ? "s" : ""}</b><button type="button" class="info" data-info="make" aria-label="About: make the video">i</button></div>
     <p class="status">${tooLong ? "This script is longer than 10 minutes. Long videos are made with the video factory on a computer: <code>python main.py faceless --script-file script.json</code>." :
-      `${look === "pictures" ? `Your ${media.length} picture${media.length === 1 ? "" : "s"}/clip${media.length === 1 ? "" : "s"} with slow zoom` : `Animated ${look === "3d" ? "3D world" : "2D cartoon world"} with talking characters (${esc(castNames(run))})`}, dialogue captions${mk.emoji !== false ? " with emojis" : ""}${mk.music ? ", music" : ""} and transitions. Made here in the app, in real time (a 30 s video takes about 30 s).`}</p>
+      `${look === "pictures" ? `Your ${media.length} picture${media.length === 1 ? "" : "s"}/clip${media.length === 1 ? "" : "s"} with slow zoom` : `Animated ${look === "3d" ? "3D world" : "2D cartoon world"} with talking characters (${esc(castNames(run))})`}, dialogue captions${mk.emoji !== false ? " with emojis" : ""}${voiceSel(run) !== "none" ? ", voice-over" : ""}${mk.music ? ", music" : ""} and transitions. Made here in the app, in real time (a 30 s video takes about 30 s).`}</p>
     ${tooLong ? "" : `<div class="row">
       ${musicHTML(run)}
+      ${voiceHTML(run)}
       <label class="chip" style="height:34px"><input type="checkbox" data-mk="captions" ${mk.captions ? "checked" : ""}> Captions</label>
       <label class="chip" style="height:34px"><input type="checkbox" data-mk="emoji" ${mk.emoji !== false ? "checked" : ""}> Emoji captions</label>
       <span class="chip" style="height:34px"><label for="mk-look-${run.id}">Look</label><select id="mk-look-${run.id}" data-mklook="${run.id}"><option value="2d" ${look === "2d" ? "selected" : ""}>2D cartoon</option><option value="3d" ${look === "3d" ? "selected" : ""}>3D world</option><option value="pictures" ${look === "pictures" ? "selected" : ""} ${media.length ? "" : "disabled"}>My pictures</option></select></span>
@@ -1080,6 +1102,60 @@ function musicHTML(run) {
     <button type="button" class="btn" data-mksearch="${run.id}">Search free music</button>
     ${tr && tr.credit ? `<span class="note" style="flex-basis:100%;color:var(--dim);font-size:12px">${esc(tr.credit)}. The credit is added to the caption.</span>` : ""}`;
 }
+// ---------- voice-over for made videos ----------
+let voiceList = null, voiceLoading = null;
+const voiceAutoLoad = () => !!(window.MXNative || window.MXDesktop || /^(file:|http:\/\/(localhost|127\.0\.0\.1))/.test(location.href));
+function loadVoices(force) {
+  if (voiceLoading && !force) return voiceLoading;
+  voiceLoading = MXVoice.voices(force).then((l) => { voiceList = l; renderRuns(); return l; }).catch(() => { voiceList = []; return []; }).finally(() => { voiceLoading = null; });
+  return voiceLoading;
+}
+const voiceSel = (run) => (run.make || {}).voice || "none";
+const ENGINE_LABEL = { hd: "HD voices (free, on this computer)", phone: "Phone voices", system: "Computer voices" };
+function voiceHTML(run) {
+  const sel = voiceSel(run), speed = (run.make || {}).vspeed ?? 1, list = voiceList || [];
+  const groups = {}; for (const v of list) { const k = v.engine === "hd" ? ENGINE_LABEL.hd + " · " + v.language : ENGINE_LABEL[v.engine]; (groups[k] = groups[k] || []).push(v); }
+  const known = sel === "none" || sel === "auto" || list.some((v) => v.id === sel);
+  const opts = Object.entries(groups).map(([k, vs]) => `<optgroup label="${esc(k)}">${vs.map((v) => `<option value="${esc(v.id)}" ${sel === v.id ? "selected" : ""}>${esc(v.name)}${v.gender ? " · " + v.gender : ""}${v.engine !== "hd" && v.language ? " · " + esc(v.language) : ""}</option>`).join("")}</optgroup>`).join("");
+  return `<span class="chip" style="height:34px"><label for="mk-vo-${run.id}">Voice</label><select id="mk-vo-${run.id}" data-mkvoice="${run.id}">
+      <option value="none" ${sel === "none" ? "selected" : ""}>No voice</option>
+      <option value="auto" ${sel === "auto" ? "selected" : ""}>Auto: each character its own voice</option>
+      ${known ? "" : `<option value="${esc(sel)}" selected>${esc(sel.split(":").pop())} (not available now)</option>`}${opts}</select><button type="button" class="info" data-info="voice" aria-label="About: voice-over">i</button></span>
+    <span class="chip" style="height:34px"><label for="mk-vs-${run.id}">Speed</label><select id="mk-vs-${run.id}" data-mkvspeed="${run.id}">${[0.8, 0.9, 1, 1.1, 1.2].map((x) => `<option value="${x}" ${+speed === x ? "selected" : ""}>${x === 1 ? "Normal" : x + "×"}</option>`).join("")}</select></span>
+    <button type="button" class="btn" data-vprev="${run.id}" ${sel === "none" ? "disabled" : ""}>▶ Preview voice</button>
+    ${list.length ? "" : `<button type="button" class="btn" data-vsetup="${run.id}">${voiceList === null ? "Find voices" : "Set up voices"}</button>`}`;
+}
+function firstLine(run) { const v = variationsOf(run)[0]; const seg = v && (v.segments || []).find((x) => x.narration); return seg ? (MXAnim.cleanLine(seg.narration).text || "Hello! Let's make a video together.") : "Hello! Let's make a video together."; }
+async function previewVoice(run, btn) {
+  if (voiceList === null) await loadVoices();
+  const sel = voiceSel(run); const list = voiceList || [];
+  if (!list.length) { openVoiceSetup(); return; }
+  const id = sel === "auto" ? MXVoice.autoPicker(list, run.opts.lang)("narrator", "Narrator") : sel;
+  const old = btn.textContent; btn.disabled = true; btn.textContent = "Speaking…";
+  try { await MXVoice.preview(id, firstLine(run), +((run.make || {}).vspeed ?? 1)); } catch (e) { toast(e.message); } finally { btn.disabled = false; btn.textContent = old; }
+}
+function voiceOpts(run) {
+  const sel = voiceSel(run), speed = +((run.make || {}).vspeed ?? 1);
+  return sel === "none" ? { mode: "none" } : sel === "auto" ? { mode: "auto", list: voiceList || [], lang: run.opts.lang, speed } : { mode: "one", id: sel, speed };
+}
+function openVoiceSetup() {
+  $("#vsUrl").value = MXVoice.server(); $("#vsStart").hidden = !(window.MXDesktop && window.MXDesktop.ttsStartServer);
+  voiceSetupState(); $("#voiceDlg").showModal();
+}
+function voiceSetupState() {
+  const l = voiceList || []; const by = (e) => l.filter((v) => v.engine === e).length;
+  $("#vsState").textContent = voiceList === null ? "Not checked yet." : l.length ? `Found ${by("hd")} HD voices, ${by("phone")} phone voices, ${by("system")} computer voices.` : "No voices found yet.";
+}
+$("#vsCheck").onclick = async () => { MXVoice.setServer($("#vsUrl").value.trim() || "http://127.0.0.1:8787"); $("#vsState").textContent = "Checking…"; await loadVoices(true); voiceSetupState(); };
+$("#vsStart").onclick = async () => { $("#vsState").textContent = "Starting the voice server…"; try { const r = await window.MXDesktop.ttsStartServer(); if (!r.ok) { $("#vsState").textContent = r.error; return; } } catch (e) { $("#vsState").textContent = e.message; return; } await loadVoices(true); voiceSetupState(); };
+$("#vsCopy").onclick = () => { navigator.clipboard.writeText($("#vsCmd").textContent).then(() => toast("Copied."), () => toast("Couldn't copy.")); };
+$("#vsClose").onclick = () => $("#voiceDlg").close();
+$("#runs").addEventListener("pointerdown", (e) => { if (voiceList === null && e.target.closest("[data-mkvoice]")) loadVoices(); }, true);
+$("#runs").addEventListener("click", (e) => { const b = e.target.closest("[data-vprev],[data-vsetup]"); if (!b) return; e.stopPropagation(); const run = runs.find((r) => r.id === (b.dataset.vprev || b.dataset.vsetup)); if (!run) return;
+  if (b.dataset.vprev) previewVoice(run, b); else if (voiceList === null) { b.textContent = "Looking…"; loadVoices().then((l) => { if (!l.length) openVoiceSetup(); }); } else openVoiceSetup(); }, true);
+$("#runs").addEventListener("change", (e) => { const t = e.target; const id = t.dataset.mkvoice || t.dataset.mkvspeed; if (!id) return; e.stopPropagation(); const run = runs.find((r) => r.id === id); if (!run) return;
+  MXVoice.stop(); run.make = { ...(run.make || { music: true, captions: true }), [t.dataset.mkvoice ? "voice" : "vspeed"]: t.dataset.mkvoice ? t.value : +t.value }; saveRuns(); renderRuns(); }, true);
+if (voiceAutoLoad()) loadVoices();
 let previewAc = null, previewEl = null;
 function stopPreview() { if (previewAc) { try { previewAc.close(); } catch (e) {} previewAc = null; } if (previewEl) { previewEl.pause(); previewEl = null; } }
 function previewMusic(run) {
@@ -1133,20 +1209,22 @@ function madeItems(run) {
 }
 async function makeVideos(run) {
   const vars = variationsOf(run); if (!vars.length) return;
+  if (voiceSel(run) !== "none") { if (voiceList === null) await loadVoices(); if (!(voiceList || []).length) { toast("No voices found. Set up voices or pick “No voice”."); openVoiceSetup(); return; } }
   makeCtl = { run, ctl: new AbortController() }; renderRuns(); let done = 0;
   for (let k = 0; k < vars.length; k++) {
     if (makeCtl.ctl.signal.aborted) break;
     const mk = run.make || {}; const media = runMedia.get(run.id) || []; const j = extractJSON(run) || {};
     try { const r = await MXMake.render(vars[k], { aspect: run.opts.aspect, res: run.opts.res, style: run.opts.style, type: run.opts.type, prompt: run.prompt, cast: (j.cast || []).filter((c) => c && MXAnim.KINDS[c.kind]),
         look: mk.look || (media.length ? "pictures" : "2d"), media: (mk.look || (media.length ? "pictures" : "2d")) === "pictures" ? media : [], captions: mk.captions !== false, emoji: mk.emoji !== false,
+        voice: voiceOpts(run),
         music: (() => { const sel = musicSel(run), vol = mk.vol ?? 0.8; return sel === "none" ? { mode: "none" } : sel === "track" ? { mode: "track", track: runMusic.get(run.id).blob, volume: vol } : { mode: "genre", genre: sel, volume: vol }; })() },
-        (f) => { const b = $(`#mk-p-${run.id}-${k}`); if (b) b.style.width = Math.round(f * 100) + "%"; }, makeCtl.ctl.signal);
+        (f, msg) => { if (makeCtl) makeCtl.prog = (k + f) / vars.length; const b = $(`#mk-p-${run.id}-${k}`); if (!b) return; b.style.width = Math.round(f * 100) + "%"; const lab = b.parentElement.previousElementSibling; if (lab) { if (!lab.dataset.base) lab.dataset.base = lab.textContent; lab.textContent = msg ? lab.dataset.base + " · " + msg : lab.dataset.base; } }, makeCtl.ctl.signal);
       const prev = madeOut.get(run.id + ":" + k); if (prev) URL.revokeObjectURL(prev.url);
       madeOut.set(run.id + ":" + k, { ...r, url: URL.createObjectURL(r.blob) }); done++; renderRuns();
     } catch (e) { if (!makeCtl.ctl.signal.aborted) toast("Couldn't make " + (vars[k].title || "the video") + ": " + e.message); }
   }
   makeCtl = null; renderRuns();
-  if (done) { toast(`${done} video${done === 1 ? "" : "s"} ready.`); const items = madeItems(run); if (items.length) showItems(items, 0); }
+  if (done) { toast(`${done} video${done === 1 ? "" : "s"} ready.`); const items = madeItems(run); if (items.length) { if (bgOpen()) { bgPending = () => showItems(items, 0); updatePill(); } else showItems(items, 0); } }
 }
 $("#runs").addEventListener("click", (e) => { if (e.target.closest("[data-newprompt]")) { e.stopPropagation(); focusPrompt(true); } }, true);
 $("#runs").addEventListener("input", (e) => { const t = e.target; if (!t.dataset.mkvol) return; const run = runs.find((r) => r.id === t.dataset.mkvol); if (run) { run.make = { ...(run.make || { music: true, captions: true }), vol: +t.value }; saveRuns(); if (previewEl) previewEl.volume = Math.min(1, +t.value); } });
@@ -1503,6 +1581,37 @@ document.querySelectorAll("dialog .dlg").forEach(box => {
   x.onclick = () => d.close("x");
   box.prepend(x);
 });
+
+// ---------- run in background: while videos are being made, other pages open over the workspace so nothing stops ----------
+const bgLayer = document.createElement("div"); bgLayer.id = "bgLayer"; bgLayer.hidden = true;
+bgLayer.innerHTML = '<iframe id="bgFrame" title="MmannXdream page" allow="microphone; clipboard-write; fullscreen"></iframe>';
+const bgPill = document.createElement("button"); bgPill.id = "bgPill"; bgPill.type = "button"; bgPill.hidden = true;
+document.body.append(bgLayer, bgPill);
+let bgPending = null;
+const jobRunning = () => !!(busy || makeCtl || renderCtl);
+const bgOpen = () => !bgLayer.hidden;
+function updatePill() {
+  if (!bgOpen()) { bgPill.hidden = true; return; } bgPill.hidden = false;
+  const p = makeCtl ? Math.round((makeCtl.prog || 0) * 100) : null;
+  const label = makeCtl ? `🎬 Making videos in the background · ${p}%` : renderCtl ? "✂️ Cutting clips in the background…" : busy ? "🧠 Agents are writing in the background…" : bgPending ? "✅ Your videos are ready" : "✅ Background work finished";
+  bgPill.innerHTML = `<span>${label}</span>${p != null ? `<span class="bar"><i style="width:${p}%"></i></span>` : ""}<b>Back to workspace</b>`;
+  bgPill.setAttribute("aria-label", label + ". Back to workspace");
+}
+function openBg(url) { $("#bgFrame").src = url; bgLayer.hidden = false; document.documentElement.style.overflow = "hidden"; updatePill(); }
+function closeBg() { bgLayer.hidden = true; bgPill.hidden = true; $("#bgFrame").src = "about:blank"; document.documentElement.style.overflow = ""; if (bgPending) { const f = bgPending; bgPending = null; f(); } }
+setInterval(() => { if (bgOpen()) updatePill(); }, 700);
+document.addEventListener("click", (e) => {
+  if (!jobRunning() || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+  const a = e.target.closest("a[href]"); if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
+  let u; try { u = new URL(a.getAttribute("href"), location.href); } catch (err) { return; }
+  if (u.protocol !== location.protocol || u.host !== location.host || !/\.html$/.test(u.pathname) || /workspace\.html$/.test(u.pathname)) return;
+  e.preventDefault(); e.stopPropagation(); openBg(u.href);
+  toast("Your videos keep making in the background. Tap “Back to workspace” any time.");
+}, true);
+addEventListener("message", (e) => { if (e.source === $("#bgFrame").contentWindow && e.data && e.data.mx === "workspace") closeBg(); });
+bgPill.onclick = closeBg;
+// a normal browser tab: warn before reloading or closing while work is running
+if (!window.MXDesktop && !window.MXNative) addEventListener("beforeunload", (e) => { if (jobRunning()) { e.preventDefault(); e.returnValue = ""; } });
 </script>
 </body>
 

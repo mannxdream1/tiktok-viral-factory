@@ -16,6 +16,13 @@ import android.provider.MediaStore;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
+import org.json.JSONArray;
+import java.util.Locale;
+import java.io.FileInputStream;
+import java.io.ByteArrayOutputStream;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
@@ -111,7 +118,92 @@ public class NativeBridge {
         web.post(() -> web.evaluateJavascript(js, null));
     }
 
-    void destroy() { if (recognizer != null) { recognizer.destroy(); recognizer = null; } }
+    void destroy() { if (recognizer != null) { recognizer.destroy(); recognizer = null; } if (tts != null) { tts.shutdown(); tts = null; } }
+
+    // ---------- voice-over: the phone's text-to-speech voices, rendered to WAV so the app can mix them into videos ----------
+    private TextToSpeech tts;
+    private volatile boolean ttsReady;
+
+    @JavascriptInterface
+    public void ttsInit() {
+        activity.runOnUiThread(() -> {
+            if (tts != null) return;
+            tts = new TextToSpeech(activity, status -> ttsReady = status == TextToSpeech.SUCCESS);
+            tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                @Override public void onStart(String id) { }
+                @Override public void onDone(String id) { finishTts(id, null); }
+                @Override public void onError(String id) { finishTts(id, "The phone's voice couldn't say this line."); }
+                @Override public void onError(String id, int code) { finishTts(id, "The phone's voice couldn't say this line (error " + code + ")."); }
+            });
+        });
+    }
+
+    /** JSON list of installed offline-capable voices: [{id, name, lang, language}]. Empty until the engine is ready. */
+    @JavascriptInterface
+    public String ttsVoices() {
+        JSONArray out = new JSONArray();
+        if (!ttsReady || tts == null) return out.toString();
+        try {
+            String mine = Locale.getDefault().getLanguage();
+            java.util.List<Voice> list = new ArrayList<>(tts.getVoices());
+            list.sort((x, y) -> x.getName().compareTo(y.getName()));
+            for (Voice v : list) {
+                if (v.getFeatures() != null && v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
+                String lang = v.getLocale().getLanguage();
+                if (!lang.equals("en") && !lang.equals("hi") && !lang.equals(mine)) continue;
+                String[] parts = v.getName().split("-");
+                String shortName = parts.length >= 4 ? parts[parts.length - 2] : v.getName();
+                JSONObject o = new JSONObject();
+                o.put("id", v.getName());
+                o.put("name", v.getLocale().getDisplayCountry() + " " + shortName + (v.isNetworkConnectionRequired() ? " (online)" : ""));
+                o.put("lang", v.getLocale().toLanguageTag());
+                o.put("language", v.getLocale().getDisplayName());
+                out.put(o);
+            }
+        } catch (Exception e) { /* engine without voice list */ }
+        return out.toString();
+    }
+
+    private final Map<String, File> ttsFiles = new HashMap<>();
+
+    @JavascriptInterface
+    public void ttsSynth(final String id, final String voiceName, final String text, final double rate) {
+        activity.runOnUiThread(() -> {
+            if (tts == null || !ttsReady) { finishTtsError(id, "The phone's voices aren't ready yet. Try again in a moment."); return; }
+            Voice chosen = null;
+            for (Voice v : tts.getVoices()) if (v.getName().equals(voiceName)) { chosen = v; break; }
+            if (chosen == null) { finishTtsError(id, "That voice isn't on this phone any more."); return; }
+            tts.setVoice(chosen);
+            tts.setSpeechRate((float) Math.max(0.5, Math.min(2.0, rate)));
+            File f = new File(activity.getCacheDir(), "tts-" + id.replaceAll("[^A-Za-z0-9]", "") + ".wav");
+            synchronized (ttsFiles) { ttsFiles.put(id, f); }
+            Bundle params = new Bundle();
+            params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, id);
+            String t = text.length() > 3000 ? text.substring(0, 3000) : text;
+            if (tts.synthesizeToFile(t, params, f, id) != TextToSpeech.SUCCESS) finishTts(id, "The phone's voice couldn't start.");
+        });
+    }
+
+    private void finishTts(String id, String error) {
+        File f; synchronized (ttsFiles) { f = ttsFiles.remove(id); }
+        if (f == null) return;
+        try {
+            if (error != null) { finishTtsError(id, error); return; }
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            try (FileInputStream in = new FileInputStream(f)) { byte[] b = new byte[65536]; int n; while ((n = in.read(b)) > 0) bo.write(b, 0, n); }
+            byte[] data = bo.toByteArray();
+            String b64 = Base64.encodeToString(data, Base64.NO_WRAP);
+            String js = "window.__mxTts&&window.__mxTts(" + JSONObject.quote(id) + ",true," + JSONObject.quote(b64) + ")";
+            web.post(() -> web.evaluateJavascript(js, null));
+        } catch (Exception e) {
+            finishTtsError(id, "The phone's voice couldn't be read back.");
+        } finally { f.delete(); }
+    }
+
+    private void finishTtsError(String id, String msg) {
+        String js = "window.__mxTts&&window.__mxTts(" + JSONObject.quote(id) + ",false," + JSONObject.quote(msg) + ")";
+        web.post(() -> web.evaluateJavascript(js, null));
+    }
 
     // ---------- files ----------
     /** Saves text to Downloads/MmannXdream. Returns where it went, or "ERR:<reason>". */

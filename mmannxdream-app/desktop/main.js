@@ -8,7 +8,7 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1400, height: 900, minWidth: 380, minHeight: 600, backgroundColor: "#05020c", title: "MmannXdream",
     icon: path.join(__dirname, "web", "icons", "icon-512.png"),
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, "preload.js") },
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, "preload.js"), backgroundThrottling: false },
   });
   win.loadFile(path.join(__dirname, "web", "index.html"));
   // Links to other websites (GitHub downloads, tool sites) open in the normal browser, never inside the app.
@@ -33,6 +33,12 @@ ipcMain.handle("yt:read", async (e, file) => {
   return fs.promises.readFile(file);
 });
 ipcMain.handle("yt:done", (e, dir) => { if (fromApp(e)) ytdl.cleanup(String(dir)); });
+// Voice-over: the computer's own voices, and starting the mxvoice HD voice server if it's installed.
+const tts = require("./tts");
+ipcMain.handle("tts:voices", (e) => { if (!fromApp(e)) throw new Error("Not allowed."); return tts.voices().catch(() => []); });
+ipcMain.handle("tts:synth", (e, voice, text, speed) => { if (!fromApp(e)) throw new Error("Not allowed."); return tts.synth(String(voice), String(text), Number(speed) || 1); });
+ipcMain.handle("tts:start", (e) => { if (!fromApp(e)) throw new Error("Not allowed."); return tts.startServer(); });
+app.on("will-quit", () => tts.stopServer());
 app.on("will-quit", () => { try { for (const d of fs.readdirSync(require("node:os").tmpdir())) if (d.startsWith("mx-yt-")) ytdl.cleanup(require("node:path").join(require("node:os").tmpdir(), d)); } catch (err) {} });
 
 app.whenReady().then(() => {

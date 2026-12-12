@@ -51,38 +51,60 @@
     const segs = (variation.segments || []).map((s) => { const c = window.MXAnim ? MXAnim.cleanLine(s.narration) : { speaker: null, text: String(s.narration || "") };
       return { a: +s.start_sec || 0, b: +s.end_sec || 0, text: String(s.on_screen_text || ""), say: c.text, speaker: s.speaker || c.speaker || "", role: s.segment_role || "" }; }).filter((s) => s.b > s.a).sort((x, y) => x.a - y.a);
     if (!segs.length) throw new Error("The script has no scenes.");
-    const total = segs[segs.length - 1].b;
+    let total = segs[segs.length - 1].b;
     if (total > 600) throw new Error("Videos longer than 10 minutes are made with the video factory on a computer (tvf faceless --script-file).");
     const [aw, ah] = (o.aspect || "9:16").split(":").map(Number); const short = { "720p": 720, "1080p": 1080, "4K": 1080 }[o.res] || 1080;
     const W = aw <= ah ? short : Math.round(short * aw / ah), H = aw <= ah ? Math.round(short * ah / aw) : short; const u = Math.min(W, H) / 1080;
     const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
     const pal = PAL[o.style] || PAL.Cinematic; const media = await loadMedia(o.media);
     const AC = window.AudioContext || window.webkitAudioContext; const ac = new AC(); const dest = ac.createMediaStreamDestination();
+    const A = window.MXAnim;
+    const castList = A ? (o.cast && o.cast.length ? o.cast : A.cast(o.prompt || "", o.type, o.style)) : [];
+    const who = (sp) => { const n = String(sp || "").toLowerCase(); if (!n || /narrat/.test(n)) return -1; return castList.findIndex((c) => c.name.toLowerCase() === n || c.kind === n || n.includes(c.kind) || n.includes(c.name.toLowerCase())); };
+    // voice-over: each line is spoken by its character's voice; a scene is stretched if its line needs longer
+    const voiced = segs.map(() => null);
+    const vo = o.voice && o.voice.mode && o.voice.mode !== "none" && window.MXVoice ? o.voice : null;
+    if (vo) {
+      const pickAuto = vo.mode === "auto" ? MXVoice.autoPicker(vo.list || await MXVoice.voices(), vo.lang) : null;
+      try { for (let i = 0; i < segs.length; i++) {
+        if (signal && signal.aborted) throw new Error("Stopped.");
+        const sg = segs[i]; if (!sg.say) continue;
+        const ci = who(sg.speaker); const solo = !sg.speaker && castList.length === 1;
+        const kind = ci >= 0 ? castList[ci].kind : solo ? castList[0].kind : "narrator";
+        const name = ci >= 0 ? castList[ci].name : solo ? castList[0].name : (sg.speaker || "Narrator");
+        const id = pickAuto ? pickAuto(kind, name) : vo.id;
+        if (!id) throw new Error("No voice is available here. Pick “No voice”, or set up voices (see the ⓘ next to Voice).");
+        onProgress && onProgress(0, `Recording voice ${i + 1}/${segs.length}…`);
+        const wav = await MXVoice.synth(id, sg.say, vo.speed || 1); if (!wav) continue;
+        voiced[i] = await ac.decodeAudioData(wav);
+      } } catch (e) { try { ac.close(); } catch (x) {} throw e; }
+      let shift = 0;
+      for (let i = 0; i < segs.length; i++) { const sg = segs[i]; sg.a += shift; sg.b += shift; if (voiced[i]) { const need = voiced[i].duration + 0.45; if (sg.b - sg.a < need) { shift += need - (sg.b - sg.a); sg.b = sg.a + need; } } }
+      total = segs[segs.length - 1].b;
+    }
     // music: a generated genre, your own track (uploaded or downloaded), or none
     const silent = () => { const z = ac.createGain(); z.gain.value = 0; const s0 = ac.createOscillator(); s0.connect(z); z.connect(dest); s0.start(); };
     const mu = o.music === false ? { mode: "none" } : typeof o.music === "object" && o.music ? o.music : { mode: "genre" };
-    const vol = mu.volume == null ? 0.8 : mu.volume;
+    const vol = (mu.volume == null ? 0.8 : mu.volume) * (vo ? 0.45 : 1);
     if (mu.mode === "track" && mu.track && window.MXMusic) { silent(); await MXMusic.playTrack(ac, dest, mu.track, total, vol); }
     else if (mu.mode !== "none" && window.MXMusic) { silent(); MXMusic.generate(ac, dest, mu.genre || MXMusic.forStyle(o.style), total, segs.map((s) => s.a), vol); }
     else if (mu.mode !== "none") music(ac, dest, o.style, total, segs.map((s) => s.a)); else silent();
     const stream = new MediaStream([...c.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
     const mt = mime(); const rec = new MediaRecorder(stream, { mimeType: mt || undefined, videoBitsPerSecond: short >= 1080 ? 6e6 : 3.5e6, audioBitsPerSecond: 128000 });
     const chunks = []; rec.ondataavailable = (e) => e.data.size && chunks.push(e.data); const stopped = new Promise((r) => (rec.onstop = r));
-    const A = window.MXAnim; const look = o.look || (media.length ? "pictures" : "2d");
-    const castList = A ? (o.cast && o.cast.length ? o.cast : A.cast(o.prompt || "", o.type, o.style)) : [];
+    const look = o.look || (media.length ? "pictures" : "2d");
     const sceneKind = A ? A.sceneFor(o.prompt || "", o.style, o.type) : "studio";
     let world3d = null; if (look === "3d" && A) { try { world3d = await A.make3D(sceneKind, W, H, { noMoon: castList.some((c) => c.kind === "moon") }); } catch (e) { world3d = null; } }
     const groundCast = castList.filter((c) => !A.KINDS[c.kind].float), floatCast = castList.filter((c) => A.KINDS[c.kind].float);
     const slots = groundCast.length === 1 ? [0.5] : groundCast.length === 2 ? [0.3, 0.7] : [0.2, 0.5, 0.8];
-    const who = (sp) => { const n = String(sp || "").toLowerCase(); if (!n || /narrat/.test(n)) return -1; return castList.findIndex((c) => c.name.toLowerCase() === n || c.kind === n || n.includes(c.kind) || n.includes(c.name.toLowerCase())); };
     const segSpeaker = segs.map((sg) => { const i = who(sg.speaker); return i >= 0 ? i : (!sg.speaker && castList.length === 1 ? 0 : -1); });
-    const capPages = segs.map((sg) => A ? A.pages(sg.say, sg.a, sg.b) : []);
+    const capPages = segs.map((sg, i) => A ? (voiced[i] ? A.pages(sg.say, sg.a + 0.15, Math.min(sg.b, sg.a + 0.3 + voiced[i].duration)) : A.pages(sg.say, sg.a, sg.b)) : []);
     const speakerColor = (i) => i < 0 ? "#5b5f97" : ({ bunny: "#ff7aa8", cat: "#f08a2b", bear: "#a8714a", fox: "#e2622a", owl: "#8a6a50", dino: "#3fa34a", robot: "#3f9bd0", kid: "#7b5cff", moon: "#d9a92c", star: "#e0a81c" }[castList[i].kind] || "#9b6bff");
     const bokeh = Array.from({ length: 14 }, (_, i) => ({ x: Math.random(), y: Math.random(), r: 0.08 + Math.random() * 0.22, s: 0.02 + Math.random() * 0.05, c: pal[1 + (i % 3)] }));
     for (const m of media) if (m.kind === "video") m.el.play().catch(() => {});
     const draw = (t) => {
       const i = Math.max(0, segs.findIndex((s) => t >= s.a && t < s.b)); const s = segs[i < 0 ? segs.length - 1 : i]; const k = (t - s.a) / Math.max(0.01, s.b - s.a);
-      const sp = segSpeaker[i];
+      const sp = segSpeaker[i]; const talkNow = voiced[i] ? (t >= s.a + 0.15 && t < s.a + 0.15 + voiced[i].duration) : k < 0.97;
       // camera: wide / medium / close on whoever is speaking, eased in at each scene
       const shots = [1, 1.14, 1.3]; const z0 = i ? shots[(i - 1) % 3] : 1, z1 = shots[i % 3]; const e = A ? A.ease((t - s.a) / 0.7) : 1; const z = look === "pictures" ? 1 : z0 + (z1 - z0) * e;
       const focusX = sp >= 0 && !A.KINDS[castList[sp].kind].float ? slots[groundCast.indexOf(castList[sp])] * W : W / 2; const half = W / (2 * z); const fx = Math.max(half, Math.min(W - half, W / 2 + (focusX - W / 2) * (z - 1) / 0.3));   // never show past the scene's edges
@@ -101,11 +123,11 @@
       if (look !== "pictures" && A) {
         const cs = Math.min(W, H) * 0.105;
         groundCast.forEach((c, j) => { const ci = castList.indexOf(c); const x = slots[j] * W; const lookTo = sp >= 0 && sp !== ci ? Math.sign((slots[groundCast.indexOf(castList[sp])] ?? 0.5) * W - x) || 0 : 0;
-          A.character(g, c.kind, x, gy, cs, { t: t + j * 0.7, talk: sp === ci && k < 0.97, look: lookTo, flip: groundCast.length > 1 && j === groundCast.length - 1 }); });
+          A.character(g, c.kind, x, gy, cs, { t: t + j * 0.7, talk: sp === ci && talkNow, look: lookTo, flip: groundCast.length > 1 && j === groundCast.length - 1 }); });
       }
       g.restore();
       if (look !== "pictures" && A) { const cs = Math.min(W, H) * 0.105;   // floating characters (moon, star) stay steady while the camera moves
-        floatCast.forEach((c, j) => { const ci = castList.indexOf(c); A.character(g, c.kind, W * (0.8 - j * 0.6), H * 0.22 + cs * 1.2, cs * 0.95, { t, talk: sp === ci && k < 0.97, look: -1, sleepy: /bedtime/i.test(o.style || "") && i === segs.length - 1 }); }); }
+        floatCast.forEach((c, j) => { const ci = castList.indexOf(c); A.character(g, c.kind, W * (0.8 - j * 0.6), H * 0.22 + cs * 1.2, cs * 0.95, { t, talk: sp === ci && talkNow, look: -1, sleepy: /bedtime/i.test(o.style || "") && i === segs.length - 1 }); }); }
       if (look === "pictures") { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "rgba(0,0,0,.35)"); gr.addColorStop(0.45, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,.55)"); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
       g.textAlign = "center"; g.lineJoin = "round";
       if (s.text && (i === 0 || /hook|cta/i.test(s.role))) { const pop = Math.min(1, (t - s.a) / 0.3); const sc = 0.85 + 0.15 * (1 - Math.pow(1 - pop, 3)); const out = Math.min(1, (s.b - t) / 0.3); g.save(); g.globalAlpha = Math.min(pop, out, (t - s.a) < 3 ? 1 : Math.max(0, 1 - (t - s.a - 3) / 0.4)); g.translate(W / 2, H * 0.11); g.scale(sc, sc);
@@ -119,9 +141,15 @@
       if (fade > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(1, fade)})`; g.fillRect(0, 0, W, H); }
     };
     try {
-      draw(0); await ac.resume(); rec.start(1000); const start = performance.now();
-      await new Promise((ok, no) => { const tick = () => { if (signal && signal.aborted) return no(new Error("Stopped.")); const t = (performance.now() - start) / 1000; if (t >= total) { draw(total - 0.001); return ok(); } draw(t); onProgress && onProgress(t / total); requestAnimationFrame(tick); }; requestAnimationFrame(tick); })
-        .finally(() => { if (rec.state !== "inactive") rec.stop(); });
+      draw(0); await ac.resume(); rec.start(1000); const start = performance.now(); const t0 = ac.currentTime;
+      if (vo) { const vg = ac.createGain(); vg.gain.value = vo.volume == null ? 1 : vo.volume; vg.connect(dest); voiced.forEach((b, i) => { if (!b) return; const src = ac.createBufferSource(); src.buffer = b; src.connect(vg); src.start(t0 + segs[i].a + 0.15); }); }
+      // Frames come from requestAnimationFrame; when the window is hidden or minimised (rAF stops), a worker clock keeps it going.
+      const wk = (() => { try { const u = URL.createObjectURL(new Blob(["setInterval(() => postMessage(0), 33)"], { type: "text/javascript" })); const w = new Worker(u); setTimeout(() => URL.revokeObjectURL(u), 5000); return w; } catch (e) { return null; } })();
+      await new Promise((ok, no) => { let done = false;
+        const step = () => { if (done) return; if (signal && signal.aborted) { done = true; return no(new Error("Stopped.")); } const t = (performance.now() - start) / 1000; if (t >= total) { done = true; draw(total - 0.001); return ok(); } draw(t); onProgress && onProgress(t / total); };
+        const raf = () => { if (done) return; step(); requestAnimationFrame(raf); }; requestAnimationFrame(raf);
+        if (wk) { wk.onmessage = () => { if (document.hidden) step(); }; wk.onerror = () => {}; } })
+        .finally(() => { if (wk) wk.terminate(); if (rec.state !== "inactive") rec.stop(); });
       await stopped;
       const type = (mt || "video/webm").split(";")[0]; return { blob: new Blob(chunks, { type }), mime: type, ext: type.includes("mp4") ? "mp4" : "webm", seconds: total };
     } finally { try { ac.close(); } catch (e) {} if (world3d) world3d.dispose(); for (const m of media) { if (m.kind === "video") { m.el.pause(); m.el.removeAttribute("src"); try { m.el.load(); } catch (e) {} } setTimeout(() => URL.revokeObjectURL(m.url), 1000); } }

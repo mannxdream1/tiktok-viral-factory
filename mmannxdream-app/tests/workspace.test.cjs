@@ -34,6 +34,11 @@ const fails = []; const ok = (c, m) => { if (!c) { fails.push(m); console.log("F
 const QC = 'Score 9/10.\n```json\n{"product":{"product_name":"Moon","category":"kids"},"seo":{"caption":"c","hashtags":["#k"]},"variations":[{"variation_id":"A","title":"t","hook_formula":"curiosity_gap","segments":[{"start_sec":0,"end_sec":3,"segment_role":"hook","narration":"Hi","visual_type":"ai_generated","on_screen_text":"Hi","sfx_type":"none"}]}]}\n```';
 const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEER\np\n## IMAGE & VISUALS\nv\n## SCENE & EDIT PLAN\ne\n## VOICEOVER & AUDIO\na\n## FINAL REVIEW & QC\n" + QC;
 (async () => {
+  // HD voice server for the voice-over checks (skipped if mxvoice isn't installed)
+  const mxv = require("child_process").spawnSync("sh", ["-c", "command -v mxvoice || ls $HOME/.local/bin/mxvoice"], { encoding: "utf8" }).stdout.trim().split("\n")[0];
+  const voiceSrv = mxv ? require("child_process").spawn(mxv, ["serve", "--port", "8787"], { stdio: "ignore" }) : null;
+  if (voiceSrv) for (let i = 0; i < 60; i++) { try { if ((await fetch("http://127.0.0.1:8787/health")).ok) break; } catch (e) {} await new Promise((r) => setTimeout(r, 500)); }
+  process.on("exit", () => voiceSrv && voiceSrv.kill());
   await new Promise((r) => srv.listen(8765, r));
   const b = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
   const errors = [];
@@ -132,6 +137,32 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   ok(/Music: "Night Rain" by Test Artist \(CC BY 4.0\)/.test(await page.locator("#vCap").innerText()), "artist credit added to the caption");
   [dl] = await Promise.all([page.waitForEvent("download"), page.click("#vSave")]); await dl.saveAs(OUT + "/track-video." + dl.suggestedFilename().split(".").pop());
   ok(loudness(OUT + "/track-video." + dl.suggestedFilename().split(".").pop()) > -40, "the chosen track plays in the video"); await page.click("#vClose");
+  // voice-over: HD voices from the mxvoice server, Auto gives each character a voice
+  if (voiceSrv) {
+    let rv = page.locator(".run").first();
+    await rv.locator("[data-mkvoice]").dispatchEvent("pointerdown"); await page.waitForTimeout(1500); rv = page.locator(".run").first();
+    ok(await rv.locator("[data-mkvoice] option").count() >= 56, "voice list: No voice, Auto and 54 HD voices (" + await rv.locator("[data-mkvoice] option").count() + ")");
+    ok(await rv.locator('[data-mkvoice] optgroup[label*="Hindi"]').count() === 1, "Hindi HD voices offered");
+    await rv.locator("[data-mkvoice]").selectOption("auto"); await page.locator(".run").first().locator("[data-mkmusic]").selectOption("none");
+    await page.locator(".run").first().locator("[data-mkvspeed]").selectOption("1.1");
+    await page.locator(".run").first().locator("[data-vprev]").click(); await page.waitForFunction(() => { const b = document.querySelector(".run [data-vprev]"); return b && !b.disabled && /Preview voice/.test(b.textContent); }, null, { timeout: 30000 });
+    ok(!(await page.locator(".toast").isVisible().catch(() => false)) || !/isn't running|couldn't/i.test(await page.locator(".toast").innerText()), "Preview voice plays");
+    await page.locator(".run").first().locator("[data-make]").click(); await page.waitForSelector("#viewer[open]", { timeout: 120000 });
+    [dl] = await Promise.all([page.waitForEvent("download"), page.click("#vSave")]); const vf = OUT + "/voice-video." + dl.suggestedFilename().split(".").pop(); await dl.saveAs(vf); await page.click("#vClose");
+    ok(loudness(vf) > -35, "voice-over is audible with music off (" + loudness(vf) + " dB)");
+    await page.locator(".run").first().locator("[data-mkvoice]").selectOption("none"); await page.locator(".run").first().locator("[data-mkmusic]").selectOption("lullaby");
+  } else console.log("skip voice-over checks: mxvoice isn't installed");
+  // run in background: leaving for Home while a video is being made doesn't stop it
+  await page.locator(".run").first().locator("[data-make]").click(); await page.waitForTimeout(1500);
+  await page.click('header nav.pages a[href="index.html"]'); await page.waitForTimeout(800);
+  ok(page.url().endsWith("workspace.html") && await page.locator("#bgLayer").isVisible() && /index\.html$/.test(await page.locator("#bgFrame").getAttribute("src")), "Home opens over the workspace while the video is made");
+  ok(/Making videos in the background · \d+%/.test(await page.locator("#bgPill").innerText()), "background pill shows progress: " + (await page.locator("#bgPill").innerText()).replace(/\s+/g, " "));
+  const fr = page.frameLocator("#bgFrame"); await fr.locator("#summon, [data-summon], button:has-text('Summon')").first().waitFor({ timeout: 8000 }).catch(() => {});
+  await page.waitForFunction(() => /ready/.test(document.getElementById("bgPill").textContent), null, { timeout: 60000 });
+  ok(!(await page.locator("#viewer[open]").count()), "finished video waits; the viewer doesn't pop over Home");
+  await page.evaluate(() => { const f = document.getElementById("bgFrame").contentDocument; const a = f.createElement("a"); a.href = "workspace.html"; a.textContent = "ws"; f.body.append(a); a.click(); });
+  await page.waitForSelector("#viewer[open]", { timeout: 5000 }); ok(await page.locator("#bgLayer").isHidden(), "a Workspace link inside Home returns to the running workspace and shows the new video");
+  await page.click("#vClose");
   await expand(page); await page.click('[data-kind="reels"]');
 
   // 4. Long video 1 h 30 min
