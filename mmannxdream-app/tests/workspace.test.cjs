@@ -155,13 +155,13 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   // run in background: leaving for Home while a video is being made doesn't stop it
   await page.locator(".run").first().locator("[data-make]").click(); await page.waitForTimeout(1500);
   await page.click('header nav.pages a[href="index.html"]'); await page.waitForTimeout(800);
-  ok(page.url().endsWith("workspace.html") && await page.locator("#bgLayer").isVisible() && /index\.html$/.test(await page.locator("#bgFrame").getAttribute("src")), "Home opens over the workspace while the video is made");
-  ok(/Making videos in the background · \d+%/.test(await page.locator("#bgPill").innerText()), "background pill shows progress: " + (await page.locator("#bgPill").innerText()).replace(/\s+/g, " "));
-  const fr = page.frameLocator("#bgFrame"); await fr.locator("#summon, [data-summon], button:has-text('Summon')").first().waitFor({ timeout: 8000 }).catch(() => {});
-  await page.waitForFunction(() => /ready/.test(document.getElementById("bgPill").textContent), null, { timeout: 60000 });
+  ok(page.url().endsWith("workspace.html") && await page.locator("#mx-bg").isVisible() && /index\.html$/.test(await page.locator("#mx-bg iframe").getAttribute("src")), "Home opens over the workspace while the video is made");
+  ok(/\d+%/.test(await page.locator("#mx-pill").innerText()), "task dock shows progress: " + (await page.locator("#mx-pill").innerText()).replace(/\s+/g, " "));
+  const fr = page.frameLocator("#mx-bg iframe"); await fr.locator("#summon, [data-summon], button:has-text('Summon')").first().waitFor({ timeout: 8000 }).catch(() => {});
+  await page.waitForFunction(() => /ready/.test(document.getElementById("mx-pill").textContent), null, { timeout: 60000, polling: 500 });
   ok(!(await page.locator("#viewer[open]").count()), "finished video waits; the viewer doesn't pop over Home");
-  await page.evaluate(() => { const f = document.getElementById("bgFrame").contentDocument; const a = f.createElement("a"); a.href = "workspace.html"; a.textContent = "ws"; f.body.append(a); a.click(); });
-  await page.waitForSelector("#viewer[open]", { timeout: 5000 }); ok(await page.locator("#bgLayer").isHidden(), "a Workspace link inside Home returns to the running workspace and shows the new video");
+  await page.evaluate(() => { const f = document.querySelector("#mx-bg iframe").contentDocument; const a = f.createElement("a"); a.href = "workspace.html"; a.textContent = "ws"; f.body.append(a); a.click(); });
+  await page.waitForSelector("#viewer[open]", { timeout: 5000 }); ok(await page.locator("#mx-bg").isHidden(), "a Workspace link inside Home returns to the running workspace and shows the new video");
   await page.click("#vClose");
   await expand(page); await page.click('[data-kind="reels"]');
 
@@ -186,9 +186,10 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   ok((await page.locator("#modelName").innerText()) === "Gemini", "Gemini selected after key saved");
   await page.click('.seg [data-mode="fast"]');
   fail429 = 1; await page.fill("#prompt", "Product ad for a bottle"); await page.click("#sendBtn");
-  await page.waitForSelector(".step.error", { timeout: 5000 }); ok(/free limit/.test(await page.locator(".errbox").first().innerText()), "429 friendly error");
-  await page.locator("[data-retry]").first().click(); await page.waitForTimeout(800);
-  ok(await page.locator(".run").first().locator(".step.done").count() === 7, "retry: Gemini fast run done");
+  await page.waitForFunction(() => MXTasks.all().some((t) => t.kind === "plan" && t.state === "waiting"), null, { timeout: 5000, polling: 200 });
+  ok(/Free limit reached/.test((await page.evaluate(() => MXTasks.all().filter((t) => t.kind === "plan").pop().msg))), "429: the task waits and says why");
+  await page.waitForFunction(() => MXTasks.all().filter((t) => t.kind === "plan").pop().state === "done", null, { timeout: 40000, polling: 500 });
+  ok(await page.locator(".run").first().locator(".step.done").count() === 7, "429: it tries again by itself and the Gemini fast run finishes");
   ok(!calls.some((c) => JSON.stringify(c).includes("chatgpt.com")), "no other app opened");
 
   // YouTube link without a file gets a clear message
@@ -392,7 +393,7 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   await tr.locator("[data-mkhead]").selectOption("custom"); ok(await tp.evaluate(() => !!document.activeElement.dataset.mkheadtext), "My own headline focuses the text box");
   await tp.keyboard.press("Control+A"); await tp.keyboard.type("My headline"); ok((await tr.locator("[data-mkheadtext]").inputValue()) === "My headline", "own headline typed");
   await tr.locator("[data-mkhead]").selectOption("off"); ok((await tr.locator("[data-mkhead]").inputValue()) === "off", "headline can be turned off");
-  await tp.click("#tplBtn"); await tp.click('#galTabs [data-cat="apps"]'); await tp.click('[data-tpl="brandkit"]'); await tp.fill("#bkName", "Test Brand"); await tp.waitForTimeout(300);
+  await expand(tp); await tp.click("#tplBtn"); await tp.click('#galTabs [data-cat="apps"]'); await tp.click('[data-tpl="brandkit"]'); await tp.fill("#bkName", "Test Brand"); await tp.waitForTimeout(300);
   [tdl] = await Promise.all([tp.waitForEvent("download"), tp.click("#bkPng")]); ok(/\.png$/.test(tdl.suggestedFilename()) && fs.statSync(await tdl.path()).size > 20000, "brand board PNG downloads");
   await tp.click("#bkWeb"); await tp.fill("#wsLink", "javascript:alert(1)"); await tp.waitForTimeout(500);
   [tdl] = await Promise.all([tp.waitForEvent("download"), tp.click("#wsDl")]); const site = fs.readFileSync(await tdl.path(), "utf8");

@@ -59,7 +59,7 @@ main{width:min(980px,100%);margin:0 auto;padding:16px max(16px,env(safe-area-ins
   <section class="card" id="step3" hidden aria-labelledby="s3" aria-live="polite"><h2 id="s3"><span class="n">3</span>Processing</h2>
     <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="bar"><i></i></div>
     <div class="status"><span id="stTxt">Starting…</span><b id="stPct">0%</b></div>
-    <div class="row"><button class="btn" id="cancel" type="button">Cancel</button></div>
+    <div class="row"><button class="btn" id="pause" type="button" hidden>⏸ Pause</button><button class="btn" id="cancel" type="button">Cancel</button></div>
     <div class="errbox" id="procErr" hidden role="alert"><span id="procErrT"></span><div class="row"><button class="btn pri" id="retry" type="button">Retry</button><button class="btn" id="retryLower" type="button" hidden>Try a lower resolution</button></div></div>
   </section>
   <section class="card" id="step4" hidden aria-labelledby="s4"><h2 id="s4"><span class="n">4</span>Compare and download</h2>
@@ -89,7 +89,7 @@ main{width:min(980px,100%);margin:0 auto;padding:16px max(16px,env(safe-area-ins
     if (h.startsWith("ffd8ff")) return "image/jpeg"; if (h.startsWith("89504e47")) return "image/png"; if (h.startsWith("47494638")) return "image/gif"; if (h.startsWith("424d")) return "image/bmp";
     if (h.startsWith("52494646") && h.slice(16, 24) === "57454250") return "image/webp"; if (h.slice(8, 16) === "66747970") return "video/mp4"; if (h.startsWith("1a45dfa3")) return "video/webm"; return ""; };
   function pickErr(t) { const e = $("#pickErr"); e.textContent = t; e.hidden = !t; }
-  async function pick(f) {
+  async function pick(f, restoring) {
     reset(); pickErr("");
     if (!f) return;
     const real = await sniff(f); const kind = real.startsWith("image/") ? "image" : real.startsWith("video/") || /^video\//.test(f.type) ? "video" : null;
@@ -107,7 +107,8 @@ main{width:min(980px,100%);margin:0 auto;padding:16px max(16px,env(safe-area-ins
     if (!src.w || !src.h) { pickErr("Couldn't read the picture size."); src = null; return; }
     const ext = (f.name.split(".").pop() || "").toUpperCase();
     $("#info").innerHTML = [["File", f.name], ["Format", ext + " · " + src.type], ["Size", human(f.size)], ["Dimensions", `${src.w} × ${src.h}`], ...(kind === "video" ? [["Duration", dur(src.duration)]] : [])].map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join("");
-    $("#info").hidden = false; renderTargets(); $("#step2").hidden = false; $("#step2").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (!restoring) { MXTasks.store.put("in:upscaler:src", f).catch(() => {}); MXTasks.store.del("out:upscaler:last"); }
+    $("#info").hidden = false; renderTargets(); $("#step2").hidden = false; if (!restoring) $("#step2").scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
   $("#drop").onclick = () => $("#fileIn").click(); $("#drop").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#fileIn").click(); } };
   $("#fileIn").onchange = (e) => { pick(e.target.files[0]); e.target.value = ""; };
@@ -131,7 +132,8 @@ main{width:min(980px,100%);margin:0 auto;padding:16px max(16px,env(safe-area-ins
   const outType = () => src.type === "image/jpeg" ? "image/jpeg" : src.type === "image/webp" ? "image/webp" : "image/png";
 
   // ---------- 3. process ----------
-  function prog(f, t) { f = Math.max(0, Math.min(1, f)); $("#bar i").style.width = (f * 100).toFixed(1) + "%"; $("#bar").setAttribute("aria-valuenow", Math.round(f * 100)); $("#stPct").textContent = Math.round(f * 100) + "%"; if (t) $("#stTxt").textContent = t; }
+  let task = null;
+  function prog(f, t) { f = Math.max(0, Math.min(1, f)); if (task) task.update({ progress: f, stage: t || undefined }); $("#bar i").style.width = (f * 100).toFixed(1) + "%"; $("#bar").setAttribute("aria-valuenow", Math.round(f * 100)); $("#stPct").textContent = Math.round(f * 100) + "%"; if (t) $("#stTxt").textContent = t; }
   const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
   function canvas(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d", { alpha: outType() !== "image/jpeg" }); if (!g) throw new Error("This device can't make an image that big. Try a lower resolution."); return [c, g]; }
   async function upscaleImage(t, signal) {
@@ -160,7 +162,7 @@ main{width:min(980px,100%);margin:0 auto;padding:16px max(16px,env(safe-area-ins
       for (let i = 0; i < o.length; i += 4) { for (let k = 0; k < 3; k++) { const v = o[i + k] + amount * (o[i + k] - blur[i + k]); o[i + k] = v < 0 ? 0 : v > 255 ? 255 : v; } }
       g.putImageData(img, 0, y); prog(0.5 + 0.4 * Math.min(1, (y + S) / H), "Sharpening details…"); if ((y / S) % 4 === 0) await frame(); }
   }
-  async function upscaleVideo(t, signal) {
+  async function upscaleVideo(t, signal, task) {
     if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) throw new Error("This browser can't record video. Use Chrome, Edge or the MmannXdream app.");
     const d = dims(t); const [c, g] = canvas(d.w, d.h); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
     const v = document.createElement("video"); v.playsInline = true; v.preload = "auto"; v.src = src.url; v.style.cssText = "position:fixed;left:-9999px;width:2px;height:2px"; document.body.append(v);
@@ -175,32 +177,43 @@ main{width:min(980px,100%);margin:0 auto;padding:16px max(16px,env(safe-area-ins
       const stopped = new Promise((r) => (rec.onstop = r));
       const draw = () => g.drawImage(v, 0, 0, d.w, d.h);
       draw(); rec.start(1000); await ac.resume(); await v.play();
-      await new Promise((ok, no) => { const tick = () => { if (signal.aborted) return no(new Error("Cancelled.")); if (recErr) return no(new Error(`The ${t.label} encoder stopped (${recErr.message || recErr}). Try a lower resolution.`));
-          draw(); prog(v.currentTime / src.duration, `Upscaling video to ${t.label}… ${dur(v.currentTime)} of ${dur(src.duration)}`); if (v.ended || v.currentTime >= src.duration - 0.05) return ok();
-          v.requestVideoFrameCallback ? v.requestVideoFrameCallback(tick) : requestAnimationFrame(tick); }; tick(); })
-        .finally(() => { v.pause(); if (rec.state !== "inactive") rec.stop(); });
+      const offPause = MXTasks.bindPause(task, { rec, ac, vids: () => [v] });
+      await new Promise((ok, no) => { let stopL = null; const fin = (f) => { if (stopL) stopL(); f(); };
+        const tick = () => { if (signal.aborted) return fin(() => no(new Error("Cancelled."))); if (recErr) return fin(() => no(new Error(`The ${t.label} encoder stopped (${recErr.message || recErr}). Try a lower resolution.`)));
+          draw(); if (task && task.paused) return; prog(v.currentTime / src.duration, `Upscaling video to ${t.label}… ${dur(v.currentTime)} of ${dur(src.duration)}`); if (v.ended || v.currentTime >= src.duration - 0.05) return fin(ok); };
+        stopL = MXTasks.frameLoop(tick); })
+        .finally(() => { offPause(); v.pause(); if (rec.state !== "inactive") rec.stop(); });
       await stopped; prog(0.99, "Finishing…");
       const type = (mime || "video/webm").split(";")[0]; const blob = new Blob(chunks, { type }); if (!blob.size) throw new Error(`Nothing was recorded at ${t.label}. Try a lower resolution.`);
       return { blob, w: d.w, h: d.h };
     } finally { v.removeAttribute("src"); try { v.load(); } catch (e) {} v.remove(); try { ac.close(); } catch (e) {} }
   }
-  async function run(t) {
-    t = t || target(); if (!src || !t) return; ctl = new AbortController();
-    $("#step3").hidden = false; $("#step4").hidden = true; $("#procErr").hidden = true; $("#cancel").hidden = false; $("#start").disabled = true; prog(0, "Starting…"); $("#step3").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  // runs as a background task: other pages open over this one while it works, and it picks up again after a reload
+  async function run(t, opt) {
+    opt = opt || {}; t = t || target(); if (!src || !t) return;
+    if (MXTasks.busyWith("upscale", "upscaler")) { toast("An upscale is already running. See the task list (bottom right)."); return; }
+    try { localStorage.setItem("mx-upscaler-state", JSON.stringify({ t: t.id })); } catch (e) {}
+    const file = src.file; const my = MXTasks.create({ kind: "upscale", ref: "upscaler", icon: "🔍", canPause: src.kind === "video", title: `${t.label} · ${file.name}`.slice(0, 70), stage: "Starting", replaces: opt.replaces }); my.turn();
+    task = my; ctl = my.ctl;
+    $("#step3").hidden = false; $("#step4").hidden = true; $("#procErr").hidden = true; $("#cancel").hidden = false; $("#pause").hidden = src.kind !== "video"; $("#start").disabled = true; prog(0, "Starting…"); $("#step3").scrollIntoView({ behavior: "smooth", block: "nearest" });
     const t0 = performance.now();
     try {
-      const r = src.kind === "image" ? await upscaleImage(t, ctl.signal) : await upscaleVideo(t, ctl.signal);
-      const base = src.file.name.replace(/\.[^.]+$/, ""); const ext = r.blob.type.includes("jpeg") ? "jpg" : r.blob.type.split("/")[1].split(";")[0];
+      if (src.kind === "video" && opt.resumed && !(await MXTasks.audioAllowed())) await my.ask("Tap Continue to keep upscaling your video. This browser needs one tap before it can record sound.", "Continue");
+      const r = src.kind === "image" ? await upscaleImage(t, my.signal) : await upscaleVideo(t, my.signal, my);
+      const base = file.name.replace(/\.[^.]+$/, ""); const ext = r.blob.type.includes("jpeg") ? "jpg" : r.blob.type.split("/")[1].split(";")[0];
       if (out && out.url) URL.revokeObjectURL(out.url);
       out = { ...r, name: `${base}-${t.label}.${ext}`, url: URL.createObjectURL(r.blob), t, secs: (performance.now() - t0) / 1000 };
-      prog(1, `Done in ${dur(out.secs)}.`); $("#cancel").hidden = true; showResult();
+      MXTasks.store.put("out:upscaler:last", { blob: r.blob, w: r.w, h: r.h, name: out.name, t: t.id, secs: out.secs, src: file.name }).catch((e) => MXTasks.isQuota(e) && toast("This device is out of storage space: download the result now, it won't be kept after a reload."));
+      prog(1, `Done in ${dur(out.secs)}.`); $("#cancel").hidden = true; showResult(); my.done({ msg: out.name });
     } catch (e) {
-      $("#cancel").hidden = true; $("#procErrT").textContent = e.message === "Cancelled." ? "Cancelled. Nothing was saved." : "Couldn't upscale: " + (e.message || e);
+      const stop = my.signal.aborted; $("#cancel").hidden = true; $("#procErrT").textContent = stop ? "Cancelled. Nothing was saved." : "Couldn't upscale: " + (e.message || e) + " Your file and settings are kept.";
       const lower = TARGETS[TARGETS.indexOf(t) - 1]; $("#retryLower").hidden = !lower || dims(lower).k <= 1.01; if (lower) $("#retryLower").textContent = `Try ${lower.label} instead`;
       $("#procErr").hidden = false; $("#retry").onclick = () => run(t); $("#retryLower").onclick = () => { document.querySelector(`input[value="${lower.id}"]`).checked = true; run(lower); };
-    } finally { $("#start").disabled = false; ctl = null; }
+      my.settle(e);
+    } finally { $("#start").disabled = false; $("#pause").hidden = true; if (ctl === my.ctl) ctl = null; if (task === my) task = null; }
   }
-  $("#start").onclick = () => run(); $("#cancel").onclick = () => ctl && ctl.abort();
+  $("#start").onclick = () => run(); $("#cancel").onclick = () => { if (task) task.cancel(); else if (ctl) ctl.abort(); };
+  $("#pause").onclick = () => { if (!task) return; if (task.paused) task.resume(); else task.pause(); $("#pause").textContent = task.paused ? "▶ Resume" : "⏸ Pause"; };
 
   // ---------- 4. compare + download ----------
   function showResult() {
@@ -232,9 +245,24 @@ main{width:min(980px,100%);margin:0 auto;padding:16px max(16px,env(safe-area-ins
   $("#download").onclick = () => out && saveFile(out.blob, out.name);
   $("#toLib").onclick = async () => { if (!out) return; try { const f = await MXLib.saveWithPicker(out.blob, out.name, { w: out.w, h: out.h, from: "upscaler" }); if (f) toast("Saved to your library."); } catch (e) { toast("Couldn't save: " + e.message); } };
   $("#again").onclick = () => { reset(); $("#fileIn").click(); };
-  function reset() { if (ctl) ctl.abort(); if (src && src.url) URL.revokeObjectURL(src.url); if (src && src.bitmap && src.bitmap.close) src.bitmap.close(); if (out && out.url) URL.revokeObjectURL(out.url); src = out = null;
+  function reset() { if (task) task.cancel(); else if (ctl) ctl.abort(); if (src && src.url) URL.revokeObjectURL(src.url); if (src && src.bitmap && src.bitmap.close) src.bitmap.close(); if (out && out.url) URL.revokeObjectURL(out.url); src = out = null;
     for (const id of ["#step2", "#step3", "#step4", "#info"]) $(id).hidden = true; $("#compare").innerHTML = ""; }
   window.__mxUpscalerPick = pick;   // for tests
+  const restart = (t) => { let st = {}; try { st = JSON.parse(localStorage.getItem("mx-upscaler-state") || "{}"); } catch (e) {} const tg = TARGETS.find((x) => x.id === st.t); if (tg) { const r = document.querySelector(`input[value="${tg.id}"]`); if (r) r.checked = true; } run(tg, { replaces: t.id, resumed: true }); };
+  MXTasks.register("upscale", { retry: restart, resume: restart });
+  addEventListener("mx-task-open", () => { const el = ["#step4", "#step3", "#step2"].map((q) => $(q)).find((x) => x && !x.hidden); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); });
+  // after a reload: the same file, the last result, and an upscale that was running picks up again
+  (async () => {
+    const f = await MXTasks.store.get("in:upscaler:src"); if (!f || src) return;
+    await pick(f, true); if (!src) return;
+    const o = await MXTasks.store.get("out:upscaler:last");
+    if (o && o.blob && o.src === f.name) { const tg = TARGETS.find((x) => x.id === o.t);
+      out = { blob: o.blob, w: o.w, h: o.h, name: o.name, t: tg, secs: o.secs, url: URL.createObjectURL(o.blob), canvas: src.kind === "image" ? await createImageBitmap(o.blob) : null }; $("#step3").hidden = true; showResult(); }
+    let picked = false; MXTasks.watchInterrupted(["upscale"], (t) => { if (picked) return; picked = true; toast("Picking up the upscale that stopped when the page closed…"); restart(t); });
+    const p = MXTasks.pendingFromHash();
+    if (picked) {}
+    else if (p && p.cmd !== "open" && !MXTasks.ACTIVE.has(p.task.state)) restart(p.task);
+  })();
 })();
 </script>
 </body>

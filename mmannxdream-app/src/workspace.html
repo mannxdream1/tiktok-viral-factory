@@ -1,4 +1,5 @@
 <title>MmannXdream · AI Video Workspace</title>
+<script src="tasks.js"></script>
 <script src="ai.js"></script>
 <script src="library.js"></script>
 <script src="planner.js"></script>
@@ -283,10 +284,6 @@ details.adv{margin-top:14px}details.adv summary{cursor:pointer;color:var(--dim);
 dialog{border:1px solid var(--line2);border-radius:22px;background:#0c0620;color:var(--txt);width:min(520px,calc(100vw - 32px));padding:0;box-shadow:0 0 60px rgba(110,60,255,.35)}
 dialog::backdrop{background:rgba(3,1,8,.7);backdrop-filter:blur(3px)}
 .dlg{padding:20px}
-#bgLayer{position:fixed;inset:0;z-index:2000;background:#05020c}#bgLayer iframe{width:100%;height:100%;border:0;display:block}
-#bgPill{position:fixed;z-index:2001;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;align-items:center;gap:10px;max-width:calc(100vw - 90px);padding:9px 10px 9px 14px;border-radius:999px;border:1px solid var(--line2);background:rgba(12,6,32,.94);color:var(--txt);font:600 13px system-ui,sans-serif;cursor:pointer;box-shadow:0 0 24px rgba(110,60,255,.45)}
-#bgPill b{padding:6px 12px;border-radius:999px;background:linear-gradient(135deg,#7b5cff,#3fb8ff);color:#fff;font-weight:600;white-space:nowrap}#bgPill .bar{width:60px;height:5px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden}#bgPill .bar i{display:block;height:100%;background:linear-gradient(90deg,#9b6bff,#3fd0ff)}
-#bgPill:focus-visible{outline:2px solid var(--vio2);outline-offset:2px}
 .dlg-x{position:sticky;top:10px;float:right;margin:-8px -8px 0 8px;z-index:3;width:38px;height:38px;border-radius:12px;border:1px solid var(--line2);background:#160c33;color:var(--txt);font-size:18px;line-height:1;cursor:pointer;display:grid;place-items:center}.dlg-x:hover,.dlg-x:focus-visible{background:#2a1858;outline:2px solid var(--vio2)}
 .dlg h2{margin:0 0 4px;font-size:19px}
 .dlg label{display:block;font-size:13px;color:var(--dim);margin:14px 0 6px}
@@ -726,7 +723,10 @@ function videoThumb(item) {
     item.thumb = c.toDataURL("image/jpeg", 0.7); renderFiles(); } catch (e) {} const u = v.src; v.onseeked = null; v.removeAttribute("src"); v.load(); URL.revokeObjectURL(u); };
 }
 function bar(item) { const el = document.querySelector(`[data-f="${item.id}"] .bar i`); if (el) el.style.width = Math.round(item.progress * 100) + "%"; }
+let draftT = 0;
+function saveDraftFiles() { clearTimeout(draftT); draftT = setTimeout(() => { const keep = files.filter((f) => !f.error && f.file).map((f) => f.file); (keep.length ? MXTasks.store.put("draft:files", keep) : MXTasks.store.del("draft:files")).catch(() => {}); }, 400); }
 function renderFiles() {
+  saveDraftFiles();
   const box = $("#files"); box.hidden = !files.length;
   box.innerHTML = files.map((f) => {
     const canRead = MXAI.accepts(current, f.mime) || (f.mime.startsWith("text/") && MXAI.ROUTES[current] && MXAI.ROUTES[current].kind !== "handoff");
@@ -1012,7 +1012,7 @@ $("#runs").addEventListener("click", async (e) => {
   if (b.dataset.repaste) { for (const s of run.steps) { s.status = "waiting"; s.text = ""; } run.parseNote = ""; saveRuns(); renderRuns(); $("#paste-" + run.id)?.focus(); return; }
   if (b.dataset.rerun) { if (busy) return toast("Wait for the current run, or stop it."); for (const s of run.steps) { s.status = "queued"; s.text = ""; } run.parseNote = ""; execute(run); return; }
   if (b.dataset.reuse) { prompt.value = run.prompt; grow(); syncSend(); LS.set("draft", prompt.value); prompt.focus(); return; }
-  if (b.dataset.remove) { if (busy && busy.run === run) return toast("Stop this run first."); runs = runs.filter((r) => r !== run); saveRuns(); renderRuns(); return; }
+  if (b.dataset.remove) { if ((busy && busy.run === run) || makeQ.has(run.id) || (makeCtl && makeCtl.run === run) || renderQ.has(run.id) || (renderCtl && renderCtl._rec.ref === run.id)) return toast("Stop this run first."); runs = runs.filter((r) => r !== run); forget(run.id); saveRuns(); renderRuns(); return; }
   if (b.dataset.md) return download(slug(run.prompt) + "-plan.md", fullMarkdown(run), "text/markdown");
   if (b.dataset.json) { const j = extractJSON(run); if (j) download(slug(run.prompt) + "-tvf-script.json", JSON.stringify(j, null, 2), "application/json"); return; }
   if (b.dataset.copyall) { try { await copyText(fullMarkdown(run)); toast("Copied."); } catch (err) { toast("Copy blocked by the browser."); } return; }
@@ -1086,8 +1086,10 @@ function openHandoff(run) {
 
 $("#composer").addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (busy) { busy.cancel = true; toast("Stopping after the current step…"); return; }
+  if (busy) { if (Date.now() - (busy.at || 0) < 1500) return; stopPlan(); toast("Stopping after the current step…"); return; }
   const text = prompt.value.trim(); if (!text && !files.length) return;
+  if (Date.now() - lastGen < 1500 && !text) return;   // a double click starts one run, not two
+  { const last = runs[runs.length - 1]; if (last && text && last.prompt === text && Date.now() - last.created < 8000) { toast("That's already started. It's in the list below."); return; } }
   if (files.some((f) => f.progress < 1 && !f.error)) return toast("Files are still loading.");
   const bad = validate(); if (bad.length) { $(bad[0]).focus(); return toast(BAD_MSG[bad[0]]); }
   if (isClip(kind)) return startClipRun(text);
@@ -1100,6 +1102,7 @@ $("#composer").addEventListener("submit", async (e) => {
     mode: r.kind === "handoff" ? "fast" : r.kind === "builtin" ? "team" : LS.get("mode", "team"), supreme: supreme(), files: good.map((f) => f.name), created: Date.now(),
     steps: TEAM.map((t) => ({ id: t.id, status: "queued", text: "" })) };
   Object.defineProperty(run, "payload", { value: good.map((f) => ({ name: f.name, mime: f.mime, data: f.data })), enumerable: false, writable: true });
+  lastGen = Date.now(); if (run.payload.length) MXTasks.store.put("in:payload:" + run.id, run.payload).catch(() => {});
   runMedia.set(run.id, files.filter((f) => !f.error && /^(image|video)\//.test(f.mime)).map((f) => f.file));
   { const tp = tplNow(); if (tp) { run.tpl = tp.id; const hasMedia = runMedia.get(run.id).length; run.make = { music: true, captions: true, ...tp.make, ...(tp.make && tp.make.look && tp.preferPictures && hasMedia ? { look: "pictures" } : {}) }; } }
   if (text) pushHistory(text);
@@ -1116,13 +1119,18 @@ $("#composer").addEventListener("submit", async (e) => {
 });
 
 // ---------------- Make the video (from the team's script) ----------------
-const runMedia = new Map();   // run id -> [File] pictures/clips to use as backgrounds (memory only)
+// Inputs and finished files are also kept on the device (IndexedDB) so a reload or crash loses nothing.
+function persisted(map, prefix) { const set = map.set.bind(map), del = map.delete.bind(map); map.raw = set;
+  map.set = (k, v) => { set(k, v); MXTasks.store.put(prefix + k, v).catch((e) => { if (MXTasks.isQuota(e)) toast("This device is out of storage space, so this file won't be kept after a reload."); }); return map; };
+  map.delete = (k) => { MXTasks.store.del(prefix + k); return del(k); }; return map; }
+let lastGen = 0;
+const runMedia = persisted(new Map(), "in:media:");   // run id -> [File] pictures/clips to use as backgrounds
 const madeOut = new Map();    // `${run.id}:${k}` -> {url, blob, ext, seconds}
 let makeCtl = null;
 function variationsOf(run) { const j = extractJSON(run); return j ? j.variations : []; }
 function makeHTML(run) {
   const vars = variationsOf(run); if (!vars.length) return "";
-  const media = runMedia.get(run.id) || []; const mk = run.make || { music: true, captions: true }; const look = mk.look || (media.length ? "pictures" : "2d"); const busyHere = makeCtl && makeCtl.run === run;
+  const media = runMedia.get(run.id) || []; const mk = run.make || { music: true, captions: true }; const look = mk.look || (media.length ? "pictures" : "2d"); const busyHere = makeCtl && makeCtl.run === run; const queuedHere = makeQ.has(run.id); const pausedHere = busyHere && makeCtl.task.paused;
   const longest = Math.max(...vars.map((v) => Math.max(0, ...(v.segments || []).map((x) => +x.end_sec || 0))));
   const tooLong = longest > 600;
   return `<div class="make"><div class="mk-h"><b>🎬 Make the video${vars.length > 1 ? "s" : ""}</b><button type="button" class="info" data-info="make" aria-label="About: make the video">i</button></div>
@@ -1137,14 +1145,14 @@ function makeHTML(run) {
       ${filterHTML(run)}
       ${headHTML(run)}
       <button type="button" class="btn" data-addmedia="${run.id}">Add pictures or clips${media.length ? ` (${media.length})` : ""}</button>
-      ${busyHere ? `<button type="button" class="btn pri" data-stopmake="${run.id}">Stop</button>` : `<button type="button" class="btn pri" data-make="${run.id}" ${MXMake.canRecord() ? "" : "disabled"}>Make ${vars.length} video${vars.length === 1 ? "" : "s"}</button>`}
+      ${busyHere ? `<button type="button" class="btn" data-pausemake="${run.id}">${pausedHere ? "▶ Resume" : "⏸ Pause"}</button><button type="button" class="btn pri" data-stopmake="${run.id}">Stop</button>` : queuedHere ? `<button type="button" class="btn" disabled>Queued: starts after the current video</button><button type="button" class="btn" data-stopmake="${run.id}">Cancel</button>` : `<button type="button" class="btn pri" data-make="${run.id}" ${MXMake.canRecord() ? "" : "disabled"}>Make ${vars.length} video${vars.length === 1 ? "" : "s"}</button>`}
       ${vars.some((v, k) => madeOut.get(run.id + ":" + k)) ? `<button type="button" class="btn" data-watchmade="${run.id}">▶ Watch</button>` : ""}<button type="button" class="btn" data-newprompt="1">✎ New prompt</button></div>
     <div class="made">${vars.map((v, k) => { const o = madeOut.get(run.id + ":" + k); const secs = Math.round(Math.max(0, ...(v.segments || []).map((x) => +x.end_sec || 0)));
       return `<div class="mrow"><span>${esc(v.title || "Video " + (k + 1))} · ${secs} s</span><div class="pb"><i id="mk-p-${run.id}-${k}" style="width:${o ? 100 : 0}%"></i></div>${o ? `<button type="button" class="btn" data-watchmade="${run.id}" data-k="${k}">▶</button><button type="button" class="btn" data-savemade="${run.id}" data-k="${k}">Save</button>` : ""}</div>`; }).join("")}</div>`}
   </div>`;
 }
 // ---------- music for made videos: generated genres, your own track, or free music found online ----------
-const runMusic = new Map();   // run id -> {blob, name, credit}
+const runMusic = persisted(new Map(), "in:music:");   // run id -> {blob, name, credit}
 const musicSel = (run) => { const mk = run.make || {}; if (mk.musicSel) return mk.musicSel === "track" && !runMusic.get(run.id) ? MXMusic.forStyle(run.opts.style) : mk.musicSel; return mk.music === false ? "none" : MXMusic.forStyle(run.opts.style); };
 function musicHTML(run) {
   const sel = musicSel(run), tr = runMusic.get(run.id), vol = (run.make || {}).vol ?? 0.8;
@@ -1208,7 +1216,7 @@ const TEMPLATES = [
 const tplNow = () => { const id = LS.get("tpl", ""); return TEMPLATES.find((t) => t.id === id && t.kind) || null; };
 let tplCat = "all";
 function renderTplChip() { const t = tplNow(); $("#tplChip").innerHTML = t ? `<span class="tplchip">${t.ic} ${esc(t.name)}<button type="button" id="tplClear" aria-label="Clear template">✕</button></span>` : ""; }
-function openPage(url) { if (jobRunning()) openBg(url); else location.href = url; }
+function openPage(url) { MXTasks.go(url); }
 function renderGallery() {
   $("#galTabs").innerHTML = TPL_CATS.map(([id, n, ic]) => `<button type="button" role="tab" data-cat="${id}" aria-selected="${id === tplCat}"><span aria-hidden="true">${ic}</span>${n}</button>`).join("");
   $("#galGrid").innerHTML = TEMPLATES.filter((t) => t.cat.includes(tplCat)).map((t) => `<button type="button" class="tcard" data-tpl="${t.id}">${t.art}<div class="ft"><span class="ic" aria-hidden="true">${t.ic}</span><span class="nm">${esc(t.name)}</span><span class="tg">${t.tag === "Feature" ? "✦ Feature" : "⚡ Skill"}</span></div><div class="ds">${esc(t.desc)}</div></button>`).join("");
@@ -1272,7 +1280,7 @@ $("#hdRemake").onclick = () => {
   const run = headRun; if (!run) return; const m = (document.querySelector('[name="hdMode"]:checked') || {}).value || "auto"; const txt = $("#hdText").value.trim();
   if (m === "custom" && !txt) { toast("Type a headline, or pick None."); $("#hdText").focus(); return; }
   setHead(run, m, m === "custom" ? txt : undefined); $("#headDlg").close(); if ($("#viewer").open) $("#viewer").close(); renderRuns();
-  if (makeCtl || renderCtl) return toast("Saved. Press Make when the current video finishes."); makeVideos(run);
+  makeVideos(run);
 };
 $("#vHead").onclick = () => { const it = viewing && viewing.items[viewing.k]; const run = it && runs.find((r) => r.id === it.runId); if (run) openHeadDlg(run); };
 
@@ -1454,24 +1462,43 @@ function madeItems(run) {
   return vars.map((v, k) => ({ v, k, o: madeOut.get(run.id + ":" + k) })).filter((x) => x.o).map(({ v, k, o }) => ({ runId: run.id, key: k, url: o.url, blob: o.blob, ext: o.ext, title: v.title || `Video ${k + 1}`,
     caption: ((j.seo && j.seo.caption) || "") + (musicSel(run) === "track" && runMusic.get(run.id) && runMusic.get(run.id).credit ? "\n" + runMusic.get(run.id).credit : ""), hashtags: (j.seo && j.seo.hashtags) || [], meta: `${Math.round(o.seconds)} s · ${run.opts.aspect}`, name: `${base}-video-${k + 1}.${o.ext}` }));
 }
-async function makeVideos(run) {
-  const vars = variationsOf(run); if (!vars.length) return;
+const makeQ = new Map();   // run id -> task waiting for its turn
+// a double click on Make lands its 2nd click on the Pause/Stop button that replaced it: ignore those for a moment
+const justStarted = (t) => Date.now() - (t._rec.created || 0) < 1200;
+async function keepOut(key, o) { try { await MXTasks.store.put(key, { blob: o.blob, ext: o.ext, seconds: o.seconds, mime: o.mime }); } catch (e) { if (MXTasks.isQuota(e)) toast("This device is out of storage space: save the video now, it won't be kept after a reload."); } }
+async function makeVideos(run, opt) {
+  opt = opt || {}; const vars = variationsOf(run); if (!vars.length) return;
+  if (MXTasks.busyWith("make", run.id)) { toast("These videos are already being made. See the task list (bottom right)."); return; }
   if (voiceSel(run) !== "none") { if (voiceList === null) await loadVoices(); if (!(voiceList || []).length) { toast("No voices found. Set up voices or pick “No voice”."); openVoiceSetup(); return; } }
-  makeCtl = { run, ctl: new AbortController() }; renderRuns(); let done = 0;
-  for (let k = 0; k < vars.length; k++) {
-    if (makeCtl.ctl.signal.aborted) break;
-    const mk = run.make || {}; const media = runMedia.get(run.id) || []; const j = extractJSON(run) || {};
-    try { const r = await MXMake.render(vars[k], { aspect: run.opts.aspect, res: run.opts.res, style: run.opts.style, type: run.opts.type, prompt: run.prompt, cast: (j.cast || []).filter((c) => c && MXAnim.KINDS[c.kind]),
+  const todo = vars.map((v, k) => k).filter((k) => !opt.missing || !madeOut.get(run.id + ":" + k)); if (!todo.length) return;
+  const name = (vars[0].title && !/^(video|variation|version)\s*\w?\d*$/i.test(vars[0].title.trim()) ? vars[0].title : run.prompt.split("\n")[0]).slice(0, 60);
+  const task = MXTasks.create({ kind: "make", ref: run.id, lane: "render", canPause: true, icon: "🎬", title: (todo.length > 1 ? todo.length + " videos · " : "") + name, stage: "Waiting to start", replaces: opt.replaces });
+  makeQ.set(run.id, task); renderRuns();
+  let done = 0, failed = 0, lastErr = null;
+  try {
+    await task.turn(); makeQ.delete(run.id); makeCtl = { run, task, prog: 0 }; renderRuns();
+    task.onPause(() => renderRuns());
+    if (opt.resumed && !(await MXTasks.audioAllowed())) await task.ask("Tap Continue to keep making your video. This browser needs one tap before it can record sound.", "Continue");
+    for (let j = 0; j < todo.length; j++) {
+      const k = todo[j]; await task.gate();
+      const mk = run.make || {}; const media = runMedia.get(run.id) || []; const j0 = extractJSON(run) || {};
+      const base = todo.length > 1 ? `Video ${j + 1} of ${todo.length}` : "Recording"; task.update({ stage: base, progress: j / todo.length });
+      try { const r = await MXMake.render(vars[k], { task, aspect: run.opts.aspect, res: run.opts.res, style: run.opts.style, type: run.opts.type, prompt: run.prompt, cast: (j0.cast || []).filter((c) => c && MXAnim.KINDS[c.kind]),
         look: mk.look || (media.length ? "pictures" : "2d"), filter: { id: mk.filter || "none", k: mk.fk ?? 0.8 }, capStyle: mk.cap || "classic", headline: { mode: mk.head || "auto", text: mk.headText ?? autoHead(run) }, media: (mk.look || (media.length ? "pictures" : "2d")) === "pictures" ? media : [], captions: mk.captions !== false, emoji: mk.emoji !== false,
         voice: voiceOpts(run),
         music: (() => { const sel = musicSel(run), vol = mk.vol ?? 0.8; return sel === "none" ? { mode: "none" } : sel === "track" ? { mode: "track", track: runMusic.get(run.id).blob, volume: vol } : { mode: "genre", genre: sel, volume: vol }; })() },
-        (f, msg) => { if (makeCtl) makeCtl.prog = (k + f) / vars.length; const b = $(`#mk-p-${run.id}-${k}`); if (!b) return; b.style.width = Math.round(f * 100) + "%"; const lab = b.parentElement.previousElementSibling; if (lab) { if (!lab.dataset.base) lab.dataset.base = lab.textContent; lab.textContent = msg ? lab.dataset.base + " · " + msg : lab.dataset.base; } }, makeCtl.ctl.signal);
-      const prev = madeOut.get(run.id + ":" + k); if (prev) URL.revokeObjectURL(prev.url);
-      madeOut.set(run.id + ":" + k, { ...r, url: URL.createObjectURL(r.blob) }); done++; renderRuns();
-    } catch (e) { if (!makeCtl.ctl.signal.aborted) toast("Couldn't make " + (vars[k].title || "the video") + ": " + e.message); }
-  }
-  makeCtl = null; renderRuns();
-  if (done) { toast(`${done} video${done === 1 ? "" : "s"} ready.`); const items = madeItems(run); if (items.length) { if (bgOpen()) { bgPending = () => showItems(items, 0); updatePill(); } else showItems(items, 0); } }
+          (f, msg) => { const p = (j + f) / todo.length; if (makeCtl) makeCtl.prog = p; task.update({ progress: p, stage: base + (msg ? " · " + msg : "") });
+            const b = $(`#mk-p-${run.id}-${k}`); if (!b) return; b.style.width = Math.round(f * 100) + "%"; const lab = b.parentElement.previousElementSibling; if (lab) { if (!lab.dataset.base) lab.dataset.base = lab.textContent; lab.textContent = msg ? lab.dataset.base + " · " + msg : lab.dataset.base; } }, task.signal);
+        const prev = madeOut.get(run.id + ":" + k); if (prev) URL.revokeObjectURL(prev.url);
+        madeOut.set(run.id + ":" + k, { ...r, url: URL.createObjectURL(r.blob) }); keepOut(`out:make:${run.id}:${k}`, r); done++; renderRuns();
+      } catch (e) { if (task.signal.aborted) break; failed++; lastErr = e; toast("Couldn't make " + (vars[k].title || "the video") + ": " + e.message); }
+    }
+  } catch (e) { if (!task.signal.aborted) { failed++; lastErr = e; } }
+  finally { makeQ.delete(run.id); if (makeCtl && makeCtl.task === task) makeCtl = null; renderRuns(); }
+  if (task.signal.aborted) task.cancelled();
+  else if (failed) task.fail(new Error((done ? `${done} made, ${failed} failed: ` : "") + (lastErr ? lastErr.message : "Something went wrong.")));
+  else task.done({ msg: `${done} video${done === 1 ? "" : "s"} made` });
+  if (done && !task.signal.aborted && !document.documentElement.classList.contains("mx-bg-on") && !document.hidden) { const items = madeItems(run); if (items.length) showItems(items, 0); }
 }
 $("#runs").addEventListener("click", (e) => { if (e.target.closest("[data-newprompt]")) { e.stopPropagation(); focusPrompt(true); } }, true);
 $("#runs").addEventListener("input", (e) => { const t = e.target; if (!t.dataset.mkvol) return; const run = runs.find((r) => r.id === t.dataset.mkvol); if (run) { run.make = { ...(run.make || { music: true, captions: true }), vol: +t.value }; saveRuns(); if (previewEl) previewEl.volume = Math.min(1, +t.value); } });
@@ -1481,16 +1508,17 @@ $("#runs").addEventListener("change", (e) => { const t = e.target; if (t.dataset
   if (t.dataset.mklook) { const run = runs.find((r) => r.id === t.dataset.mklook); if (run) { run.make = { ...(run.make || { music: true, captions: true }), look: t.value }; saveRuns(); renderRuns(); } return; } if (!t.dataset.mk) return; const run = runs.find((r) => "run-" + r.id === t.closest(".run").id); if (!run) return;
   run.make = { ...(run.make || { music: true, captions: true }), [t.dataset.mk]: t.checked }; saveRuns(); renderRuns(); });
 $("#runs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
-  const id = d.make || d.stopmake || d.addmedia || d.watchmade || d.savemade; if (!id) return; const run = runs.find((r) => r.id === id); if (!run) return;
-  if (d.make) { if (makeCtl || renderCtl) return toast("Wait for the current video to finish."); makeVideos(run); }
-  else if (d.stopmake) { makeCtl && makeCtl.ctl.abort(); }
+  const id = d.make || d.stopmake || d.pausemake || d.addmedia || d.watchmade || d.savemade; if (!id) return; const run = runs.find((r) => r.id === id); if (!run) return;
+  if (d.make) { makeVideos(run); }
+  else if (d.stopmake) { const t = makeQ.get(run.id) || (makeCtl && makeCtl.run === run && makeCtl.task); if (t && !justStarted(t)) t.cancel(); }
+  else if (d.pausemake) { const t = makeCtl && makeCtl.run === run && makeCtl.task; if (t && !justStarted(t)) { if (t.paused) t.resume(); else t.pause(); renderRuns(); } }
   else if (d.addmedia) { const inp = document.createElement("input"); inp.type = "file"; inp.multiple = true; inp.accept = "image/*,video/*"; inp.onchange = () => { runMedia.set(run.id, [...(runMedia.get(run.id) || []), ...inp.files]); renderRuns(); toast(`${inp.files.length} added.`); }; inp.click(); }
   else if (d.watchmade) { const items = madeItems(run); if (items.length) showItems(items, Math.max(0, items.findIndex((x) => String(x.key) === (d.k || "0")))); }
   else if (d.savemade) { const o = madeOut.get(run.id + ":" + d.k); if (o) saveBlob(`${slug(run.prompt.split("\n")[0])}-video-${+d.k + 1}.${o.ext}`, o.blob); }
 });
 
 // ---------------- clip studio runs ----------------
-const clipVideos = new Map();   // run id -> File (kept in memory only)
+const clipVideos = persisted(new Map(), "in:clipvid:");   // run id -> File (also kept on the device)
 async function startClipRun(text) {
   const vid = files.find((f) => !f.error && f.mime.startsWith("video/"));
   const link = (text.match(/https?:\/\/\S+/) || [])[0];
@@ -1539,8 +1567,11 @@ async function startLinkRun(link, text) {
     off(); saveRuns(); findClips(run);
   } catch (e) { off(); run.status = "error"; run.error = e.message; saveRuns(); renderRuns(); }
 }
-async function findClips(run) {
+async function findClips(run, opt) {
   const file = clipVideos.get(run.id); if (!file) return;
+  if (MXTasks.busyWith("find", run.id)) return;
+  const task = MXTasks.create({ kind: "find", ref: run.id, icon: "🔎", title: "Finding clips · " + String(run.video || "video").slice(0, 50), stage: "Finding the best moments", replaces: opt && opt.replaces }); task.turn();
+  run.findTask = task;
   const o = { count: run.opts.count, min: +run.opts.clipMin, max: +run.opts.clipMax, ctype: run.opts.ctype, cues: run.cues || [] };
   run.status = "finding"; run.note = ""; setClipStatus(run, "Finding the best moments…", 0.02);
   try {
@@ -1556,10 +1587,11 @@ async function findClips(run) {
     if (!res) res = await MXClip.findMoments(file, o, (msg, f) => setClipStatus(run, msg, f));
     run.duration = res.duration; run.method = res.method;
     run.clips = res.clips.map((c, i) => ({ ...c, on: true, status: "ready" }));
-    run.status = "found"; saveRuns(); renderRuns(); await runEditTeam(run); return;
+    run.status = "found"; saveRuns(); renderRuns(); task.update({ stage: "Edit team: hooks, captions and style", progress: 0.9 }); await runEditTeam(run);
+    run.findTask = null; task.done({ msg: `${run.clips.length} clip${run.clips.length === 1 ? "" : "s"} found` }); return;
     if (run.clips.length < o.count) run.note = (run.note ? run.note + " " : "") + `Found ${run.clips.length} of ${o.count}: the video only has room for that many non-overlapping ${o.min}–${o.max} s clips.`;
-  } catch (e) { run.status = "error"; run.error = e.message; }
-  saveRuns(); renderRuns();
+  } catch (e) { run.status = "error"; run.error = e.message; task.fail(e); }
+  run.findTask = null; if (task.state !== "failed" && task.state !== "done") task.done(); saveRuns(); renderRuns();
 }
 // ---------------- the Edit team ----------------
 async function runEditTeam(run) {
@@ -1583,7 +1615,7 @@ async function runEditTeam(run) {
   } catch (e) { run.edit.status = "error"; run.edit.error = e.message; }
   saveRuns(); renderRuns();
 }
-function setClipStatus(run, msg, f) { const el = $("#cs-status-" + run.id); if (el) { el.querySelector("span").textContent = msg; const b = el.parentElement.querySelector(".pbar i"); if (b) b.style.width = Math.round((f || 0) * 100) + "%"; } }
+function setClipStatus(run, msg, f) { if (run.findTask) run.findTask.update({ stage: msg, progress: Math.min(0.88, f || 0) }); const el = $("#cs-status-" + run.id); if (el) { el.querySelector("span").textContent = msg; const b = el.parentElement.querySelector(".pbar i"); if (b) b.style.width = Math.round((f || 0) * 100) + "%"; } }
 const clipOut = new Map();     // `${run.id}:${i}` -> {url, blob, ext}
 function teamHTML(run) {
   const e = run.edit; const st = run.style || MXEdit.STYLES[run.opts.ctype] || MXEdit.STYLES.auto;
@@ -1619,7 +1651,7 @@ function clipHTML(run) {
         <span class="ti"><label class="sr" for="cs-t-${run.id}-${i}">Hook title</label><input id="cs-t-${run.id}-${i}" data-t="${i}" value="${esc(c.hook || c.title || "")}" placeholder="Hook title shown for the first 3 s (optional)"></span>
         <div class="pb"><i id="cs-p-${run.id}-${i}" style="width:${out ? 100 : 0}%"></i></div></div>`; }).join("")}</div>
     <div class="row">
-      ${run.status === "rendering" ? `<button type="button" class="btn pri" data-stoprender="${run.id}">Stop</button>` : `<button type="button" class="btn pri" data-render="${run.id}" ${n && MXClip.canRender() ? "" : "disabled"}>Render ${n} clip${n === 1 ? "" : "s"} here</button>`}
+      ${run.status === "rendering" ? `<button type="button" class="btn" data-pauserender="${run.id}">${renderCtl && renderCtl.paused ? "▶ Resume" : "⏸ Pause"}</button><button type="button" class="btn pri" data-stoprender="${run.id}">Stop</button>` : run.status === "queued" ? `<button type="button" class="btn" disabled>Queued: starts after the current video</button><button type="button" class="btn" data-stoprender="${run.id}">Cancel</button>` : `<button type="button" class="btn pri" data-render="${run.id}" ${n && MXClip.canRender() ? "" : "disabled"}>Render ${n} clip${n === 1 ? "" : "s"} here</button>`}
       <label class="chip" style="height:34px"><input type="checkbox" data-captions="${run.id}" ${run.captions === false || !run.cueCount ? "" : "checked"} ${run.cueCount ? "" : "disabled"}> Captions${run.cueCount ? "" : " (needs .srt)"}</label>
       ${run.clips.some((c, i) => clipOut.get(run.id + ":" + i)) ? `<button type="button" class="btn pri" data-saveall="${run.id}">Save all rendered</button>` : ""}
       <button type="button" class="btn" data-plan="${run.id}">Download clip plan (.json)</button>
@@ -1641,24 +1673,33 @@ $("#runs").addEventListener("change", (e) => {
     if (t.dataset.a) c.start = v; else c.end = v; if (c.end <= c.start) { toast("End must be after start."); if (t.dataset.a) c.start = Math.max(0, c.end - 1); else c.end = c.start + 1; }
     clipOut.delete(run.id + ":" + i); saveRuns(); renderRuns(); }
 });
-let renderCtl = null;
-async function renderClips(run) {
-  const file = clipVideos.get(run.id); if (!file) return;
-  run.status = "rendering"; renderCtl = new AbortController(); renderRuns();
-  const list = run.clips.map((c, i) => [c, i]).filter(([c]) => c.on);
-  let done = 0;
-  for (const [c, i] of list) {
-    if (renderCtl.signal.aborted) break;
-    c.status = "rendering"; renderRuns(); const bar = () => $(`#cs-p-${run.id}-${i}`);
-    try {
-      const r = await MXClip.render(file, c, { aspect: run.opts.aspect, res: run.opts.res, framing: run.opts.framing, captions: run.captions !== false, cues: run.cues || [], style: run.style || MXEdit.STYLES[run.opts.ctype] || MXEdit.STYLES.auto }, (f) => { const b = bar(); if (b) b.style.width = Math.round(f * 100) + "%"; }, renderCtl.signal);
-      const prev = clipOut.get(run.id + ":" + i); if (prev) URL.revokeObjectURL(prev.url);
-      clipOut.set(run.id + ":" + i, { ...r, url: URL.createObjectURL(r.blob) }); c.status = "done"; done++;
-    } catch (e) { c.status = renderCtl.signal.aborted ? "ready" : "error"; c.error = e.message; }
-  }
-  run.status = "found"; renderCtl = null; saveRuns(); renderRuns();
-  toast(done ? `${done} reel${done === 1 ? "" : "s"} ready.` : "No clips were rendered.");
-  if (done) openViewer(run, run.clips.findIndex((c, i) => clipOut.get(run.id + ":" + i)));
+let renderCtl = null;   // the clip task that's recording now
+const renderQ = new Map();
+async function renderClips(run, opt) {
+  opt = opt || {}; const file = clipVideos.get(run.id); if (!file) return toast("Reattach the video first.");
+  if (MXTasks.busyWith("clips", run.id)) return toast("These clips are already being cut. See the task list (bottom right).");
+  const list = run.clips.map((c, i) => [c, i]).filter(([c, i]) => c.on && (!opt.missing || !clipOut.get(run.id + ":" + i))); if (!list.length) return;
+  const task = MXTasks.create({ kind: "clips", ref: run.id, lane: "render", canPause: true, icon: "✂️", title: `${list.length} reel${list.length === 1 ? "" : "s"} · ${String(run.video || "").slice(0, 50)}`, stage: "Waiting to start", replaces: opt.replaces });
+  renderQ.set(run.id, task); run.status = "queued"; renderRuns();
+  let done = 0, failed = 0, lastErr = null;
+  try {
+    await task.turn(); renderQ.delete(run.id); run.status = "rendering"; renderCtl = task; renderRuns(); task.onPause(() => renderRuns());
+    if (opt.resumed && !(await MXTasks.audioAllowed())) await task.ask("Tap Continue to keep cutting your clips. This browser needs one tap before it can record sound.", "Continue");
+    for (let j = 0; j < list.length; j++) { const [c, i] = list[j];
+      await task.gate(); c.status = "rendering"; renderRuns(); const bar = () => $(`#cs-p-${run.id}-${i}`);
+      task.update({ stage: `Reel ${j + 1} of ${list.length}`, progress: j / list.length });
+      try {
+        const r = await MXClip.render(file, c, Object.assign({ aspect: run.opts.aspect, res: run.opts.res, framing: run.opts.framing, captions: run.captions !== false, cues: run.cues || [], style: run.style || MXEdit.STYLES[run.opts.ctype] || MXEdit.STYLES.auto }, { task }), (f) => { task.update({ progress: (j + f) / list.length }); const b = bar(); if (b) b.style.width = Math.round(f * 100) + "%"; }, task.signal);
+        const prev = clipOut.get(run.id + ":" + i); if (prev) URL.revokeObjectURL(prev.url);
+        clipOut.set(run.id + ":" + i, { ...r, url: URL.createObjectURL(r.blob) }); keepOut(`out:clip:${run.id}:${i}`, r); c.status = "done"; done++;
+      } catch (e) { c.status = task.signal.aborted ? "ready" : "error"; c.error = e.message; if (task.signal.aborted) break; failed++; lastErr = e; }
+    }
+  } catch (e) { if (!task.signal.aborted) { failed++; lastErr = e; } }
+  finally { renderQ.delete(run.id); (run.clips || []).forEach((c) => { if (c.status === "rendering") c.status = "ready"; }); run.status = "found"; if (renderCtl === task) renderCtl = null; saveRuns(); renderRuns(); }
+  if (task.signal.aborted) task.cancelled();
+  else if (failed) task.fail(new Error((done ? `${done} cut, ${failed} failed: ` : "") + (lastErr ? lastErr.message : "")));
+  else task.done({ msg: `${done} reel${done === 1 ? "" : "s"} ready` });
+  if (done && !task.signal.aborted && !document.documentElement.classList.contains("mx-bg-on") && !document.hidden) openViewer(run, run.clips.findIndex((c, i) => clipOut.get(run.id + ":" + i)));
 }
 // ---------------- video viewer: picture-in-picture and full screen ----------------
 let viewing = null;   // { items:[{url,blob,ext,title,caption,hashtags,meta,name,key}], k }
@@ -1722,16 +1763,38 @@ $("#runs").addEventListener("click", async (e) => {
   else if (d.saveall) { const base = slug(run.video.replace(/\.[^.]+$/, "")); let n = 0;
     for (let i = 0; i < run.clips.length; i++) { const o = clipOut.get(run.id + ":" + i); if (o) { await saveBlob(`${base}-clip-${i + 1}.${o.ext}`, o.blob); n++; await new Promise((r) => setTimeout(r, 400)); } }
     toast(`Saved ${n} reel${n === 1 ? "" : "s"}.`); }
-  else if (d.render) { if (renderCtl || makeCtl) return toast("Wait for the current video to finish."); renderClips(run); }
-  else if (d.stoprender) { renderCtl && renderCtl.abort(); }
+  else if (d.render) { renderClips(run); }
+  else if (d.stoprender) { const t = renderQ.get(run.id) || (renderCtl && renderCtl._rec.ref === run.id && renderCtl); if (t && !justStarted(t)) t.cancel(); }
+  else if (d.pauserender) { if (renderCtl && !justStarted(renderCtl)) { if (renderCtl.paused) renderCtl.resume(); else renderCtl.pause(); renderRuns(); } }
   else if (d.plan) { download(slug(run.video.replace(/\.[^.]+$/, "")) + "-clip-plan.json", JSON.stringify(clipPlan(run), null, 2), "application/json"); }
   else if (d.cancelyt) { window.MXDesktop && window.MXDesktop.ytCancel(); }
-  else if (d.refind) { if (renderCtl) return; findClips(run); renderRuns(); }
+  else if (d.refind) { if (renderCtl && renderCtl._rec.ref === run.id) return; findClips(run); renderRuns(); }
   else if (d.reattach) { const inp = $("#reattachIn"); inp.onchange = () => { const f = inp.files[0]; inp.value = ""; if (!f) return; if (f.name !== run.video) toast(`That's ${f.name}; the plan was made for ${run.video}. Times may not match.`); clipVideos.set(run.id, f); vURLs.delete(run.id); renderRuns(); }; inp.click(); }
 });
 
-async function execute(run, from) {
-  busy = { run, cancel: false }; syncSend();
+function stopPlan() { if (!busy) return; busy.cancel = true; if (busy.task) busy.task.cancel(); }
+// one AI call with patience: waits for the network to come back, backs off on free-limit and server errors
+async function askAI(route, sys, msgs, task) {
+  let tries = 0;
+  for (;;) {
+    if (task) await task.gate();
+    try { const r = await MXAI.chat(route, sys, msgs); if (task && task.state === "waiting") task.running(); return r; }
+    catch (err) {
+      if ((busy && busy.cancel) || (task && task.signal.aborted)) throw err;
+      const stopWait = () => new Promise((_, no) => task && task.signal.addEventListener("abort", () => no(new Error("Stopped by you.")), { once: true }));
+      if (!navigator.onLine) { task && task.waiting("No internet. It continues by itself when you're back online."); await Promise.race([MXTasks.online(), stopWait()]); continue; }
+      if (err.retryable && !err.status && tries < 2) { tries++; task && task.waiting("Can't reach the AI service. Trying again…"); await MXTasks.sleep(2500 * tries, task && task.signal); continue; }
+      if (err.status === 429 && tries < 3) { tries++; const w = 20 * tries; task && task.waiting(`Free limit reached. Trying again in ${w} s…`); await MXTasks.sleep(w * 1000, task && task.signal); continue; }
+      if (err.status >= 500 && tries < 3) { tries++; task && task.waiting("The AI service had a problem. Trying again…"); await MXTasks.sleep(3000 * tries, task && task.signal); continue; }
+      throw err;
+    }
+  }
+}
+async function execute(run, from, opt) {
+  const task = run.route === "builtin" ? null : MXTasks.create({ kind: "plan", ref: run.id, canPause: true, icon: "🧠", title: "Plan · " + run.prompt.split("\n")[0].slice(0, 50), stage: "Starting", replaces: opt && opt.replaces });
+  busy = { run, cancel: false, task, at: Date.now() }; syncSend();
+  if (task) { task.turn(); task.signal.addEventListener("abort", () => { if (busy && busy.task === task) busy.cancel = true; }); }
+  let failure = null;
   const startAt = from ? TEAM.findIndex((t) => t.id === from) : 0;
   try {
     if (run.route === "builtin") {
@@ -1748,23 +1811,26 @@ async function execute(run, from) {
     if (run.mode === "fast") {
       const s0 = run.steps[0]; for (const s of run.steps) if (s.status !== "done" || !from) s.status = "running"; renderRuns();
       const parts = partsFor(run, true); parts.push({ type: "text", text: fastInstructions() });
-      try { const res = await MXAI.chat(run.route, sysFor(TEAM[0]), [{ role: "user", parts }]); applyFast(run, res.text, `${res.via} · ${res.model}`); }
-      catch (err) { for (const s of run.steps) if (s.status === "running") { s.status = "error"; s.error = err.message; s.setup = !!err.setup; } s0.open = true; saveRuns(); renderRuns(); say("Failed: " + err.message); }
+      task && task.update({ stage: "Writing the whole package in one go", progress: 0.1 });
+      try { const res = await askAI(run.route, sysFor(TEAM[0]), [{ role: "user", parts }], task); applyFast(run, res.text, `${res.via} · ${res.model}`); }
+      catch (err) { failure = err; for (const s of run.steps) if (s.status === "running") { s.status = "error"; s.error = busy.cancel ? "Stopped by you." : err.message; s.setup = !!err.setup; } s0.open = true; saveRuns(); renderRuns(); say("Failed: " + err.message); }
       return;
     }
     for (let i = startAt; i < TEAM.length; i++) {
       const a = TEAM[i]; const s = run.steps[i];
       if (from && i > startAt && s.status === "done") continue;
+      if (task) { try { await task.gate(); } catch (e) {} }
       if (busy.cancel) { for (const x of run.steps) if (x.status !== "done") { x.status = "error"; x.error = "Stopped by you."; } break; }
       s.status = "running"; s.error = ""; delete s.open; renderRuns(); say(`${a.name} working`);
+      task && task.update({ stage: `${a.name} (${i + 1} of ${TEAM.length})`, progress: i / TEAM.length });
       const ctx = teamContext(run, a.id);
       const parts = partsFor(run, !!a.files && !!run.payload?.length);
       parts.push({ type: "text", text: (ctx ? `Work so far from the team:\n\n${ctx}\n\n` : "") + `Your task (${a.name}): ${a.task}` });
       let res, tries = 0;
       while (true) {
-        try { res = await MXAI.chat(run.route, sysFor(a), [{ role: "user", parts }]); break; }
+        try { res = await askAI(run.route, sysFor(a), [{ role: "user", parts }], task); break; }
         catch (err) {
-          if (err.retryable && err.status !== 429 && tries++ < 1 && !busy.cancel) { await new Promise((ok) => setTimeout(ok, 1500)); continue; }
+          failure = busy.cancel ? null : err; if (busy.cancel) { s.status = "error"; s.error = "Stopped by you."; for (const x of run.steps.slice(i + 1)) if (x.status !== "done") x.status = "queued"; saveRuns(); renderRuns(); return; }
           s.status = "error"; s.error = err.message + (a.files && run.payload === undefined ? " (Attached files aren't kept after a reload; reattach them and run again.)" : ""); s.setup = !!err.setup;
           for (const x of run.steps.slice(i + 1)) if (x.status !== "done") x.status = "queued";
           saveRuns(); renderRuns(); say(`${a.name} failed: ${err.message}`); return;
@@ -1773,7 +1839,11 @@ async function execute(run, from) {
       s.text = res.text || "(empty answer)"; s.via = `${res.via} · ${res.model}`; s.status = "done"; saveRuns(); renderRuns();
     }
     if (run.steps.every((s) => s.status === "done")) { say("Package ready."); toast("Package ready: download the plan or the tvf script."); }
-  } finally { busy = null; saveRuns(); renderRuns(); syncSend(); }
+  } finally {
+    busy = null; saveRuns(); renderRuns(); syncSend();
+    if (task) { const ok = run.steps.every((s) => s.status === "done" || s.status === "skipped");
+      if (task.signal.aborted) task.cancelled(); else if (ok) task.done({ msg: "Plan ready" }); else task.fail(failure || new Error((run.steps.find((s) => s.status === "error") || {}).error || "Some steps didn't finish.")); }
+  }
 }
 
 // ---------------- run mode ----------------
@@ -1806,7 +1876,7 @@ function applyName() { const n = supreme(); $("#supremeName").textContent = n; }
 for (const r of runs) { if ((r.steps || []).some((s) => s.status === "error" && /^The answer didn't use the team's section headings/.test(s.error || ""))) { for (const s of r.steps) if (s.status === "error") { s.status = "skipped"; s.error = ""; } r.steps[0].open = true;
     r.parseNote = "This answer wasn't split into the team's sections, so the whole answer is under Mission brief (open it to read it). It usually means the AI answered something else, asked a question, or refused, for example \"I can't open links\"."; } }
 for (const r of runs) { for (const s of r.steps || []) if (s.status === "running") { s.status = "error"; s.error = "Interrupted (the page was closed). Retry to continue."; }
-  if (r.kind === "clips") { if (r.status === "downloading") { r.status = "error"; r.error = "The download was interrupted. Paste the link again."; } if (r.status === "finding" || r.status === "rendering") r.status = r.clips && r.clips.length ? "found" : "error", r.error = r.error || "Interrupted. Reattach the video and try again."; (r.clips || []).forEach((c) => { if (c.status === "rendering") c.status = "ready"; }); } }
+  if (r.kind === "clips") { if (r.status === "downloading") { r.status = "error"; r.error = "The download was interrupted. Paste the link again."; } if (r.status === "finding" || r.status === "rendering" || r.status === "queued") r.status = r.clips && r.clips.length ? "found" : "error", r.error = r.error || "Interrupted. Reattach the video and try again."; (r.clips || []).forEach((c) => { if (c.status === "rendering") c.status = "ready"; }); } }
 setKind(kind, false);
 if (LS.get("composerMin", false)) setMin(true, true);
 function fromHash() { const h = location.hash.slice(1); if (KINDS.some((k) => k.id === h)) { setKind(h, true); setMin(false, true); } else if (h === "guide") $("#guide").showModal(); }
@@ -1817,36 +1887,47 @@ if (MXAI.server()) MXAI.refreshServerProviders().then(renderModelBtn).catch(() =
 addEventListener("storage", (e) => { if (e.key && e.key.startsWith("mx-conn:")) renderModelBtn(); });
 addEventListener("pageshow", renderModelBtn);
 if (matchMedia("(min-width:700px)").matches) prompt.focus();
-// ---------- run in background: while videos are being made, other pages open over the workspace so nothing stops ----------
-const bgLayer = document.createElement("div"); bgLayer.id = "bgLayer"; bgLayer.hidden = true;
-bgLayer.innerHTML = '<iframe id="bgFrame" title="MmannXdream page" allow="microphone; clipboard-write; fullscreen"></iframe>';
-const bgPill = document.createElement("button"); bgPill.id = "bgPill"; bgPill.type = "button"; bgPill.hidden = true;
-document.body.append(bgLayer, bgPill);
-let bgPending = null;
-const jobRunning = () => !!(busy || makeCtl || renderCtl);
-const bgOpen = () => !bgLayer.hidden;
-function updatePill() {
-  if (!bgOpen()) { bgPill.hidden = true; return; } bgPill.hidden = false;
-  const p = makeCtl ? Math.round((makeCtl.prog || 0) * 100) : null;
-  const label = makeCtl ? `🎬 Making videos in the background · ${p}%` : renderCtl ? "✂️ Cutting clips in the background…" : busy ? "🧠 Agents are writing in the background…" : bgPending ? "✅ Your videos are ready" : "✅ Background work finished";
-  bgPill.innerHTML = `<span>${label}</span>${p != null ? `<span class="bar"><i style="width:${p}%"></i></span>` : ""}<b>Back to workspace</b>`;
-  bgPill.setAttribute("aria-label", label + ". Back to workspace");
+// ---------- background tasks (tasks.js): keep the dock above the composer, open a task, pick work up after a reload ----------
+const jobRunning = () => MXTasks.liveWork();
+function placeDock() { const c = $("#composer"); if (!c) return; const r = c.getBoundingClientRect(); const docked = r.height && r.bottom > innerHeight - 40 && r.top > innerHeight * 0.35;
+  document.documentElement.style.setProperty("--mx-dock-b", (docked ? Math.max(14, Math.round(innerHeight - r.top + 10)) : 14) + "px"); }
+try { new ResizeObserver(placeDock).observe($("#composer")); } catch (e) {} addEventListener("resize", placeDock); addEventListener("scroll", placeDock, { passive: true }); placeDock();
+function forget(id) { for (const p of ["in:media:", "in:music:", "in:clipvid:", "in:payload:", "out:make:", "out:clip:"]) MXTasks.store.delPrefix(p + id + (p.startsWith("out:") ? ":" : "")); }
+function openRunTask(t) {
+  const run = runs.find((r) => r.id === t.ref); if (!run) { toast("That run was removed."); return; }
+  if (t.kind === "make" && t.state === "done") { const items = madeItems(run); if (items.length) { showItems(items, 0); return; } }
+  if (t.kind === "clips" && t.state === "done") { const k = run.clips.findIndex((c, i) => clipOut.get(run.id + ":" + i)); if (k >= 0) { openViewer(run, k); return; } }
+  $("#run-" + run.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
-function openBg(url) { $("#bgFrame").src = url; bgLayer.hidden = false; document.documentElement.style.overflow = "hidden"; updatePill(); }
-function closeBg() { bgLayer.hidden = true; bgPill.hidden = true; $("#bgFrame").src = "about:blank"; document.documentElement.style.overflow = ""; if (bgPending) { const f = bgPending; bgPending = null; f(); } }
-setInterval(() => { if (bgOpen()) updatePill(); }, 700);
-document.addEventListener("click", (e) => {
-  if (!jobRunning() || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
-  const a = e.target.closest("a[href]"); if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
-  let u; try { u = new URL(a.getAttribute("href"), location.href); } catch (err) { return; }
-  if (u.protocol !== location.protocol || u.host !== location.host || !/\.html$/.test(u.pathname) || /workspace\.html$/.test(u.pathname)) return;
-  e.preventDefault(); e.stopPropagation(); openBg(u.href);
-  toast("Your videos keep making in the background. Tap “Back to workspace” any time.");
-}, true);
-addEventListener("message", (e) => { if (e.source === $("#bgFrame").contentWindow && e.data && e.data.mx === "workspace") closeBg(); });
-bgPill.onclick = closeBg;
-// a normal browser tab: warn before reloading or closing while work is running
-if (!window.MXDesktop && !window.MXNative) addEventListener("beforeunload", (e) => { if (jobRunning()) { e.preventDefault(); e.returnValue = ""; } });
+addEventListener("mx-task-open", (e) => openRunTask(e.detail || {}));
+// back from another page: a video or reels that finished while you were away open straight away
+addEventListener("mx-bg-closed", () => { const t = MXTasks.all().filter((x) => (x.kind === "make" || x.kind === "clips") && x.state === "done" && !x.seen && x.page === "workspace.html").pop(); if (t) MXTasks.control(t.id, "open"); });
+// retry / resume, from the task list or after a reload
+function restartTask(t, resumed) {
+  const run = runs.find((r) => r.id === t.ref); if (!run) { MXTasks.control(t.id, "dismiss"); toast("That run was removed, so its task was cleared."); return; }
+  if (t.kind === "plan") { if (busy) return toast("Wait for the current plan, or stop it."); const from = (run.steps.find((x) => x.status !== "done" && x.status !== "skipped") || {}).id; if (!from) return; execute(run, from, { replaces: t.id }); }
+  else if (t.kind === "make") makeVideos(run, { missing: true, replaces: t.id, resumed });
+  else if (t.kind === "find") { if (!clipVideos.get(run.id)) { run.status = "error"; run.error = "Reattach the video to find clips again."; saveRuns(); renderRuns(); MXTasks.control(t.id, "dismiss"); return; } findClips(run, { replaces: t.id }); }
+  else if (t.kind === "clips") { if (!clipVideos.get(run.id)) return toast("Reattach the video first, then press Render."); renderClips(run, { missing: true, replaces: t.id, resumed }); }
+}
+for (const k of ["plan", "make", "find", "clips"]) MXTasks.register(k, { retry: (t) => restartTask(t, true), resume: (t) => restartTask(t, true) });
+async function restoreSaved() {
+  const ids = new Set(runs.map((r) => r.id));
+  for (const key of await MXTasks.store.keys("in:")) { const [, kind, id] = key.split(":"); if (!ids.has(id)) { MXTasks.store.del(key); continue; } const v = await MXTasks.store.get(key); if (v == null) continue;
+    if (kind === "media" && !runMedia.has(id)) runMedia.raw(id, v); else if (kind === "music" && !runMusic.has(id)) runMusic.raw(id, v); else if (kind === "clipvid" && !clipVideos.has(id)) clipVideos.raw(id, v);
+    else if (kind === "payload") { const r = runs.find((x) => x.id === id); if (r && !r.payload) Object.defineProperty(r, "payload", { value: v, enumerable: false, writable: true }); } }
+  for (const key of await MXTasks.store.keys("out:")) { const [, kind, id, i] = key.split(":"); if (!ids.has(id)) { MXTasks.store.del(key); continue; } const map = kind === "make" ? madeOut : clipOut;
+    if (map.get(id + ":" + i)) continue; const v = await MXTasks.store.get(key); if (v && v.blob) map.set(id + ":" + i, { ...v, url: URL.createObjectURL(v.blob) }); }
+  if (!files.length) { const d = await MXTasks.store.get("draft:files"); if (Array.isArray(d) && d.length) addFiles(d); }
+}
+(async () => {
+  try { await restoreSaved(); } catch (e) {}
+  renderRuns();
+  const stopped = [];
+  MXTasks.watchInterrupted(["plan", "make", "find", "clips"], (t) => { stopped.push(t); toast("Picking up a task that stopped when the page closed…"); restartTask(t, true); });
+  const p = MXTasks.pendingFromHash();
+  if (p && !stopped.some((x) => x.id === p.task.id)) { if (p.cmd === "open" || MXTasks.ACTIVE.has(p.task.state)) openRunTask(p.task); else MXTasks.control(p.task.id, p.cmd === "resume" ? "resume" : "retry"); }
+})();
 })();
 
 // Close (X) button in the top-right corner of every settings-style window

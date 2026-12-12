@@ -66,7 +66,7 @@ main{width:min(980px,100%);margin:0 auto;padding:16px max(16px,env(safe-area-ins
   <section class="card" id="step3" hidden aria-labelledby="s3" aria-live="polite"><h2 id="s3"><span class="n">3</span>Processing</h2>
     <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="bar"><i></i></div>
     <div class="status"><span id="stTxt">Starting…</span><b id="stPct">0%</b></div>
-    <div class="row"><button class="btn" id="cancel" type="button">Cancel</button></div>
+    <div class="row"><button class="btn" id="pause" type="button" hidden>⏸ Pause</button><button class="btn" id="cancel" type="button">Cancel</button></div>
     <p class="errbox" id="procErr" hidden role="alert"></p>
   </section>
   <section class="card" id="step4" hidden aria-labelledby="s4"><h2 id="s4"><span class="n">4</span>Download</h2>
@@ -87,7 +87,7 @@ main{width:min(980px,100%);margin:0 auto;padding:16px max(16px,env(safe-area-ins
     if (h.startsWith("ffd8ff")) return "image/jpeg"; if (h.startsWith("89504e47")) return "image/png"; if (h.startsWith("47494638")) return "image/gif"; if (h.startsWith("424d")) return "image/bmp";
     if (h.startsWith("52494646") && h.slice(16, 24) === "57454250") return "image/webp"; if (h.slice(8, 16) === "66747970") return "video/mp4"; if (h.startsWith("1a45dfa3")) return "video/webm"; return ""; };
   const pickErr = (t) => { $("#pickErr").textContent = t; $("#pickErr").hidden = !t; };
-  async function pick(f) {
+  async function pick(f, restoring) {
     reset(); pickErr(""); if (!f) return;
     const real = await sniff(f); const kind = real.startsWith("image/") ? "image" : real.startsWith("video/") || /^video\//.test(f.type) ? "video" : null;
     if (!kind) return pickErr(`"${f.name}" isn't a supported image or video.`);
@@ -102,6 +102,7 @@ main{width:min(980px,100%);margin:0 auto;padding:16px max(16px,env(safe-area-ins
         const fr = document.createElement("canvas"); fr.width = v.videoWidth; fr.height = v.videoHeight; fr.getContext("2d").drawImage(v, 0, 0);
         src = { file: f, kind, w: v.videoWidth, h: v.videoHeight, duration: v.duration, still: fr, url, type: real || f.type }; v.removeAttribute("src"); v.load(); }
     } catch (e) { URL.revokeObjectURL(url); return pickErr(e.message || "Couldn't open this file."); }
+    if (!restoring) { MXTasks.store.put("in:filters:src", f).catch(() => {}); MXTasks.store.del("out:filters:last"); }
     $("#step2").hidden = false; renderGrid(); preview(); $("#applyNote").textContent = src.kind === "video" ? `A ${dur(src.duration)} video takes about ${dur(src.duration)} to filter. Keep this page open.` : "";
     $("#fsNote").textContent = MXFilter.supported ? "" : "This browser grades pixels one by one: big pictures take a moment."; $("#step2").scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
@@ -116,8 +117,9 @@ main{width:min(980px,100%);margin:0 auto;padding:16px max(16px,env(safe-area-ins
     const s = 160, sc = Math.max(s / src.w, s / src.h); const tmp = document.createElement("canvas"); tmp.width = tmp.height = s; tmp.getContext("2d").drawImage(src.still, (s - src.w * sc) / 2, (s - src.h * sc) / 2, src.w * sc, src.h * sc);
     document.querySelectorAll("#fgrid button").forEach((b) => MXFilter.apply(b.querySelector("canvas").getContext("2d"), tmp, s, s, b.dataset.f, 0.85, 0, { bars: false }));
   }
-  $("#fgrid").onclick = (e) => { const b = e.target.closest("[data-f]"); if (!b) return; fid = b.dataset.f; document.querySelectorAll("#fgrid [data-f]").forEach((x) => x.setAttribute("aria-checked", String(x.dataset.f === fid))); preview(); };
-  $("#strength").oninput = () => { $("#strengthV").textContent = Math.round(k() * 100) + "%"; preview(); };
+  const saveState = () => { try { localStorage.setItem("mx-filters-state", JSON.stringify({ fid, k: k() })); } catch (e) {} };
+  $("#fgrid").onclick = (e) => { const b = e.target.closest("[data-f]"); if (!b) return; fid = b.dataset.f; saveState(); document.querySelectorAll("#fgrid [data-f]").forEach((x) => x.setAttribute("aria-checked", String(x.dataset.f === fid))); preview(); };
+  $("#strength").oninput = () => { $("#strengthV").textContent = Math.round(k() * 100) + "%"; saveState(); preview(); };
   function preview() {
     const box = Math.min(1400, ($("#cmp").clientWidth || 800) * (devicePixelRatio || 1)); const W = Math.round(box), H = Math.round(W * src.h / src.w);
     for (const id of ["cBefore", "cAfter"]) { const c = document.getElementById(id); c.width = W; c.height = H; }
@@ -127,14 +129,15 @@ main{width:min(980px,100%);margin:0 auto;padding:16px max(16px,env(safe-area-ins
   const cmp = $("#cmp"); const setCut = (x) => { const r = cmp.getBoundingClientRect(); cmp.style.setProperty("--cut", Math.max(0, Math.min(100, (x - r.left) / r.width * 100)) + "%"); };
   cmp.onpointerdown = (e) => { cmp.setPointerCapture(e.pointerId); setCut(e.clientX); }; cmp.onpointermove = (e) => { if (e.buttons) setCut(e.clientX); };
 
-  function prog(f, t) { f = Math.max(0, Math.min(1, f)); $("#bar i").style.width = (f * 100).toFixed(1) + "%"; $("#bar").setAttribute("aria-valuenow", Math.round(f * 100)); $("#stPct").textContent = Math.round(f * 100) + "%"; if (t) $("#stTxt").textContent = t; }
+  let task = null;
+  function prog(f, t) { f = Math.max(0, Math.min(1, f)); if (task) task.update({ progress: f, stage: t || undefined }); $("#bar i").style.width = (f * 100).toFixed(1) + "%"; $("#bar").setAttribute("aria-valuenow", Math.round(f * 100)); $("#stPct").textContent = Math.round(f * 100) + "%"; if (t) $("#stTxt").textContent = t; }
   const outType = () => src.type === "image/jpeg" ? "image/jpeg" : src.type === "image/webp" ? "image/webp" : "image/png";
   async function filterImage() {
     const c = document.createElement("canvas"); c.width = src.w; c.height = src.h; const g = c.getContext("2d"); if (!g) throw new Error("This picture is too big for this device.");
     MXFilter.apply(g, src.still, src.w, src.h, fid, k(), 0);
     const blob = await new Promise((r) => c.toBlob(r, outType(), 0.95)); if (!blob) throw new Error("Couldn't save the picture."); return blob;
   }
-  async function filterVideo(signal) {
+  async function filterVideo(signal, task) {
     if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) throw new Error("This browser can't record video. Use Chrome, Edge or the MmannXdream app.");
     const W = src.w % 2 ? src.w - 1 : src.w, H = src.h % 2 ? src.h - 1 : src.h; const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
     const v = document.createElement("video"); v.playsInline = true; v.preload = "auto"; v.src = src.url; v.style.cssText = "position:fixed;left:-9999px;width:2px;height:2px"; document.body.append(v);
@@ -146,33 +149,58 @@ main{width:min(980px,100%);margin:0 auto;padding:16px max(16px,env(safe-area-ins
       const chunks = []; rec.ondataavailable = (e) => e.data.size && chunks.push(e.data); const stopped = new Promise((r) => (rec.onstop = r));
       const draw = () => MXFilter.apply(g, v, W, H, fid, k(), v.currentTime, { fast: true });
       draw(); rec.start(1000); await ac.resume(); await v.play();
-      await new Promise((ok, no) => { const tick = () => { if (signal.aborted) return no(new Error("Cancelled.")); draw(); prog(v.currentTime / src.duration, `Filtering… ${dur(v.currentTime)} of ${dur(src.duration)}`); if (v.ended || v.currentTime >= src.duration - 0.05) return ok();
-        v.requestVideoFrameCallback ? v.requestVideoFrameCallback(tick) : requestAnimationFrame(tick); }; tick(); }).finally(() => { v.pause(); if (rec.state !== "inactive") rec.stop(); });
+      const offPause = MXTasks.bindPause(task, { rec, ac, vids: () => [v] });
+      await new Promise((ok, no) => { let stopL = null; const fin = (f) => { if (stopL) stopL(); f(); };
+        const tick = () => { if (signal.aborted) return fin(() => no(new Error("Cancelled."))); draw(); if (task && task.paused) return; prog(v.currentTime / src.duration, `Filtering… ${dur(v.currentTime)} of ${dur(src.duration)}`); if (v.ended || v.currentTime >= src.duration - 0.05) return fin(ok); };
+        stopL = MXTasks.frameLoop(tick); }).finally(() => { offPause(); v.pause(); if (rec.state !== "inactive") rec.stop(); });
       await stopped; const type = (mime || "video/webm").split(";")[0]; const blob = new Blob(chunks, { type }); if (!blob.size) throw new Error("Nothing was recorded."); return blob;
     } finally { v.removeAttribute("src"); try { v.load(); } catch (e) {} v.remove(); try { ac.close(); } catch (e) {} }
   }
-  async function run() {
-    if (!src) return; ctl = new AbortController(); $("#apply").disabled = true; $("#step4").hidden = true; $("#procErr").hidden = true;
-    if (src.kind === "video") { $("#step3").hidden = false; $("#cancel").hidden = false; prog(0, "Starting…"); $("#step3").scrollIntoView({ behavior: "smooth", block: "nearest" }); }
-    try {
-      const blob = src.kind === "image" ? await filterImage() : await filterVideo(ctl.signal);
-      const base = src.file.name.replace(/\.[^.]+$/, ""); const ext = blob.type.includes("jpeg") ? "jpg" : blob.type.split("/")[1].split(";")[0];
-      if (out && out.url) URL.revokeObjectURL(out.url); out = { blob, name: `${base}-${fid}.${ext}`, url: URL.createObjectURL(blob) };
-      if (src.kind === "video") { prog(1, "Done."); $("#cancel").hidden = true; }
-      $("#result").innerHTML = src.kind === "image" ? `<img src="${out.url}" alt="Filtered picture" style="max-width:100%;border-radius:12px;display:block">` : `<video src="${out.url}" controls playsinline style="width:100%;border-radius:12px;background:#000"></video>`;
-      $("#result").insertAdjacentHTML("beforeend", `<p class="note">${esc(out.name)} · ${human(blob.size)} · ${src.w} × ${src.h}</p>`);
-      $("#step4").hidden = false; $("#step4").scrollIntoView({ behavior: "smooth", block: "nearest" });
-    } catch (e) { $("#cancel").hidden = true; $("#procErr").textContent = e.message === "Cancelled." ? "Cancelled. Nothing was saved." : "Couldn't apply the filter: " + (e.message || e); $("#procErr").hidden = false; }
-    finally { $("#apply").disabled = false; ctl = null; }
+  function showOut(blob, name) {
+    if (out && out.url) URL.revokeObjectURL(out.url); out = { blob, name, url: URL.createObjectURL(blob) };
+    $("#result").innerHTML = src.kind === "image" ? `<img src="${out.url}" alt="Filtered picture" style="max-width:100%;border-radius:12px;display:block">` : `<video src="${out.url}" controls playsinline style="width:100%;border-radius:12px;background:#000"></video>`;
+    $("#result").insertAdjacentHTML("beforeend", `<p class="note">${esc(out.name)} · ${human(blob.size)} · ${src.w} × ${src.h}</p>`); $("#step4").hidden = false;
   }
-  $("#apply").onclick = run; $("#cancel").onclick = () => ctl && ctl.abort();
+  // runs as a background task: other pages open over this one while it works, and it picks up again after a reload
+  async function run(opt) {
+    opt = opt || {}; if (!src) return;
+    if (MXTasks.busyWith("filter", "filters")) { toast("A filter is already running. See the task list (bottom right)."); return; }
+    const name = MXFilter.byId[fid].name; const file = src.file;
+    task = MXTasks.create({ kind: "filter", ref: "filters", icon: "🎨", canPause: src.kind === "video", title: `${name} · ${file.name}`.slice(0, 70), stage: "Starting", replaces: opt.replaces }); const my = task; my.turn();
+    ctl = my.ctl; $("#apply").disabled = true; $("#step4").hidden = true; $("#procErr").hidden = true;
+    if (src.kind === "video") { $("#step3").hidden = false; $("#cancel").hidden = false; $("#pause").hidden = false; prog(0, "Starting…"); $("#step3").scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+    try {
+      if (src.kind === "video" && opt.resumed && !(await MXTasks.audioAllowed())) await my.ask("Tap Continue to keep filtering your video. This browser needs one tap before it can record sound.", "Continue");
+      const blob = src.kind === "image" ? await filterImage() : await filterVideo(my.signal, my);
+      const base = file.name.replace(/\.[^.]+$/, ""); const ext = blob.type.includes("jpeg") ? "jpg" : blob.type.split("/")[1].split(";")[0];
+      showOut(blob, `${base}-${fid}.${ext}`);
+      MXTasks.store.put("out:filters:last", { blob, name: out.name, src: file.name, fid }).catch((e) => MXTasks.isQuota(e) && toast("This device is out of storage space: download the result now, it won't be kept after a reload."));
+      if (src.kind === "video") { prog(1, "Done."); }
+      my.done({ msg: out.name }); if (!document.documentElement.classList.contains("mx-bg-on")) $("#step4").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } catch (e) { const stop = my.signal.aborted; $("#procErr").textContent = stop ? "Cancelled. Nothing was saved." : "Couldn't apply the filter: " + (e.message || e) + " Press Apply filter to try again; your picture and settings are kept."; $("#procErr").hidden = false; my.settle(e); }
+    finally { $("#cancel").hidden = true; $("#pause").hidden = true; $("#apply").disabled = false; if (ctl === my.ctl) ctl = null; if (task === my) task = null; }
+  }
+  $("#apply").onclick = () => run(); $("#cancel").onclick = () => { if (task) task.cancel(); else if (ctl) ctl.abort(); };
+  $("#pause").onclick = () => { if (!task) return; if (task.paused) task.resume(); else task.pause(); $("#pause").textContent = task.paused ? "▶ Resume" : "⏸ Pause"; };
   $("#download").onclick = async () => { if (!out) return; try { await MXLib.saveToDevice(out.blob, out.name, { from: "filters" }, toast); } catch (e) { toast("Couldn't save: " + e.message); } };
   $("#toLib").onclick = async () => { if (!out) return; try { const f = await MXLib.saveWithPicker(out.blob, out.name, { from: "filters" }); if (f) toast("Saved to your library."); } catch (e) { toast("Couldn't save: " + e.message); } };
   $("#again").onclick = () => { reset(); $("#fileIn").click(); };
-  function reset() { if (ctl) ctl.abort(); if (src && src.url) URL.revokeObjectURL(src.url); if (src && src.still && src.still.close) src.still.close(); if (out && out.url) URL.revokeObjectURL(out.url); src = out = null;
+  function reset() { if (task) task.cancel(); else if (ctl) ctl.abort(); if (src && src.url) URL.revokeObjectURL(src.url); if (src && src.still && src.still.close) src.still.close(); if (out && out.url) URL.revokeObjectURL(out.url); src = out = null;
     for (const id of ["#step2", "#step3", "#step4"]) $(id).hidden = true; $("#result").innerHTML = ""; }
   addEventListener("resize", () => src && preview());
   window.__mxFiltersPick = pick;   // for tests
+  MXTasks.register("filter", { retry: (t) => run({ replaces: t.id, resumed: true }), resume: (t) => run({ replaces: t.id, resumed: true }) });
+  addEventListener("mx-task-open", () => { const el = !$("#step4").hidden ? $("#step4") : !$("#step3").hidden ? $("#step3") : $("#step2"); if (el && !el.hidden) el.scrollIntoView({ behavior: "smooth", block: "start" }); });
+  // after a reload: the same picture or video, look and strength, the last result, and a filter that was running picks up again
+  (async () => {
+    try { const st = JSON.parse(localStorage.getItem("mx-filters-state") || "{}"); if (st.fid && MXFilter.byId[st.fid]) fid = st.fid; if (st.k) { $("#strength").value = st.k; $("#strengthV").textContent = Math.round(st.k * 100) + "%"; } } catch (e) {}
+    const f = await MXTasks.store.get("in:filters:src");
+    if (f && !src) { await pick(f, true); const o = await MXTasks.store.get("out:filters:last"); if (src && o && o.blob && o.src === f.name) showOut(o.blob, o.name); }
+    let picked = false; MXTasks.watchInterrupted(["filter"], (t) => { if (!src || picked) return; picked = true; toast("Picking up the filter that stopped when the page closed…"); run({ replaces: t.id, resumed: true }); });
+    const p = MXTasks.pendingFromHash();
+    if (picked) {}
+    else if (p && src && p.cmd !== "open" && !MXTasks.ACTIVE.has(p.task.state)) run({ replaces: p.task.id, resumed: true });
+  })();
 })();
 </script>
 </body>

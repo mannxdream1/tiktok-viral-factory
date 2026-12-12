@@ -8,7 +8,7 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1400, height: 900, minWidth: 380, minHeight: 600, backgroundColor: "#05020c", title: "MmannXdream",
     icon: path.join(__dirname, "web", "icons", "icon-512.png"),
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, "preload.js"), backgroundThrottling: false },
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, "preload.js"), backgroundThrottling: false, autoplayPolicy: "no-user-gesture-required" },
   });
   win.loadFile(path.join(__dirname, "web", "index.html"));
   // Links to other websites (GitHub downloads, tool sites) open in the normal browser, never inside the app.

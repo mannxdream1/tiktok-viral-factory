@@ -176,15 +176,18 @@ Answer with ONE json code block: {"clips":[{"start":0.0,"end":0.0,"title":"","ho
         if (st.fade) { const a = Math.max(0, 1 - (t - clip.start) / 0.45, 1 - (clip.end - t) / 0.45); if (a > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(1, a)})`; g.fillRect(0, 0, W, H); } }
       };
       draw(); rec.start(1000); await ac.resume(); await v.play();
+      const offPause = o.task && window.MXTasks ? MXTasks.bindPause(o.task, { rec, ac, vids: () => [v] }) : () => {};   // pause/resume from the task list
       await new Promise((ok, no) => {
+        let stopL = null; const fin = (f) => { if (stopL) stopL(); f(); };
         const tick = () => {
-          if (signal && signal.aborted) { no(new Error("Stopped.")); return; }
+          if (signal && signal.aborted) { fin(() => no(new Error("Stopped."))); return; }
           draw(); onProgress && onProgress(Math.min(1, (v.currentTime - clip.start) / (clip.end - clip.start)));
-          if (v.currentTime >= clip.end || v.ended) { ok(); return; }
-          v.requestVideoFrameCallback ? v.requestVideoFrameCallback(tick) : requestAnimationFrame(tick);
+          if (v.currentTime >= clip.end || v.ended) { fin(ok); return; }
         };
-        tick();
-      }).finally(() => { v.pause(); if (rec.state !== "inactive") rec.stop(); });
+        // animation frames plus a worker clock: keeps cutting when the page is covered by another page or minimised
+        if (window.MXTasks) stopL = MXTasks.frameLoop(tick);
+        else { const loop = () => { if (stopL === 0) return; tick(); v.requestVideoFrameCallback ? v.requestVideoFrameCallback(loop) : requestAnimationFrame(loop); }; stopL = () => { stopL = 0; }; loop(); }
+      }).finally(() => { offPause(); v.pause(); if (rec.state !== "inactive") rec.stop(); });
       await done;
       const type = (mime || "video/webm").split(";")[0]; return { blob: new Blob(chunks, { type }), mime: type, ext: type.includes("mp4") ? "mp4" : "webm" };
     } finally { cleanup(); }

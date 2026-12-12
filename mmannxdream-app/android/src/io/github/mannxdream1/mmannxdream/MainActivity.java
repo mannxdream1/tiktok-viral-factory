@@ -42,7 +42,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);          // localStorage: the hero image picker stores its image here
         s.setAllowFileAccess(true);            // pages load from file:///android_asset/web
         s.setAllowContentAccess(true);
-        s.setMediaPlaybackRequiresUserGesture(true);
+        s.setMediaPlaybackRequiresUserGesture(false);   // background tasks can restart their recording after the app was closed
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -154,6 +154,11 @@ public class MainActivity extends Activity {
     }
 
     void requestMicForSpeech() { requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, MIC_SPEECH); }
+
+    volatile boolean inFront = true;                 // notifications only when the app isn't on screen
+    @Override protected void onResume() { super.onResume(); inFront = true; }
+    @Override protected void onPause() { super.onPause(); inFront = false; }
+    void requestNotifications() { if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 44); }
 
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
 

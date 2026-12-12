@@ -279,6 +279,27 @@ public class NativeBridge {
     }
 
     // ---------- picture-in-picture ----------
+    // ---- background task notifications (finished, failed, needs you) ----
+    private int notifyId = 100;
+    @JavascriptInterface
+    public void notifyPermission() { activity.runOnUiThread(activity::requestNotifications); }
+    @JavascriptInterface
+    public void notify(final String title, final String body) {
+        if (activity.inFront) return;
+        try {
+            android.app.NotificationManager nm = (android.app.NotificationManager) activity.getSystemService(Context.NOTIFICATION_SERVICE);
+            android.app.Notification.Builder b;
+            if (Build.VERSION.SDK_INT >= 26) {
+                nm.createNotificationChannel(new android.app.NotificationChannel("tasks", "Background tasks", android.app.NotificationManager.IMPORTANCE_DEFAULT));
+                b = new android.app.Notification.Builder(activity, "tasks");
+            } else b = new android.app.Notification.Builder(activity);
+            Intent open = new Intent(activity, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+            android.app.PendingIntent pi = android.app.PendingIntent.getActivity(activity, 0, open, android.app.PendingIntent.FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_UPDATE_CURRENT);
+            b.setSmallIcon(activity.getApplicationInfo().icon).setContentTitle(title).setContentText(body).setStyle(new android.app.Notification.BigTextStyle().bigText(body)).setAutoCancel(true).setContentIntent(pi);
+            nm.notify(notifyId++, b.build());
+        } catch (Exception ignored) { }
+    }
+
     @JavascriptInterface
     public boolean pipAvailable() { return Build.VERSION.SDK_INT >= 26 && activity.getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE); }
 

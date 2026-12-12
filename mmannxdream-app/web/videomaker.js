@@ -190,12 +190,16 @@
       drawF(0); await ac.resume(); rec.start(1000); const start = performance.now(); const t0 = ac.currentTime;
       if (vo) { const vg = ac.createGain(); vg.gain.value = vo.volume == null ? 1 : vo.volume; vg.connect(dest); voiced.forEach((b, i) => { if (!b) return; const src = ac.createBufferSource(); src.buffer = b; src.connect(vg); src.start(t0 + segs[i].a + 0.15); }); }
       // Frames come from requestAnimationFrame; when the window is hidden or minimised (rAF stops), a worker clock keeps it going.
+      // pause/resume from the task list: recorder, audio clock and source clips stop together; the frame clock skips the pause
+      let pausedMs = 0, pausedAt = 0, lastStep = performance.now();
+      const offPause = o.task && window.MXTasks ? MXTasks.bindPause(o.task, { rec, ac, vids: () => media.filter((m) => m.kind === "video").map((m) => m.el) }) : () => {};
+      const offClock = o.task ? o.task.onPause((p) => { if (p) pausedAt = performance.now(); else if (pausedAt) { pausedMs += performance.now() - pausedAt; pausedAt = 0; } }) : () => {};
       const wk = (() => { try { const u = URL.createObjectURL(new Blob(["setInterval(() => postMessage(0), 33)"], { type: "text/javascript" })); const w = new Worker(u); setTimeout(() => URL.revokeObjectURL(u), 5000); return w; } catch (e) { return null; } })();
       await new Promise((ok, no) => { let done = false;
-        const step = () => { if (done) return; if (signal && signal.aborted) { done = true; return no(new Error("Stopped.")); } const t = (performance.now() - start) / 1000; if (t >= total) { done = true; drawF(total - 0.001); return ok(); } drawF(t); onProgress && onProgress(t / total); };
+        const step = () => { lastStep = performance.now(); if (done) return; if (signal && signal.aborted) { done = true; return no(new Error("Stopped.")); } if (o.task && o.task.paused) return; const t = (performance.now() - start - pausedMs) / 1000; if (t >= total) { done = true; drawF(total - 0.001); return ok(); } drawF(t); onProgress && onProgress(t / total); };
         const raf = () => { if (done) return; step(); requestAnimationFrame(raf); }; requestAnimationFrame(raf);
-        if (wk) { wk.onmessage = () => { if (document.hidden) step(); }; wk.onerror = () => {}; } })
-        .finally(() => { if (wk) wk.terminate(); if (rec.state !== "inactive") rec.stop(); });
+        if (wk) { wk.onmessage = () => { if (document.hidden || performance.now() - lastStep > 120) step(); }; wk.onerror = () => {}; } })
+        .finally(() => { offPause(); offClock(); if (wk) wk.terminate(); if (rec.state !== "inactive") rec.stop(); });
       await stopped;
       const type = (mt || "video/webm").split(";")[0]; return { blob: new Blob(chunks, { type }), mime: type, ext: type.includes("mp4") ? "mp4" : "webm", seconds: total };
     } finally { try { ac.close(); } catch (e) {} if (world3d) world3d.dispose(); for (const m of media) { if (m.kind === "video") { m.el.pause(); m.el.removeAttribute("src"); try { m.el.load(); } catch (e) {} } setTimeout(() => URL.revokeObjectURL(m.url), 1000); } }

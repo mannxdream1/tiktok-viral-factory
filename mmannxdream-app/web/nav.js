@@ -22,13 +22,6 @@
   fab.onclick = () => { menu.hidden = !menu.hidden; fab.setAttribute("aria-expanded", String(!menu.hidden)); };
   addEventListener("keydown", e => { if (e.key === "Escape" && !menu.hidden) { menu.hidden = true; fab.focus(); } });
 
-  // Opened over the workspace while it's busy (run in background): going back to the workspace returns to the running one
-  if (window.top !== window) document.addEventListener("click", (e) => {
-    const a = e.target.closest && e.target.closest("a[href]"); if (!a) return;
-    let u; try { u = new URL(a.getAttribute("href"), location.href); } catch (err) { return; }
-    if (/workspace\.html$/.test(u.pathname)) { e.preventDefault(); e.stopPropagation(); parent.postMessage({ mx: "workspace", hash: u.hash }, "*"); }
-  }, true);
-
   // hero image: stored locally, never uploaded
   const hero = document.getElementById("hero");
   const KEY = "mx-hero-image";
