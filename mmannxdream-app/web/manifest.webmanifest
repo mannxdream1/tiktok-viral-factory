@@ -44,6 +44,10 @@
       "url": "./upscaler.html"
     },
     {
+      "name": "Filters",
+      "url": "./filters.html"
+    },
+    {
       "name": "Video factory progress",
       "url": "./progress.html"
     },

@@ -89,7 +89,10 @@
     if (mu.mode === "track" && mu.track && window.MXMusic) { silent(); await MXMusic.playTrack(ac, dest, mu.track, total, vol); }
     else if (mu.mode !== "none" && window.MXMusic) { silent(); MXMusic.generate(ac, dest, mu.genre || MXMusic.forStyle(o.style), total, segs.map((s) => s.a), vol); }
     else if (mu.mode !== "none") music(ac, dest, o.style, total, segs.map((s) => s.a)); else silent();
-    const stream = new MediaStream([...c.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+    // filter: the frame is drawn on c, then graded onto the recorded canvas
+    const flt = o.filter && o.filter.id && o.filter.id !== "none" && window.MXFilter ? o.filter : null;
+    const outC = flt ? Object.assign(document.createElement("canvas"), { width: W, height: H }) : c; const og = flt ? outC.getContext("2d") : null;
+    const stream = new MediaStream([...outC.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
     const mt = mime(); const rec = new MediaRecorder(stream, { mimeType: mt || undefined, videoBitsPerSecond: short >= 1080 ? 6e6 : 3.5e6, audioBitsPerSecond: 128000 });
     const chunks = []; rec.ondataavailable = (e) => e.data.size && chunks.push(e.data); const stopped = new Promise((r) => (rec.onstop = r));
     const look = o.look || (media.length ? "pictures" : "2d");
@@ -102,8 +105,40 @@
     const speakerColor = (i) => i < 0 ? "#5b5f97" : ({ bunny: "#ff7aa8", cat: "#f08a2b", bear: "#a8714a", fox: "#e2622a", owl: "#8a6a50", dino: "#3fa34a", robot: "#3f9bd0", kid: "#7b5cff", moon: "#d9a92c", star: "#e0a81c" }[castList[i].kind] || "#9b6bff");
     const bokeh = Array.from({ length: 14 }, (_, i) => ({ x: Math.random(), y: Math.random(), r: 0.08 + Math.random() * 0.22, s: 0.02 + Math.random() * 0.05, c: pal[1 + (i % 3)] }));
     for (const m of media) if (m.kind === "video") m.el.play().catch(() => {});
+    // ---- editorial motion graphics: numbered cards with an icon, title and the line, floating over paper ----
+    const ACC = ["#2f6fe0", "#e0353b", "#1f9d55", "#7b5cff", "#f08a2b", "#0fa3b1"];
+    const cardTitle = (sg, j) => { const tt = String(sg.text || "").trim() || String(sg.say || "").split(/\s+/).slice(0, 3).join(" "); return String(j + 1).padStart(2, "0") + " · " + tt.toUpperCase().slice(0, 40); };
+    const rrect = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+    function card(j, cx, cy, sc, alpha, rot, reveal) {
+      const sg = segs[j]; const cw = Math.min(W * 0.86, 900 * u), pad = 34 * u, icon = 120 * u, acc = ACC[j % ACC.length];
+      g.save(); g.translate(cx, cy); g.rotate(rot); g.scale(sc, sc); g.globalAlpha = alpha;
+      g.font = `800 ${Math.round(54 * u)}px "Arial Narrow", "Roboto Condensed", system-ui, sans-serif`; const tl = wrap(g, cardTitle(sg, j), cw - icon - pad * 3).slice(0, 2);
+      g.font = `500 ${Math.round(30 * u)}px system-ui, sans-serif`; const words = String(sg.say || "").split(/\s+/); const shown = words.slice(0, Math.ceil(words.length * reveal)).join(" ");
+      const bl = wrap(g, shown, cw - icon - pad * 3).slice(0, 5); const ch = Math.max(icon + pad * 2, pad * 2 + tl.length * 60 * u + 16 * u + bl.length * 40 * u);
+      g.shadowColor = "rgba(20,30,60,.22)"; g.shadowBlur = 40 * u; g.shadowOffsetY = 16 * u; g.fillStyle = "#fff"; rrect(-cw / 2, -ch / 2, cw, ch, 18 * u); g.fill(); g.shadowColor = "transparent";
+      g.fillStyle = acc; g.fillRect(cw / 2 - 10 * u, -ch / 2 + 16 * u, 6 * u, ch - 32 * u);
+      g.fillStyle = acc; rrect(-cw / 2 + pad, -ch / 2 + pad, icon, icon, 20 * u); g.fill();
+      const em = (A && A.emojiFor(sg.say + " " + sg.text)) || "✦"; g.font = `${Math.round(70 * u)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.textAlign = "center"; g.fillStyle = "#fff"; g.fillText(em, -cw / 2 + pad + icon / 2, -ch / 2 + pad + icon * 0.68);
+      g.textAlign = "left"; const tx = -cw / 2 + pad * 2 + icon; let ty = -ch / 2 + pad + 50 * u;
+      g.fillStyle = "#1d2433"; g.font = `800 ${Math.round(54 * u)}px "Arial Narrow", "Roboto Condensed", system-ui, sans-serif`; for (const l of tl) { g.fillText(l, tx, ty); ty += 60 * u; }
+      ty += 6 * u; g.fillStyle = "#4b5263"; g.font = `500 ${Math.round(30 * u)}px system-ui, sans-serif`; for (const l of bl) { g.fillText(l, tx, ty); ty += 40 * u; }
+      g.restore();
+    }
+    function drawMotion(t, i, s, k) {
+      g.fillStyle = "#f2f1ee"; g.fillRect(0, 0, W, H);
+      const hl = g.createRadialGradient(W * (0.5 + 0.2 * Math.sin(t * 0.3)), H * 0.4, 0, W / 2, H * 0.4, Math.max(W, H) * 0.7); hl.addColorStop(0, "rgba(255,255,255,.9)"); hl.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = hl; g.fillRect(0, 0, W, H);
+      g.fillStyle = "rgba(30,40,70,.08)"; const step = 46 * u; for (let y = (t * 6 * u) % step; y < H; y += step) for (let x = 0; x < W; x += step) g.fillRect(x, y, 3 * u, 3 * u);
+      for (let back = 3; back >= 1; back--) { const j = i - back; if (j < 0) continue; const d = back - Math.min(1, (t - s.a) / 0.6);
+        const sx = (j % 2 ? 1 : -1) * W * (0.2 + 0.06 * d), sy = -H * (0.12 + 0.1 * d) + Math.sin(t * 0.8 + j) * 8 * u;
+        card(j, W / 2 + sx, H / 2 + sy, Math.max(0.35, 0.78 - 0.14 * d), Math.max(0, 0.55 - 0.15 * d), (j % 2 ? 1 : -1) * 0.04, 1); }
+      const p = A ? A.spring((t - s.a) / 0.55) : 1; const reveal = Math.min(1, k / 0.7 + 0.15);
+      card(i, W / 2, H / 2 + (1 - p) * 120 * u + Math.sin(t * 1.1) * 5 * u, 0.86 + 0.14 * p, Math.min(1, p * 1.4), -0.015 * (1 - p) + 0.008 * Math.sin(t * 0.7), reveal);
+    }
     const draw = (t) => {
       const i = Math.max(0, segs.findIndex((s) => t >= s.a && t < s.b)); const s = segs[i < 0 ? segs.length - 1 : i]; const k = (t - s.a) / Math.max(0.01, s.b - s.a);
+      if (look === "motion") { drawMotion(t, i, s, k);
+        g.fillStyle = "rgba(0,0,0,.08)"; g.fillRect(0, 0, W, 10 * u); g.fillStyle = ACC[i % ACC.length]; g.fillRect(0, 0, W * (t / total), 10 * u);
+        const fd = t < 0.4 ? 1 - t / 0.4 : total - t < 0.5 ? 1 - (total - t) / 0.5 : 0; if (fd > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(1, fd)})`; g.fillRect(0, 0, W, H); } return; }
       const sp = segSpeaker[i]; const talkNow = voiced[i] ? (t >= s.a + 0.15 && t < s.a + 0.15 + voiced[i].duration) : k < 0.97;
       // camera: wide / medium / close on whoever is speaking, eased in at each scene
       const shots = [1, 1.14, 1.3]; const z0 = i ? shots[(i - 1) % 3] : 1, z1 = shots[i % 3]; const e = A ? A.ease((t - s.a) / 0.7) : 1; const z = look === "pictures" ? 1 : z0 + (z1 - z0) * e;
@@ -130,23 +165,24 @@
         floatCast.forEach((c, j) => { const ci = castList.indexOf(c); A.character(g, c.kind, W * (0.8 - j * 0.6), H * 0.22 + cs * 1.2, cs * 0.95, { t, talk: sp === ci && talkNow, look: -1, sleepy: /bedtime/i.test(o.style || "") && i === segs.length - 1 }); }); }
       if (look === "pictures") { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "rgba(0,0,0,.35)"); gr.addColorStop(0.45, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,.55)"); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
       g.textAlign = "center"; g.lineJoin = "round";
-      if (s.text && (i === 0 || /hook|cta/i.test(s.role))) { const pop = Math.min(1, (t - s.a) / 0.3); const sc = 0.85 + 0.15 * (1 - Math.pow(1 - pop, 3)); const out = Math.min(1, (s.b - t) / 0.3); g.save(); g.globalAlpha = Math.min(pop, out, (t - s.a) < 3 ? 1 : Math.max(0, 1 - (t - s.a - 3) / 0.4)); g.translate(W / 2, H * 0.11); g.scale(sc, sc);
+      if (s.text && o.capStyle !== "ugc" && (i === 0 || /hook|cta/i.test(s.role))) { const pop = Math.min(1, (t - s.a) / 0.3); const sc = 0.85 + 0.15 * (1 - Math.pow(1 - pop, 3)); const out = Math.min(1, (s.b - t) / 0.3); g.save(); g.globalAlpha = Math.min(pop, out, (t - s.a) < 3 ? 1 : Math.max(0, 1 - (t - s.a - 3) / 0.4)); g.translate(W / 2, H * 0.11); g.scale(sc, sc);
         g.font = `900 ${Math.round(70 * u)}px system-ui, sans-serif`; const lines = wrap(g, s.text.toUpperCase(), W * 0.84).slice(0, 2);
         lines.forEach((l, j) => { const y = j * 82 * u; g.lineWidth = 14 * u; g.strokeStyle = "#000"; g.strokeText(l, 0, y); g.fillStyle = "#fff"; g.fillText(l, 0, y); }); g.restore(); }
       if (o.captions !== false && A) { const pg = capPages[i].find((p) => t >= p.a && t < p.b) || null;
         const name = sp >= 0 ? castList[sp].name : (s.speaker && !/narrat/i.test(s.speaker) ? s.speaker : (s.speaker ? "Narrator" : ""));
-        A.drawCaptions(g, W, H, t, pg, { y: look === "pictures" ? H * 0.74 : H * (H > W ? 0.33 : 0.3), speaker: name, speakerColor: speakerColor(sp), emoji: o.emoji !== false }); }
+        const ugc = o.capStyle === "ugc"; A.drawCaptions(g, W, H, t, pg, { y: ugc ? H * 0.2 : look === "pictures" ? H * 0.74 : H * (H > W ? 0.33 : 0.3), size: ugc ? 62 : undefined, speaker: ugc ? "" : name, speakerColor: speakerColor(sp), emoji: o.emoji !== false }); }
       g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(0, 0, W, 10 * u); g.fillStyle = pal[2]; g.fillRect(0, 0, W * (t / total), 10 * u);
       const edge = Math.min(t - s.a, s.b - t); const fade = t < 0.4 ? 1 - t / 0.4 : total - t < 0.5 ? 1 - (total - t) / 0.5 : edge < 0.12 ? (0.12 - edge) / 0.12 * 0.35 : 0;
       if (fade > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(1, fade)})`; g.fillRect(0, 0, W, H); }
     };
     try {
-      draw(0); await ac.resume(); rec.start(1000); const start = performance.now(); const t0 = ac.currentTime;
+      const drawF = flt ? (t) => { draw(t); MXFilter.apply(og, c, W, H, flt.id, flt.k == null ? 1 : flt.k, t); } : draw;
+      drawF(0); await ac.resume(); rec.start(1000); const start = performance.now(); const t0 = ac.currentTime;
       if (vo) { const vg = ac.createGain(); vg.gain.value = vo.volume == null ? 1 : vo.volume; vg.connect(dest); voiced.forEach((b, i) => { if (!b) return; const src = ac.createBufferSource(); src.buffer = b; src.connect(vg); src.start(t0 + segs[i].a + 0.15); }); }
       // Frames come from requestAnimationFrame; when the window is hidden or minimised (rAF stops), a worker clock keeps it going.
       const wk = (() => { try { const u = URL.createObjectURL(new Blob(["setInterval(() => postMessage(0), 33)"], { type: "text/javascript" })); const w = new Worker(u); setTimeout(() => URL.revokeObjectURL(u), 5000); return w; } catch (e) { return null; } })();
       await new Promise((ok, no) => { let done = false;
-        const step = () => { if (done) return; if (signal && signal.aborted) { done = true; return no(new Error("Stopped.")); } const t = (performance.now() - start) / 1000; if (t >= total) { done = true; draw(total - 0.001); return ok(); } draw(t); onProgress && onProgress(t / total); };
+        const step = () => { if (done) return; if (signal && signal.aborted) { done = true; return no(new Error("Stopped.")); } const t = (performance.now() - start) / 1000; if (t >= total) { done = true; drawF(total - 0.001); return ok(); } drawF(t); onProgress && onProgress(t / total); };
         const raf = () => { if (done) return; step(); requestAnimationFrame(raf); }; requestAnimationFrame(raf);
         if (wk) { wk.onmessage = () => { if (document.hidden) step(); }; wk.onerror = () => {}; } })
         .finally(() => { if (wk) wk.terminate(); if (rec.state !== "inactive") rec.stop(); });

@@ -7,6 +7,7 @@
 <script src="musicgen.js"></script>
 <script src="animkit.js"></script>
 <script src="voice.js"></script>
+<script src="filters.js"></script>
 <script src="videomaker.js"></script>
 <style>
 :root{--bg:#05020c;--panel:rgba(16,9,34,.78);--panel2:rgba(24,14,48,.9);--line:rgba(170,140,255,.28);--line2:rgba(170,140,255,.5);
@@ -92,8 +93,29 @@ main{width:min(980px,100%);margin:0 auto;padding:0 max(16px,env(safe-area-inset-
 .file .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--vio),var(--cyan));transition:width .15s}
 .file .x{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;cursor:pointer;font-size:13px;line-height:22px;padding:0}
 .file.err{border-color:var(--bad)}
-.opts{display:flex;gap:6px;flex-wrap:wrap;padding:0 2px 8px}
+.opts{display:flex;gap:6px;flex-wrap:wrap;padding:0 2px 8px;position:relative}
 .kinds{display:flex;gap:6px;flex-wrap:wrap;padding:2px 2px 8px}
+.tplbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:2px 2px 6px}
+.tplbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(63,224,255,.55);background:linear-gradient(135deg,rgba(155,107,255,.35),rgba(63,224,255,.18));color:var(--txt);border-radius:12px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer}
+.tplchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:999px;padding:3px 4px 3px 11px;font-size:12px;color:var(--txt);background:rgba(25,13,52,.6)}
+.tplchip button{border:0;background:rgba(255,255,255,.1);color:var(--txt);border-radius:50%;width:22px;height:22px;cursor:pointer}
+dialog.gal{width:min(1120px,calc(100vw - 24px));max-height:calc(100vh - 24px);background:#0d0d12;border-color:rgba(255,255,255,.12)}
+.gal .gh{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 16px;background:#0d0d12;border-bottom:1px solid rgba(255,255,255,.08)}
+.gal .tabs{display:flex;gap:6px;flex-wrap:wrap;flex:1;justify-content:center}
+.gal .tabs button{border:0;background:none;color:#b9b9c6;border-radius:12px;padding:8px 14px;font-size:14px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.gal .tabs button[aria-selected=true]{background:#24242e;color:#fff}
+.gal .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px;padding:18px 18px 24px}
+.tcard{border:0;background:none;color:#f1f1f6;text-align:left;cursor:pointer;padding:0;display:flex;flex-direction:column;gap:10px;border-radius:16px}
+.tcard .art{position:relative;aspect-ratio:16/10;border-radius:16px;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.tcard:hover .art,.tcard:focus-visible .art{transform:translateY(-3px);box-shadow:0 12px 30px rgba(0,0,0,.5),0 0 0 2px rgba(63,224,255,.6)}
+.tcard .ft{display:flex;align-items:center;gap:10px;padding:0 4px}.tcard .ic{width:34px;height:34px;border-radius:10px;background:#24242e;display:grid;place-items:center;font-size:16px;flex:0 0 auto}
+.tcard .nm{flex:1;font-size:15.5px;font-weight:600}.tcard .tg{font-size:13px;color:#9a9aab;white-space:nowrap}.tcard .ds{font-size:12.5px;color:#9a9aab;padding:0 4px;margin-top:-4px}
+.art .big{position:absolute;inset:0;display:grid;place-items:center;font-size:64px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.35))}
+.art .cap{position:absolute;left:50%;transform:translateX(-50%);font:900 15px system-ui,sans-serif;color:#fff;text-transform:uppercase;text-align:center;white-space:nowrap;-webkit-text-stroke:3px #000;paint-order:stroke fill}
+.art .mini{position:absolute;background:#fff;border-radius:8px;box-shadow:0 6px 16px rgba(0,0,0,.25);padding:6px 9px;font:800 11px "Arial Narrow",system-ui,sans-serif;color:#1d2433;display:flex;gap:6px;align-items:center}
+.art .mini i{width:18px;height:18px;border-radius:5px;display:inline-block}
+.bk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:16px}.bk canvas,.bk iframe{width:100%;border-radius:12px;border:1px solid var(--line);background:#fff}.bk iframe{height:min(60vh,520px)}
+@media (max-width:760px){.bk{grid-template-columns:1fr}}
 .kinds button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:rgba(25,13,52,.5);color:var(--dim);border-radius:12px;padding:6px 11px;font-size:12.5px;cursor:pointer}
 .kinds button[aria-checked=true]{color:var(--txt);border-color:var(--cyan);background:linear-gradient(135deg,rgba(155,107,255,.32),rgba(63,224,255,.16));box-shadow:0 0 12px rgba(63,224,255,.25)}
 .kinds button .k{font-size:14px}
@@ -286,7 +308,7 @@ dialog::backdrop{background:rgba(3,1,8,.7);backdrop-filter:blur(3px)}
 <header>
   <a class="logo" href="index.html" aria-label="Shadow Command home" style="text-decoration:none;color:inherit"><i aria-hidden="true"></i><div>MmannXdream<small>AI video workspace</small></div></a>
   <nav class="pages" data-inline-nav aria-label="Pages">
-    <a href="index.html">Home</a><a href="workspace.html" aria-current="page">Workspace</a><a href="progress.html">Progress</a><a href="downloads.html">Downloads</a><a href="library.html">Library</a><a href="upscaler.html">Upscaler</a><a href="globe.html">Globe</a><a href="command.html">Command</a><a href="hud.html">HUD</a><a href="connectors.html">AI connectors</a><a href="install.html">Install</a>
+    <a href="index.html">Home</a><a href="workspace.html" aria-current="page">Workspace</a><a href="progress.html">Progress</a><a href="downloads.html">Downloads</a><a href="library.html">Library</a><a href="upscaler.html">Upscaler</a><a href="filters.html">Filters</a><a href="globe.html">Globe</a><a href="command.html">Command</a><a href="hud.html">HUD</a><a href="connectors.html">AI connectors</a><a href="install.html">Install</a>
   </nav>
   <button class="hbtn" id="settingsBtn" type="button" aria-haspopup="dialog" aria-label="Settings">⚙<span class="lbl"> Settings</span></button>
 </header>
@@ -314,6 +336,7 @@ dialog::backdrop{background:rgba(3,1,8,.7);backdrop-filter:blur(3px)}
       <div class="files" id="files" hidden aria-label="Attachments"></div>
       <label for="prompt" class="sr">Video idea</label>
       <textarea id="prompt" rows="3" placeholder="Describe your video idea, upload references, or tell your AI assistant what to create..."></textarea>
+      <div class="tplbar"><button type="button" class="tplbtn" id="tplBtn" aria-haspopup="dialog">✨ Templates</button><span id="tplChip"></span><button type="button" class="info" data-info="templates" aria-label="About: templates">i</button></div>
       <div class="kinds" id="kinds" role="radiogroup" aria-label="Video type"></div>
       <div class="opts" aria-label="Video settings">
         <span class="chip" data-show="make"><label for="optCount">How many</label><input id="optCount" type="number" min="1" max="50" value="1" inputmode="numeric"><button type="button" class="info" data-info="count" aria-label="About: how many">i</button></span>
@@ -414,6 +437,27 @@ dialog::backdrop{background:rgba(3,1,8,.7);backdrop-filter:blur(3px)}
   <p class="note" id="msStatus" role="status" style="margin:0;color:var(--dim)"></p>
   <div id="msList" class="ms-list"></div>
   <p class="note" style="margin:0;color:var(--dim);font-size:12px">Always credit the artist; the app adds the credit to your caption. Popular songs from Spotify or YouTube are copyrighted and aren't in this search.</p></div></dialog>
+<dialog id="gallery" class="gal" aria-label="Templates"><div class="gh"><b style="font-size:16px">✨ Templates</b><div class="tabs" id="galTabs" role="tablist" aria-label="Template categories"></div><button type="button" class="dx" id="galClose" aria-label="Close" style="width:36px;height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:none;color:#fff;cursor:pointer">✕</button></div><div class="grid" id="galGrid"></div></dialog>
+<dialog id="brandDlg" style="width:min(1100px,calc(100vw - 24px))" aria-labelledby="bkT"><div class="dlg"><h2 id="bkT">Brand kit</h2><p class="note">Logo, colours, fonts and a brand board. Everything stays on this device.</p>
+  <div class="bk"><div><label for="bkName">Brand name</label><input type="text" id="bkName" maxlength="40" placeholder="Little Sunshine Sleep">
+  <label for="bkTag">Tagline</label><input type="text" id="bkTag" maxlength="80" placeholder="Calm stories for sleepy heads">
+  <label for="bkVibe">Vibe</label><select id="bkVibe"><option value="bold">Bold</option><option value="playful">Playful</option><option value="calm">Calm</option><option value="luxury">Luxury</option><option value="tech">Tech</option><option value="kids">Kids</option><option value="natural">Natural</option></select>
+  <label for="bkColor">Main colour</label><input type="color" id="bkColor" value="#E8112D" style="width:100%;height:40px;border-radius:10px;border:1px solid var(--line);background:none">
+  <div class="row" style="margin-top:14px"><button type="button" class="btn pri" id="bkPng">Download brand board (PNG)</button><button type="button" class="btn" id="bkJson">Colours & fonts (.json)</button><button type="button" class="btn" id="bkWeb">Make a website with it →</button></div></div>
+  <canvas id="bkCanvas" width="1600" height="1000" aria-label="Brand board preview"></canvas></div>
+  <div class="row" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn pri" id="bkClose">Done</button></div></div></dialog>
+<dialog id="siteDlg" style="width:min(1100px,calc(100vw - 24px))" aria-labelledby="wsT"><div class="dlg"><h2 id="wsT">Website builder</h2><p class="note">A one-page website in a single HTML file. Upload it to any host (GitHub Pages, Netlify…) or paste it into a website builder's HTML block.</p>
+  <div class="bk"><div><label for="wsName">Name</label><input type="text" id="wsName" maxlength="40" placeholder="Your brand">
+  <label for="wsTag">Headline</label><input type="text" id="wsTag" maxlength="80" placeholder="One line to start.">
+  <label for="wsAbout">What you offer</label><textarea id="wsAbout" rows="2" maxlength="300" style="width:100%;border-radius:12px;border:1px solid var(--line);background:#120a28;padding:10px 12px;color:var(--txt)" placeholder="One or two sentences."></textarea>
+  <label for="wsFeat">Features (one per line, "Title - detail")</label><textarea id="wsFeat" rows="4" maxlength="900" style="width:100%;border-radius:12px;border:1px solid var(--line);background:#120a28;padding:10px 12px;color:var(--txt)" placeholder="Fast - ready in seconds&#10;Free - no sign-up&#10;Private - stays on your device"></textarea>
+  <label for="wsCta">Button text</label><input type="text" id="wsCta" maxlength="30" placeholder="Get started">
+  <label for="wsLink">Button link</label><input type="url" id="wsLink" placeholder="https://… or mailto:…"><p class="note" id="wsLinkErr" hidden style="color:var(--bad,#ff6b8b)">Links must start with https://, http://, mailto: or #.</p>
+  <label for="wsVibe">Vibe</label><select id="wsVibe"><option value="bold">Bold</option><option value="playful">Playful</option><option value="calm">Calm</option><option value="luxury">Luxury</option><option value="tech">Tech</option><option value="kids">Kids</option><option value="natural">Natural</option></select>
+  <label for="wsColor">Main colour</label><input type="color" id="wsColor" value="#E8112D" style="width:100%;height:40px;border-radius:10px;border:1px solid var(--line);background:none">
+  <div class="row" style="margin-top:14px"><button type="button" class="btn pri" id="wsDl">Download website (.html)</button><button type="button" class="btn" id="wsCopy">Copy HTML</button></div></div>
+  <iframe id="wsFrame" title="Website preview" sandbox=""></iframe></div>
+  <div class="row" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn pri" id="wsClose">Done</button></div></div></dialog>
 <dialog id="voiceDlg" aria-labelledby="vsT"><div class="dlg"><h2 id="vsT">Set up voices</h2>
   <p class="note">Voices are free. Use whichever fits your device:</p>
   <h3 style="font-size:14px;margin:14px 0 4px">HD voices on your Mac or PC (best quality)</h3>
@@ -465,10 +509,10 @@ const RULES = "House rules: original characters and music only (never copy a fra
 const sysFor = (a) => a.by === "supreme"
   ? `You are ${supreme()}, the supreme super agent of the MmannXdream creative studio. You command a team of AI specialists (script, video prompts, visuals, edit, voice, QC). ${RULES}`
   : `You are the ${a.name} specialist in the MmannXdream creative studio, working under ${supreme()}, the supreme super agent. ${RULES}`;
-const settingsText = (s) => {
-  if (!s.type) return `Video settings: length ${s.dur} seconds, aspect ratio ${s.aspect}, resolution ${s.res}, style "${s.style}", language ${s.lang}.`;
+const settingsText = (s) => { const tb = s.tplName ? `Template: ${s.tplName}. ${s.tplBrief || ""}\n` : "";
+  if (!s.type) return tb + `Video settings: length ${s.dur} seconds, aspect ratio ${s.aspect}, resolution ${s.res}, style "${s.style}", language ${s.lang}.`;
   const long = s.seconds >= 600;
-  return `Video type: ${s.typeName}. Number of videos: ${s.count}${s.count > 1 ? ` (label them Video 1 to Video ${s.count}, each with its own hook and angle; the final JSON must contain ${s.count} variations)` : ""}. ` +
+  return tb + `Video type: ${s.typeName}. Number of videos: ${s.count}${s.count > 1 ? ` (label them Video 1 to Video ${s.count}, each with its own hook and angle; the final JSON must contain ${s.count} variations)` : ""}. ` +
     `Length of each video: ${long ? s.dur + ` (${s.seconds} seconds). Write a chapter outline with timestamps, then the narration chapter by chapter` : s.seconds + " seconds"}. ` +
     `Aspect ratio ${s.aspect}, resolution ${s.res}, style "${s.style}", language ${s.lang}.`;
 };
@@ -487,7 +531,7 @@ function grow() { prompt.style.height = "auto"; prompt.style.height = Math.min(p
 function setMin(on, quiet) {
   const c = $("#composer"); c.classList.toggle("min", on); LS.set("composerMin", on);
   const g = $("#gripBtn"); g.setAttribute("aria-expanded", String(!on)); g.setAttribute("aria-label", on ? "Expand the prompt box (video type, length and more)" : "Shrink the prompt box");
-  prompt.rows = on ? 1 : 3; prompt.placeholder = on ? (isClip(kind) ? "What should the clips focus on?" : "Message MmannXdream…") : isClip(kind) ? (window.MXDesktop ? "Paste a YouTube link, and optionally what to focus on (e.g. the funniest moments)" : "Optional: what should the clips focus on? (e.g. the funniest moments, every tip about sleep)") : "Describe your video idea, upload references, or tell your AI assistant what to create..."; closePops(); hideInfo && hideInfo(); grow(); if (!quiet) say(on ? "Prompt box shrunk" : "Prompt box expanded");
+  prompt.rows = on ? 1 : 3; prompt.placeholder = on ? (isClip(kind) ? "What should the clips focus on?" : "Message MmannXdream…") : isClip(kind) ? (window.MXDesktop ? "Paste a YouTube link, and optionally what to focus on (e.g. the funniest moments)" : "Optional: what should the clips focus on? (e.g. the funniest moments, every tip about sleep)") : (tplHintNow() || "Describe your video idea, upload references, or tell your AI assistant what to create..."); closePops(); hideInfo && hideInfo(); grow(); if (!quiet) say(on ? "Prompt box shrunk" : "Prompt box expanded");
 }
 prompt.value = LS.get("draft", ""); grow();
 $("#gripBtn").onclick = () => setMin(!$("#composer").classList.contains("min"));
@@ -514,6 +558,7 @@ function syncSend() {
 for (const t of IDEAS) { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = () => { prompt.value = t; grow(); syncSend(); prompt.focus(); }; $("#ideas").append(b); }
 
 // ---------------- video type, count and length ----------------
+function tplHintNow() { try { const t = tplNow(); return t && t.hint; } catch (e) { return null; } }
 const KINDS = [
   { id: "reels", k: "▮", name: "Reels / Shorts", show: "len", len: 30, aspect: "9:16" },
   { id: "short", k: "▶", name: "Short video", show: "len", len: 90, aspect: "9:16" },
@@ -546,7 +591,7 @@ function setKind(id, applyDefaults) {
   }
   $("#kindHint").textContent = k.show === "clip" ? (window.MXDesktop ? "Paste a YouTube link or attach your long video, then Generate. The clips are cut here in the app." : "Attach your long video (and its .srt subtitles if you have them), then Generate. The clips are cut here in the app.")
     : "Enter to generate · Shift+Enter for a new line · paste or drop files";
-  if (!$("#composer").classList.contains("min")) $("#prompt").placeholder = k.show === "clip" ? "Optional: what should the clips focus on? (e.g. the funniest moments, every tip about sleep)" : "Describe your video idea, upload references, or tell your AI assistant what to create...";
+  if (!$("#composer").classList.contains("min")) $("#prompt").placeholder = k.show === "clip" ? "Optional: what should the clips focus on? (e.g. the funniest moments, every tip about sleep)" : (tplHintNow() || "Describe your video idea, upload references, or tell your AI assistant what to create...");
   validate(); syncSend();
 }
 $("#kinds").addEventListener("click", (e) => { const b = e.target.closest("[data-kind]"); if (b) setKind(b.dataset.kind, true); });
@@ -568,6 +613,7 @@ function readOpts() {
   o.type = kind; o.typeName = k.name;
   o.seconds = k.show === "long" ? num("#optHours") * 3600 + num("#optMins") * 60 : num("#optLen");
   o.count = k.show === "clip" ? num("#optClipCount") : num("#optCount");
+  if (tplNow()) { o.tplName = tplNow().name; o.tplBrief = tplNow().brief || ""; }
   o.dur = k.show === "long" ? `${num("#optHours") ? num("#optHours") + " h " : ""}${num("#optMins")} min` : k.show === "clip" ? `${o.clipMin}–${o.clipMax} s clips` : `${o.seconds} s`;
   return o;
 }
@@ -592,6 +638,9 @@ const INFO = {
   keys: "<b>Free AI keys</b>: get one in a minute from the provider's site, paste it here, and that model works inside this app. Keys stay on this device. Gemini is the best free choice: it also reads images, PDFs, audio and video.",
   server: "<b>Secure server</b>: your own MmannXdream Control Center on Cloudflare's free plan. It holds paid keys so they never sit in the app.",
   voice: "<b>Voice-over</b>: the characters speak their lines.<ul><li><b>Auto</b> gives every character its own voice (Bunny, Moon, Star and the narrator all sound different) in the script's language.</li><li>Or pick one voice for the whole video. <b>Speed</b> makes it slower or faster; <b>Preview voice</b> plays a line.</li><li><b>HD voices</b>: 54 natural voices (English US/UK, Hindi, Spanish, French, Italian, Portuguese, Japanese, Mandarin), free and offline, from the <code>mxvoice</code> voice server on your computer.</li><li><b>Phone voices</b> (Android app) and <b>computer voices</b> (Mac/Windows app) work with nothing to install.</li></ul>A scene is made longer if its line needs more time, and the music gets quieter under the voice.",
+  templates: "<b>Templates</b> set everything up for a kind of video in one tap: type, count, length, aspect, style, look, music, filter and caption style. Marketing (ad multiplier, UGC videos, shorts), explainers (editorial motion graphics, faceless videos), kids and cartoon, and apps (brand kit, website, filters). <b>Free mode</b> clears the template. You can still change any setting afterwards.",
+  filter: "<b>Filter</b>: a colour look for the whole video: cinematic, teal & orange, warm, cool, vivid, pastel, dreamy glow, vintage film, retro 70s, VHS, neon, matte fade, sepia, black & white, film noir, light leak or bright & cheerful. <b>Strength</b> sets how strong it is. For single pictures or clips, use the <b>Filters</b> page.",
+  capstyle: "<b>Caption style</b>: <b>Classic</b> shows the speaker's name and big word-by-word captions in the middle. <b>UGC top</b> shows bold white captions near the top, like phone-made social videos.",
   music: "<b>Music</b> for your video.<ul><li><b>Made in the app</b>: 13 genres (lullaby, lo-fi, cinematic, pop, hip-hop, electronic, acoustic, ambient, synthwave, cartoon, suspense, Indian, inspiring), generated fresh every time: free and copyright-free. Press <b>Preview music</b> to hear 8 seconds.</li><li><b>Upload music</b>: your own MP3, WAV, M4A or OGG (only music you own or have rights to).</li><li><b>Search free music</b>: Creative Commons tracks from Openverse that allow commercial use; the artist credit is added to your caption.</li></ul>The music fades in and out and loops if it's shorter than the video.",
   make: "<b>Make the video</b> turns the team's script into finished videos right here.<ul><li><b>2D cartoon</b>: characters drawn in code (bunny, cat, bear, fox, owl, dino, robot, kid, moon, star) in a scene that fits the story (night sky, meadow, space, underwater, city, bedroom, studio). They blink, look at each other and their mouths move on their own lines; the camera frames wide, medium and close-ups.</li><li><b>3D world</b>: the same characters in a 3D world (Three.js) with a slow camera orbit.</li><li><b>My pictures</b>: your photos or clips with slow zoom.</li></ul>Captions show only what is said, 1–3 words at a time with a speaker tag; emoji captions add a matching emoji. Music and transitions are generated. It records in real time. Spoken voiceover needs the video factory on a computer.",
   editteam: "<b>Edit team</b>: five agents polish every clip before rendering.<ul><li><b>Trim editor</b> starts on the hook line and ends on a full sentence.</li><li><b>Hook writer</b> writes the title shown for the first 3 seconds.</li><li><b>Caption writer</b> writes the post caption and hashtags.</li><li><b>Style director</b> picks caption style, slow zoom, progress bar and fades for the content type.</li><li><b>QC reviewer</b> flags clips that start mid-sentence, run long or have long quiet parts.</li></ul>With an AI model connected, one AI call writes the hooks and captions; otherwise built-in rules do it. Your own edits are kept.",
@@ -1039,6 +1088,7 @@ $("#composer").addEventListener("submit", async (e) => {
     steps: TEAM.map((t) => ({ id: t.id, status: "queued", text: "" })) };
   Object.defineProperty(run, "payload", { value: good.map((f) => ({ name: f.name, mime: f.mime, data: f.data })), enumerable: false, writable: true });
   runMedia.set(run.id, files.filter((f) => !f.error && /^(image|video)\//.test(f.mime)).map((f) => f.file));
+  { const tp = tplNow(); if (tp) { run.tpl = tp.id; const hasMedia = runMedia.get(run.id).length; run.make = { music: true, captions: true, ...tp.make, ...(tp.make && tp.make.look && tp.preferPictures && hasMedia ? { look: "pictures" } : {}) }; } }
   if (text) pushHistory(text);
   runs.push(run); if (runs.length > 12) runs.shift();
   prompt.value = ""; LS.set("draft", ""); files = []; renderFiles(); grow();
@@ -1064,13 +1114,14 @@ function makeHTML(run) {
   const tooLong = longest > 600;
   return `<div class="make"><div class="mk-h"><b>🎬 Make the video${vars.length > 1 ? "s" : ""}</b><button type="button" class="info" data-info="make" aria-label="About: make the video">i</button></div>
     <p class="status">${tooLong ? "This script is longer than 10 minutes. Long videos are made with the video factory on a computer: <code>python main.py faceless --script-file script.json</code>." :
-      `${look === "pictures" ? `Your ${media.length} picture${media.length === 1 ? "" : "s"}/clip${media.length === 1 ? "" : "s"} with slow zoom` : `Animated ${look === "3d" ? "3D world" : "2D cartoon world"} with talking characters (${esc(castNames(run))})`}, dialogue captions${mk.emoji !== false ? " with emojis" : ""}${voiceSel(run) !== "none" ? ", voice-over" : ""}${mk.music ? ", music" : ""} and transitions. Made here in the app, in real time (a 30 s video takes about 30 s).`}</p>
+      `${look === "motion" ? "Editorial motion graphics: numbered cards with icons, titles and your lines" : look === "pictures" ? `Your ${media.length} picture${media.length === 1 ? "" : "s"}/clip${media.length === 1 ? "" : "s"} with slow zoom` : `Animated ${look === "3d" ? "3D world" : "2D cartoon world"} with talking characters (${esc(castNames(run))})`}, dialogue captions${mk.emoji !== false ? " with emojis" : ""}${voiceSel(run) !== "none" ? ", voice-over" : ""}${mk.music ? ", music" : ""} and transitions. Made here in the app, in real time (a 30 s video takes about 30 s).`}</p>
     ${tooLong ? "" : `<div class="row">
       ${musicHTML(run)}
       ${voiceHTML(run)}
       <label class="chip" style="height:34px"><input type="checkbox" data-mk="captions" ${mk.captions ? "checked" : ""}> Captions</label>
       <label class="chip" style="height:34px"><input type="checkbox" data-mk="emoji" ${mk.emoji !== false ? "checked" : ""}> Emoji captions</label>
-      <span class="chip" style="height:34px"><label for="mk-look-${run.id}">Look</label><select id="mk-look-${run.id}" data-mklook="${run.id}"><option value="2d" ${look === "2d" ? "selected" : ""}>2D cartoon</option><option value="3d" ${look === "3d" ? "selected" : ""}>3D world</option><option value="pictures" ${look === "pictures" ? "selected" : ""} ${media.length ? "" : "disabled"}>My pictures</option></select></span>
+      <span class="chip" style="height:34px"><label for="mk-look-${run.id}">Look</label><select id="mk-look-${run.id}" data-mklook="${run.id}"><option value="2d" ${look === "2d" ? "selected" : ""}>2D cartoon</option><option value="3d" ${look === "3d" ? "selected" : ""}>3D world</option><option value="motion" ${look === "motion" ? "selected" : ""}>Motion graphics</option><option value="pictures" ${look === "pictures" ? "selected" : ""} ${media.length ? "" : "disabled"}>My pictures</option></select></span>
+      ${filterHTML(run)}
       <button type="button" class="btn" data-addmedia="${run.id}">Add pictures or clips${media.length ? ` (${media.length})` : ""}</button>
       ${busyHere ? `<button type="button" class="btn pri" data-stopmake="${run.id}">Stop</button>` : `<button type="button" class="btn pri" data-make="${run.id}" ${MXMake.canRecord() ? "" : "disabled"}>Make ${vars.length} video${vars.length === 1 ? "" : "s"}</button>`}
       ${vars.some((v, k) => madeOut.get(run.id + ":" + k)) ? `<button type="button" class="btn" data-watchmade="${run.id}">▶ Watch</button>` : ""}<button type="button" class="btn" data-newprompt="1">✎ New prompt</button></div>
@@ -1093,6 +1144,166 @@ function musicHTML(run) {
     <button type="button" class="btn" data-mksearch="${run.id}">Search free music</button>
     ${tr && tr.credit ? `<span class="note" style="flex-basis:100%;color:var(--dim);font-size:12px">${esc(tr.credit)}. The credit is added to the caption.</span>` : ""}`;
 }
+// ---------- templates: one tap sets up a kind of video (type, count, length, look, music, filter, captions) ----------
+const TPL_CATS = [["all", "All", "▦"], ["marketing", "Marketing", "$"], ["explainer", "Explainer videos", "▭"], ["kids", "Kids & cartoon", "☾"], ["apps", "Apps", "⌘"]];
+const artBox = (bg, inner) => `<div class="art" style="background:${bg}">${inner}</div>`;
+const TEMPLATES = [
+  { id: "free", name: "Free mode", tag: "Feature", ic: "✎", cat: ["all"], desc: "No preset: describe anything and pick every setting yourself.",
+    art: artBox("radial-gradient(120% 90% at 50% 0%,#2a2a40,#0e0e16)", `<div class="mini" style="left:12%;top:22%;transform:rotate(-4deg)"><i style="background:#2f6fe0"></i>01 · IDEA</div><div class="mini" style="right:10%;top:44%;transform:rotate(3deg)"><i style="background:#e0353b"></i>02 · SCRIPT</div><div class="mini" style="left:22%;bottom:16%"><i style="background:#1f9d55"></i>03 · VIDEO</div>`) },
+  { id: "admulti", name: "Ad multiplier", tag: "Skill", ic: "📣", cat: ["all", "marketing"], kind: "ad", count: 6, len: 20, aspect: "9:16", style: "Product ad", preferPictures: true,
+    make: { look: "motion", filter: "vivid", cap: "ugc", musicSel: "pop" }, brief: "Make each variation a different ad angle: problem/solution, top benefit, social proof, the offer, curiosity hook, before/after. Keep each under 20 seconds with a clear call to action.",
+    hint: "Your product: name, what it does, who it's for and the offer. Attach product photos or clips (optional).", desc: "One product → six ads, each with a different hook.",
+    art: artBox("linear-gradient(135deg,#ffd6e0,#ffe9a8)", `<div class="big">🛍️</div><div class="cap" style="top:12%">50% OFF TODAY</div><div class="cap" style="bottom:10%;font-size:12px">6 ads · 6 hooks</div>`) },
+  { id: "editorial", name: "Editorial motion graphics", tag: "Skill", ic: "Ꞁ", cat: ["all", "explainer"], kind: "explainer", count: 1, len: 60, aspect: "16:9", style: "Explainer",
+    make: { look: "motion", filter: "none", musicSel: "cinematic" }, brief: "Structure it as numbered sections (01, 02, 03…), each with a short punchy title in on_screen_text and one clear sentence of narration.",
+    hint: "The topic and the key points to explain, e.g. \"5 rules of brand positioning\".", desc: "Numbered cards, icons and titles that animate in.",
+    art: artBox("linear-gradient(160deg,#f4f4f2,#e4e6ea)", `<div class="mini" style="left:8%;top:14%;transform:rotate(-3deg);opacity:.7"><i style="background:#1f9d55"></i>06 · SIGNATURE</div><div class="mini" style="right:8%;top:36%;font-size:14px"><i style="background:#2f6fe0;width:26px;height:26px"></i>02 · POSITIONING</div><div class="mini" style="left:16%;bottom:14%;transform:rotate(-2deg)"><i style="background:#e0353b"></i>04 · EMOTIONAL HOOK</div>`) },
+  { id: "faceless", name: "Faceless video", tag: "Skill", ic: "▶", cat: ["all", "explainer", "marketing"], kind: "short", count: 1, len: 60, aspect: "9:16", style: "Documentary", preferPictures: true,
+    make: { look: "motion", filter: "cinematic", musicSel: "cinematic" }, brief: "A faceless storytelling video: a strong hook in the first 3 seconds, a narrator, short sentences, a twist or payoff at the end.",
+    hint: "The story or topic, e.g. \"how a chess grandmaster thinks 10 moves ahead\". Attach pictures or clips to use as footage.", desc: "Narrated story with captions and cinematic grading.",
+    art: artBox("linear-gradient(135deg,#0b2a6b,#1d5fd1 60%,#7fd0ff)", `<div class="big">♞</div><div class="cap" style="bottom:12%;-webkit-text-stroke:0;text-shadow:0 2px 6px #000;text-transform:none">and your opponent realizes</div>`) },
+  { id: "cartoon", name: "Cartoon faceless video", tag: "Skill", ic: "☺", cat: ["all", "kids", "explainer"], kind: "short", count: 1, len: 60, aspect: "9:16", style: "Cartoon",
+    make: { look: "2d", filter: "kids", musicSel: "cartoon" }, brief: "Tell it as a cartoon story with characters who speak their lines, simple words and a funny or warm ending.",
+    hint: "A story idea, e.g. \"a one-eyed giant who is scared of sheep\".", desc: "2D cartoon characters act out your story.",
+    art: artBox("linear-gradient(160deg,#c9e7a8,#8fbf6b)", `<div class="big">👹</div><div class="cap" style="bottom:12%;-webkit-text-stroke:0;text-shadow:0 2px 6px #000;text-transform:none">A one-eyed giant</div>`) },
+  { id: "kids3d", name: "3D kids story", tag: "Skill", ic: "☾", cat: ["all", "kids"], kind: "kids", count: 1, len: 120, aspect: "16:9", style: "Calm kids bedtime",
+    make: { look: "3d", filter: "dreamy", musicSel: "lullaby" }, brief: "A calm, Made-for-Kids bedtime story with gentle dialogue between the characters.",
+    hint: "A bedtime story idea, e.g. \"Bunny and Moon count the stars\".", desc: "Bunny, Moon and friends in a soft 3D world.",
+    art: artBox("radial-gradient(90% 90% at 70% 20%,#4b3b8f,#14123a)", `<div class="big">🐰🌙</div>`) },
+  { id: "saasugc", name: "SaaS UGC video", tag: "Skill", ic: "⌨", cat: ["all", "marketing"], kind: "ad", count: 3, len: 30, aspect: "9:16", style: "Product ad", preferPictures: true,
+    make: { look: "motion", cap: "ugc", filter: "warm", musicSel: "lofi" }, brief: "A creator-style (UGC) video for an app: talk to camera, show the screen, a relatable problem, the moment the app solves it, then a call to action.",
+    hint: "Your app: what it does and who it's for. Attach a selfie clip and screen recordings of the app.", desc: "Creator-style app videos from your selfie and screen clips.",
+    art: artBox("linear-gradient(135deg,#7a5230,#d8a46a)", `<div class="big">🤳</div><div class="cap" style="top:12%">The best app I've tried</div>`) },
+  { id: "physugc", name: "Physical product UGC", tag: "Skill", ic: "👤", cat: ["all", "marketing"], kind: "ad", count: 3, len: 25, aspect: "9:16", style: "Product ad", preferPictures: true,
+    make: { look: "motion", cap: "ugc", filter: "warm", musicSel: "pop" }, brief: "A creator-style (UGC) product video: unboxing or showing it in use, one surprising detail, honest reaction, call to action.",
+    hint: "Your product and its best detail. Attach clips or photos of it in use.", desc: "Unboxing and show-it-in-use videos with bold captions.",
+    art: artBox("linear-gradient(180deg,#bfe7ff,#5ec4e8 65%,#e8f6ff)", `<div class="big">🔫💧</div><div class="cap" style="bottom:14%">This holds a full liter</div>`) },
+  { id: "shorts", name: "Shorts maker", tag: "Skill", ic: "▮", cat: ["all", "marketing", "explainer"], kind: "autoclip", hint: "Attach your long video (or paste a YouTube link in the desktop app). Optional: what the shorts should focus on.",
+    desc: "Turns a long video into vertical shorts with captions.", art: artBox("linear-gradient(180deg,#7fc6ff,#d6efff 45%,#7fcf6a 46%,#3f9b3a)", `<div class="mini" style="left:50%;top:50%;transform:translate(-50%,-50%);font-size:14px;padding:10px 14px">▶ Build your own</div>`) },
+  { id: "podcast", name: "Podcast clips", tag: "Skill", ic: "🎙", cat: ["all", "marketing"], kind: "podcast", hint: "Attach your podcast episode (and its .srt if you have it).", desc: "The best moments of an episode as clips.",
+    art: artBox("linear-gradient(135deg,#2b1055,#7597de)", `<div class="big">🎙️</div>`) },
+  { id: "brandkit", name: "Brand kit", tag: "Skill", ic: "✦", cat: ["all", "apps", "marketing"], open: "brandkit", desc: "Logo, colours, fonts and a brand board you can download.",
+    art: artBox("#fff", `<div style="position:absolute;left:10%;top:50%;transform:translateY(-50%);font:900 72px Georgia,serif;color:#e8112d">A<span style="color:#ff5a1f;font-style:italic">a</span></div><div style="position:absolute;right:8%;top:30%;font:800 11px system-ui;color:#e8112d">Bold — Headlines<br><span style="color:#222;font-weight:600">ABCDEFGHIJKLM<br>0123456789</span></div>`) },
+  { id: "website", name: "Website builder", tag: "Skill", ic: "⌂", cat: ["all", "apps"], open: "website", desc: "A one-page website from a few lines, ready to upload anywhere.",
+    art: artBox("linear-gradient(180deg,#f3f1ec,#e9e5dc)", `<div style="position:absolute;inset:0;display:grid;place-items:center;font:800 26px system-ui;color:#1f2a1f;letter-spacing:-.5px">One line to start.</div><svg viewBox="0 0 200 120" style="position:absolute;inset:0;width:100%;height:100%"><path d="M0 95 C60 80 120 110 200 70 M150 0 C185 40 170 80 140 95" fill="none" stroke="#e2622a" stroke-width="2"/></svg>`) },
+  { id: "filters", name: "Filters studio", tag: "Feature", ic: "◐", cat: ["all", "apps"], open: "filters.html", desc: "18 looks for any picture or video, with before/after.",
+    art: artBox("linear-gradient(90deg,#3a2a1a 0 25%,#0d3b4f 25% 50%,#4a1a5a 50% 75%,#222 75%)", `<div class="big">◐</div>`) },
+  { id: "gpu", name: "Run on your computer", tag: "Feature", ic: "🖥", cat: ["all", "apps"], open: "install.html", desc: "The Mac/Windows app uses your computer's graphics chip: faster videos, HD voices, YouTube links.",
+    art: artBox("radial-gradient(80% 80% at 50% 40%,#2a2a2a,#050505)", `<div class="big" style="font-size:54px">🖥️</div><div class="cap" style="bottom:12%;-webkit-text-stroke:0;color:#bbb;text-transform:none;font-weight:600">Uses your own computer</div>`) },
+];
+const tplNow = () => { const id = LS.get("tpl", ""); return TEMPLATES.find((t) => t.id === id && t.kind) || null; };
+let tplCat = "all";
+function renderTplChip() { const t = tplNow(); $("#tplChip").innerHTML = t ? `<span class="tplchip">${t.ic} ${esc(t.name)}<button type="button" id="tplClear" aria-label="Clear template">✕</button></span>` : ""; }
+function openPage(url) { if (jobRunning()) openBg(url); else location.href = url; }
+function renderGallery() {
+  $("#galTabs").innerHTML = TPL_CATS.map(([id, n, ic]) => `<button type="button" role="tab" data-cat="${id}" aria-selected="${id === tplCat}"><span aria-hidden="true">${ic}</span>${n}</button>`).join("");
+  $("#galGrid").innerHTML = TEMPLATES.filter((t) => t.cat.includes(tplCat)).map((t) => `<button type="button" class="tcard" data-tpl="${t.id}">${t.art}<div class="ft"><span class="ic" aria-hidden="true">${t.ic}</span><span class="nm">${esc(t.name)}</span><span class="tg">${t.tag === "Feature" ? "✦ Feature" : "⚡ Skill"}</span></div><div class="ds">${esc(t.desc)}</div></button>`).join("");
+}
+function applyTemplate(id) {
+  const t = TEMPLATES.find((x) => x.id === id); if (!t) return;
+  $("#gallery").close();
+  if (t.open === "brandkit") return openBrandKit();
+  if (t.open === "website") return openWebsite();
+  if (t.open) return openPage(t.open);
+  if (t.id === "free") { LS.set("tpl", ""); renderTplChip(); setKind(kind, false); toast("Free mode: no template."); focusPrompt(true); return; }
+  setKind(t.kind, true);
+  if (t.count) $("#optCount").value = t.count; if (t.len) $("#optLen").value = t.len; if (t.aspect) $("#optAspect").value = t.aspect; if (t.style) $("#optStyle").value = t.style;
+  LS.set("opts2", rawOpts()); validate(); LS.set("tpl", t.id); renderTplChip();
+  if (t.hint && !$("#composer").classList.contains("min")) $("#prompt").placeholder = t.hint;
+  toast(`${t.name}: ready. ${t.hint ? "Describe it and press Generate." : ""}`); focusPrompt(true);
+}
+$("#tplBtn").onclick = () => { renderGallery(); $("#gallery").showModal(); };
+$("#galTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-cat]"); if (b) { tplCat = b.dataset.cat; renderGallery(); } });
+$("#galGrid").addEventListener("click", (e) => { const b = e.target.closest("[data-tpl]"); if (b) applyTemplate(b.dataset.tpl); });
+$("#galClose").onclick = () => $("#gallery").close();
+$("#tplChip").addEventListener("click", (e) => { if (e.target.closest("#tplClear")) { LS.set("tpl", ""); renderTplChip(); setKind(kind, false); } });
+$("#kinds").addEventListener("click", (e) => { const b = e.target.closest("[data-kind]"); const t = tplNow(); if (b && t && b.dataset.kind !== t.kind) { LS.set("tpl", ""); renderTplChip(); } });
+renderTplChip(); { const t = tplNow(); if (t && t.hint) $("#prompt").placeholder = t.hint; }
+
+// ---------- filter + caption style for made videos ----------
+function filterHTML(run) {
+  const mk = run.make || {}; const f = mk.filter || "none", k = mk.fk ?? 0.8;
+  return `<span class="chip" style="height:34px"><label for="mk-f-${run.id}">Filter</label><select id="mk-f-${run.id}" data-mkfilter="${run.id}">${MXFilter.FILTERS.map((x) => `<option value="${x.id}" ${x.id === f ? "selected" : ""}>${x.id === "none" ? "No filter" : x.name}</option>`).join("")}</select><button type="button" class="info" data-info="filter" aria-label="About: filters">i</button></span>
+    <span class="chip" style="height:34px"><label for="mk-fk-${run.id}">Strength</label><input type="range" id="mk-fk-${run.id}" data-mkfk="${run.id}" min="0.1" max="1" step="0.05" value="${k}" style="width:70px" ${f === "none" ? "disabled" : ""}></span>
+    <span class="chip" style="height:34px"><label for="mk-cs-${run.id}">Caption style</label><select id="mk-cs-${run.id}" data-mkcap="${run.id}"><option value="classic" ${mk.cap !== "ugc" ? "selected" : ""}>Classic</option><option value="ugc" ${mk.cap === "ugc" ? "selected" : ""}>UGC top</option></select><button type="button" class="info" data-info="capstyle" aria-label="About: caption style">i</button></span>`;
+}
+$("#runs").addEventListener("change", (e) => { const t = e.target; const id = t.dataset.mkfilter || t.dataset.mkcap; if (!id) return; e.stopPropagation(); const run = runs.find((r) => r.id === id); if (!run) return;
+  run.make = { ...(run.make || { music: true, captions: true }), [t.dataset.mkfilter ? "filter" : "cap"]: t.value }; saveRuns(); renderRuns(); }, true);
+$("#runs").addEventListener("input", (e) => { const t = e.target; if (!t.dataset.mkfk) return; const run = runs.find((r) => r.id === t.dataset.mkfk); if (run) { run.make = { ...(run.make || { music: true, captions: true }), fk: +t.value }; saveRuns(); } });
+
+// ---------- brand kit maker ----------
+const VIBES = {
+  bold: { name: "Bold", pal: ["#E8112D", "#FF5A1F", "#111111", "#F5F4F0", "#1E6BFF"], head: "Poppins", body: "Inter", hf: "900 {s}px system-ui, -apple-system, sans-serif", it: "italic 800 {s}px Georgia, serif" },
+  playful: { name: "Playful", pal: ["#7B5CFF", "#FF7AA8", "#FFD23F", "#1C1240", "#3FD0C9"], head: "Fredoka", body: "Nunito", hf: "800 {s}px ui-rounded, system-ui, sans-serif", it: "italic 700 {s}px ui-rounded, system-ui, sans-serif" },
+  calm: { name: "Calm", pal: ["#5B7DB1", "#A7C4E2", "#F3EFE6", "#2E3A4F", "#E6B8A2"], head: "DM Serif Display", body: "DM Sans", hf: "600 {s}px Georgia, serif", it: "italic 500 {s}px Georgia, serif" },
+  luxury: { name: "Luxury", pal: ["#111111", "#C9A961", "#F7F3EA", "#5A4632", "#8C8C8C"], head: "Playfair Display", body: "Lato", hf: "700 {s}px 'Didot', 'Bodoni 72', Georgia, serif", it: "italic 600 {s}px 'Didot', Georgia, serif" },
+  tech: { name: "Tech", pal: ["#3FE0FF", "#9B6BFF", "#0A0418", "#ECE6FF", "#5EF0A8"], head: "Space Grotesk", body: "Inter", hf: "800 {s}px ui-monospace, 'SF Mono', Menlo, monospace", it: "italic 700 {s}px system-ui, sans-serif" },
+  kids: { name: "Kids", pal: ["#FF7AA8", "#FFD23F", "#4CC9F0", "#7B5CFF", "#FFF6E5"], head: "Baloo 2", body: "Nunito", hf: "900 {s}px ui-rounded, 'Comic Sans MS', system-ui, sans-serif", it: "italic 800 {s}px ui-rounded, system-ui, sans-serif" },
+  natural: { name: "Natural", pal: ["#3F6B3A", "#A8C686", "#F4EFE3", "#8A5A3B", "#E2B65C"], head: "Fraunces", body: "Work Sans", hf: "700 {s}px Georgia, serif", it: "italic 600 {s}px Georgia, serif" },
+};
+const BK_KEY = "bk";
+function bkState() { return { name: $("#bkName").value.trim() || "Your Brand", tagline: $("#bkTag").value.trim(), vibe: $("#bkVibe").value, color: $("#bkColor").value }; }
+function bkPalette(st) { const v = VIBES[st.vibe] || VIBES.bold; return [st.color || v.pal[0], ...v.pal.slice(1)]; }
+function drawBrandKit(st) {
+  const v = VIBES[st.vibe] || VIBES.bold, pal = bkPalette(st), c = $("#bkCanvas"), g = c.getContext("2d"), W = c.width = 1600, H = c.height = 1000;
+  const font = (tpl, s) => tpl.replace("{s}", s);
+  g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+  g.fillStyle = pal[0]; g.font = "600 22px system-ui, sans-serif"; g.fillText("01 — Brand kit", 50, 60); g.textAlign = "right"; g.fillText(`${st.name} ${new Date().getFullYear()}`, W - 50, 60); g.textAlign = "left";
+  g.font = font(v.hf, 380); g.fillStyle = pal[0]; g.fillText("A", 60, 640); const aw = g.measureText("A").width; g.font = font(v.it, 380); g.fillStyle = pal[1]; g.fillText("a", 60 + aw * 0.92, 640);
+  const star = (x, y, r) => { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? r * 0.28 : r; g.lineTo(x + Math.cos(a - Math.PI / 2) * rr, y + Math.sin(a - Math.PI / 2) * rr); } g.closePath(); g.fillStyle = pal[4]; g.fill(); };
+  star(70, 420, 60);
+  const X = 860; g.beginPath(); g.arc(X + 50, 170, 50, 0, Math.PI * 2); g.fillStyle = pal[0]; g.fill(); g.fillStyle = "#fff"; g.font = font(v.hf, 54); g.textAlign = "center"; g.fillText(st.name[0].toUpperCase(), X + 50, 190); g.textAlign = "left";
+  g.fillStyle = pal[2] === "#F5F4F0" || pal[2] === "#F7F3EA" ? "#111" : "#111"; g.font = font(v.hf, 58); g.fillText(st.name.slice(0, 22), X + 120, 192);
+  if (st.tagline) { g.font = font(v.it, 30); g.fillStyle = "#444"; g.fillText(`“${st.tagline.slice(0, 48)}”`, X, 280); }
+  g.fillStyle = pal[0]; g.font = "700 22px system-ui, sans-serif"; g.fillText(`${v.head} — Headlines`, X, 360); g.fillStyle = "#111"; g.font = font(v.hf, 34); g.fillText("ABCDEFGHIJKLMNOPQRSTUVWXYZ", X, 405); g.fillText("0123456789", X, 448);
+  g.fillStyle = pal[0]; g.font = "700 22px system-ui, sans-serif"; g.fillText(`${v.body} — Body text`, X, 510); g.fillStyle = "#333"; g.font = "400 26px system-ui, sans-serif"; g.fillText("abcdefghijklmnopqrstuvwxyz · The quick brown fox", X, 550);
+  pal.forEach((col, i) => { const x = X + i * 140; g.fillStyle = col; g.fillRect(x, 610, 120, 120); g.strokeStyle = "rgba(0,0,0,.1)"; g.strokeRect(x, 610, 120, 120); g.fillStyle = "#333"; g.font = "600 20px ui-monospace, Menlo, monospace"; g.fillText(col.toUpperCase(), x, 760); });
+  const btn = (x, label, fill, txt) => { g.fillStyle = fill; g.beginPath(); g.roundRect ? g.roundRect(x, 820, 220, 70, 35) : g.rect(x, 820, 220, 70); g.fill(); g.fillStyle = txt; g.font = "700 24px system-ui, sans-serif"; g.textAlign = "center"; g.fillText(label, x + 110, 864); g.textAlign = "left"; };
+  btn(X, "Get started", pal[0], "#fff"); btn(X + 250, "Learn more", pal[3], pal[2] === "#111111" ? "#fff" : "#111");
+  g.fillStyle = "#999"; g.font = "500 18px system-ui, sans-serif"; g.fillText(`Made with MmannXdream · fonts: ${v.head} + ${v.body} (free on Google Fonts)`, 50, H - 40);
+}
+function openBrandKit() { const s = LS.get(BK_KEY, {}); $("#bkName").value = s.name || ""; $("#bkTag").value = s.tagline || ""; $("#bkVibe").value = s.vibe || "bold"; $("#bkColor").value = s.color || VIBES[$("#bkVibe").value].pal[0]; drawBrandKit(bkState()); $("#brandDlg").showModal(); }
+["#bkName", "#bkTag", "#bkColor"].forEach((id) => $(id).addEventListener("input", () => { LS.set(BK_KEY, bkState()); drawBrandKit(bkState()); }));
+$("#bkVibe").onchange = () => { $("#bkColor").value = VIBES[$("#bkVibe").value].pal[0]; LS.set(BK_KEY, bkState()); drawBrandKit(bkState()); };
+$("#bkPng").onclick = () => $("#bkCanvas").toBlob((b) => b && saveBlob(slug(bkState().name || "brand") + "-brand-kit.png", b), "image/png");
+$("#bkJson").onclick = () => { const st = bkState(), v = VIBES[st.vibe]; saveBlob(slug(st.name || "brand") + "-brand-kit.json", new Blob([JSON.stringify({ name: st.name, tagline: st.tagline, vibe: v.name, colors: bkPalette(st), fonts: { headings: v.head, body: v.body } }, null, 2)], { type: "application/json" })); };
+$("#bkWeb").onclick = () => { $("#brandDlg").close(); openWebsite(); };
+$("#bkClose").onclick = () => $("#brandDlg").close();
+
+// ---------- website builder: a one-page site as a single HTML file ----------
+const WS_KEY = "site";
+function siteState() { return { name: $("#wsName").value.trim() || bkState().name, tagline: $("#wsTag").value.trim(), about: $("#wsAbout").value.trim(), features: $("#wsFeat").value.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 9), cta: $("#wsCta").value.trim() || "Get started", link: $("#wsLink").value.trim(), vibe: $("#wsVibe").value, color: $("#wsColor").value }; }
+function safeLink(u) { return /^(https?:\/\/|mailto:|#)/i.test(u) ? u : "#"; }
+function siteHTML(st) {
+  const v = VIBES[st.vibe] || VIBES.bold; const pal = [st.color || v.pal[0], ...v.pal.slice(1)]; const dark = st.vibe === "tech";
+  const bg = dark ? "#0a0418" : "#f6f4ef", fg = dark ? "#ece6ff" : "#16181d", sub = dark ? "#a99bc9" : "#5b5f6b", card = dark ? "#140b2c" : "#ffffff";
+  const feats = (st.features.length ? st.features : ["Fast and simple", "Made with care", "Loved by customers"]).map((f, i) => { const [h, ...rest] = f.split(/\s[-–:]\s/); return `<article><span class="n">${String(i + 1).padStart(2, "0")}</span><h3>${esc(h)}</h3>${rest.length ? `<p>${esc(rest.join(" - "))}</p>` : ""}</article>`; }).join("");
+  const gf = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(v.head)}:wght@600;800&family=${encodeURIComponent(v.body)}:wght@400;600&display=swap`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(st.name)}${st.tagline ? " · " + esc(st.tagline) : ""}</title>
+<meta name="description" content="${esc(st.about || st.tagline)}"><link rel="stylesheet" href="${gf}">
+<style>*{box-sizing:border-box}body{margin:0;background:${bg};color:${fg};font:17px/1.6 '${v.body}',system-ui,sans-serif}a{color:inherit}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 6vw}.logo{display:flex;align-items:center;gap:10px;font:800 20px '${v.head}',system-ui,sans-serif}.logo i{width:34px;height:34px;border-radius:50%;background:${pal[0]};color:#fff;display:grid;place-items:center;font-style:normal}
+.hero{min-height:70vh;display:grid;place-items:center;text-align:center;padding:40px 6vw;position:relative;overflow:hidden}.hero h1{font:800 clamp(40px,7vw,88px)/1.02 '${v.head}',system-ui,sans-serif;margin:0 0 18px;letter-spacing:-.02em}
+.hero p{max-width:620px;margin:0 auto 28px;color:${sub};font-size:19px}.hero svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.btn{display:inline-block;padding:14px 28px;border-radius:999px;background:${pal[0]};color:#fff;text-decoration:none;font-weight:600}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;padding:40px 6vw 80px}.feat article{background:${card};border-radius:18px;padding:26px;box-shadow:0 10px 30px rgba(0,0,0,.06)}
+.feat .n{font:800 14px '${v.head}',sans-serif;color:${pal[0]}}.feat h3{font:800 22px '${v.head}',sans-serif;margin:6px 0}.feat p{margin:0;color:${sub}}
+.cta{text-align:center;padding:70px 6vw;background:${pal[0]};color:#fff}.cta h2{font:800 clamp(28px,4vw,46px) '${v.head}',sans-serif;margin:0 0 20px}.cta .btn{background:#fff;color:${pal[0]}}
+footer{text-align:center;padding:26px;color:${sub};font-size:14px}</style></head><body>
+<header><div class="logo"><i>${esc(st.name[0] || "B").toUpperCase()}</i>${esc(st.name)}</div><a class="btn" href="${esc(safeLink(st.link))}">${esc(st.cta)}</a></header>
+<section class="hero"><svg viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true"><path d="M-20 470 C260 400 520 560 1020 380 M760 -20 C900 160 860 330 700 420" fill="none" stroke="${pal[1]}" stroke-width="3"/></svg><div><h1>${esc(st.tagline || st.name)}</h1>${st.about ? `<p>${esc(st.about)}</p>` : ""}<a class="btn" href="${esc(safeLink(st.link))}">${esc(st.cta)}</a></div></section>
+<section class="feat">${feats}</section>
+<section class="cta"><h2>Ready when you are.</h2><a class="btn" href="${esc(safeLink(st.link))}">${esc(st.cta)}</a></section>
+<footer>© ${new Date().getFullYear()} ${esc(st.name)}</footer></body></html>`;
+}
+function renderSite() { const st = siteState(); LS.set(WS_KEY, st); $("#wsFrame").srcdoc = siteHTML(st); $("#wsLinkErr").hidden = !st.link || /^(https?:\/\/|mailto:|#)/i.test(st.link); }
+function openWebsite() { const s = LS.get(WS_KEY, {}), b = LS.get(BK_KEY, {}); $("#wsName").value = s.name || b.name || ""; $("#wsTag").value = s.tagline || b.tagline || ""; $("#wsAbout").value = s.about || ""; $("#wsFeat").value = (s.features || []).join("\n"); $("#wsCta").value = s.cta || ""; $("#wsLink").value = s.link || ""; $("#wsVibe").value = s.vibe || b.vibe || "bold"; $("#wsColor").value = s.color || b.color || VIBES[$("#wsVibe").value].pal[0]; renderSite(); $("#siteDlg").showModal(); }
+let siteT; ["#wsName", "#wsTag", "#wsAbout", "#wsFeat", "#wsCta", "#wsLink", "#wsColor"].forEach((id) => $(id).addEventListener("input", () => { clearTimeout(siteT); siteT = setTimeout(renderSite, 250); }));
+$("#wsVibe").onchange = () => { $("#wsColor").value = VIBES[$("#wsVibe").value].pal[0]; renderSite(); };
+$("#wsDl").onclick = () => saveBlob(slug(siteState().name || "website") + "-website.html", new Blob([siteHTML(siteState())], { type: "text/html" }));
+$("#wsCopy").onclick = () => navigator.clipboard.writeText(siteHTML(siteState())).then(() => toast("HTML copied. Paste it into any website builder's custom HTML block."), () => toast("Couldn't copy."));
+$("#wsClose").onclick = () => $("#siteDlg").close();
+
 // ---------- voice-over for made videos ----------
 let voiceList = null, voiceLoading = null;
 const voiceAutoLoad = () => !!(window.MXNative || window.MXDesktop || /^(file:|http:\/\/(localhost|127\.0\.0\.1))/.test(location.href));
@@ -1206,7 +1417,7 @@ async function makeVideos(run) {
     if (makeCtl.ctl.signal.aborted) break;
     const mk = run.make || {}; const media = runMedia.get(run.id) || []; const j = extractJSON(run) || {};
     try { const r = await MXMake.render(vars[k], { aspect: run.opts.aspect, res: run.opts.res, style: run.opts.style, type: run.opts.type, prompt: run.prompt, cast: (j.cast || []).filter((c) => c && MXAnim.KINDS[c.kind]),
-        look: mk.look || (media.length ? "pictures" : "2d"), media: (mk.look || (media.length ? "pictures" : "2d")) === "pictures" ? media : [], captions: mk.captions !== false, emoji: mk.emoji !== false,
+        look: mk.look || (media.length ? "pictures" : "2d"), filter: { id: mk.filter || "none", k: mk.fk ?? 0.8 }, capStyle: mk.cap || "classic", media: (mk.look || (media.length ? "pictures" : "2d")) === "pictures" ? media : [], captions: mk.captions !== false, emoji: mk.emoji !== false,
         voice: voiceOpts(run),
         music: (() => { const sel = musicSel(run), vol = mk.vol ?? 0.8; return sel === "none" ? { mode: "none" } : sel === "track" ? { mode: "track", track: runMusic.get(run.id).blob, volume: vol } : { mode: "genre", genre: sel, volume: vol }; })() },
         (f, msg) => { if (makeCtl) makeCtl.prog = (k + f) / vars.length; const b = $(`#mk-p-${run.id}-${k}`); if (!b) return; b.style.width = Math.round(f * 100) + "%"; const lab = b.parentElement.previousElementSibling; if (lab) { if (!lab.dataset.base) lab.dataset.base = lab.textContent; lab.textContent = msg ? lab.dataset.base + " · " + msg : lab.dataset.base; } }, makeCtl.ctl.signal);

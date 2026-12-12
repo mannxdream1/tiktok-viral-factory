@@ -56,7 +56,7 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   ok(await page.locator(".mx-fab").isHidden(), "home: no floating menu (panel instead)");
   await page.click("#summon"); await page.waitForTimeout(400);
   ok(await page.locator("#drawer").isVisible(), "summon opens the panel");
-  ok(await page.locator("#drawer .di").count() === 14, "panel lists 14 features");
+  ok(await page.locator("#drawer .di").count() === 15, "panel lists 15 features");
   for (const t of ["AI video workspace", "Auto-clip reels", "Video factory progress", "Global Ops globe", "Command center", "HUD and downloads"]) ok((await page.locator("#drawer").innerText()).includes(t), "panel has " + t);
   await page.screenshot({ path: OUT + "/h1-drawer.png" });
   await page.keyboard.press("Escape"); ok(await page.locator("#drawer").isHidden(), "Escape closes the panel");
@@ -372,11 +372,40 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   ok((await pp.locator("#outInfo").innerText()).includes("1920 × 1080"), "video upscaled to 1920 × 1080");
   await pc.close();
 
+  // 8b. Templates, filters, brand kit, website, filters page
+  const tc = await b.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+  const tp = await tc.newPage(); watch(tp); await tp.goto("http://localhost:8765/workspace.html"); await tp.waitForTimeout(300);
+  await tp.click("#tplBtn"); await tp.waitForTimeout(300); ok(await tp.locator("#galGrid .tcard").count() >= 12, "templates gallery lists all templates");
+  await tp.click('#galTabs [data-cat="marketing"]'); ok(await tp.locator("#galGrid .tcard").count() >= 5, "Marketing tab filters cards");
+  await tp.click('#galTabs [data-cat="all"]'); await tp.click('[data-tpl="editorial"]'); await tp.waitForTimeout(300);
+  ok((await tp.locator("#tplChip").innerText()).includes("Editorial") && (await tp.inputValue("#optLen")) === "60", "template sets chip and length");
+  ok(/brand positioning/.test(await tp.getAttribute("#prompt", "placeholder")), "template hint shown in the prompt box");
+  await tp.fill("#optLen", "10"); await tp.fill("#prompt", "4 rules of brand positioning"); await tp.click("#sendBtn"); await tp.locator(".run [data-make]").first().waitFor({ timeout: 10000 });
+  const tr = tp.locator(".run").first(); ok((await tr.locator("[data-mklook]").inputValue()) === "motion", "editorial template picks the motion-graphics look");
+  ok(await tr.locator("[data-mkfilter] option").count() >= 18, "filter list has 18 looks");
+  await tr.locator("[data-mkfilter]").selectOption("vintage"); await tr.locator("[data-make]").click(); await tp.waitForSelector("#viewer[open]", { timeout: 90000 });
+  let [tdl] = await Promise.all([tp.waitForEvent("download"), tp.click("#vSave")]); ok(fs.statSync(await tdl.path()).size > 100000, "motion video with vintage filter made");
+  await tp.click("#vClose");
+  await tp.click("#tplBtn"); await tp.click('#galTabs [data-cat="apps"]'); await tp.click('[data-tpl="brandkit"]'); await tp.fill("#bkName", "Test Brand"); await tp.waitForTimeout(300);
+  [tdl] = await Promise.all([tp.waitForEvent("download"), tp.click("#bkPng")]); ok(/\.png$/.test(tdl.suggestedFilename()) && fs.statSync(await tdl.path()).size > 20000, "brand board PNG downloads");
+  await tp.click("#bkWeb"); await tp.fill("#wsLink", "javascript:alert(1)"); await tp.waitForTimeout(500);
+  [tdl] = await Promise.all([tp.waitForEvent("download"), tp.click("#wsDl")]); const site = fs.readFileSync(await tdl.path(), "utf8");
+  ok(site.includes("Test Brand") && !site.includes("javascript:"), "website downloads and blocks unsafe links");
+  await tp.click("#wsClose");
+  await tp.goto("http://localhost:8765/filters.html"); await tp.waitForTimeout(300);
+  await tp.setInputFiles("#fileIn", FIX + "/photo.png"); await tp.waitForSelector("#fgrid button", { timeout: 8000 });
+  ok(await tp.locator("#fgrid button").count() === 18, "filters page shows 18 filters");
+  await tp.click('[data-f="tealorange"]'); await tp.click("#apply"); await tp.waitForSelector("#step4:not([hidden])", { timeout: 15000 });
+  ok((await tp.locator("#result .note").innerText()).includes("640 × 360"), "image filtered, size kept");
+  await tp.setInputFiles("#fileIn", FIX + "/small.mp4"); await tp.waitForSelector("#fgrid button", { timeout: 15000 }); await tp.click('[data-f="vhs"]'); await tp.click("#apply");
+  await tp.waitForSelector("#step4:not([hidden])", { timeout: 90000 }); ok(/\.(mp4|webm)/.test(await tp.locator("#result .note").innerText()), "video filtered");
+  await tc.close();
+
   // 9. Mobile layout
   const m = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const mp = await m.newPage(); watch(mp);
-  for (const u of ["index.html", "workspace.html", "progress.html"]) { await mp.goto("http://localhost:8765/" + u); await mp.waitForTimeout(400);
-    ok(await mp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no sideways scroll on phone: " + u); }
+  for (const u of ["index.html", "workspace.html", "progress.html", "filters.html"]) { await mp.goto("http://localhost:8765/" + u); await mp.waitForTimeout(400);
+    ok(await mp.evaluate(() => document.documentElement.scrollWidth <= 390), "no sideways scroll on phone: " + u); }
   await mp.goto("http://localhost:8765/index.html"); await mp.waitForTimeout(400); await mp.click("#summon"); await mp.waitForTimeout(400);
   await mp.screenshot({ path: OUT + "/m1-drawer.png" });
   await mp.goto("http://localhost:8765/workspace.html#autoclip"); await mp.waitForTimeout(400);
