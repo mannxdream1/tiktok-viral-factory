@@ -104,6 +104,37 @@ const APP = { args: ["--autoplay-policy=no-user-gesture-required"] };   // like 
       await pg.reload(); await pg.waitForTimeout(2500); ok(await pg.locator("#step4").isVisible() && await pg.locator("#result video").count() === 1, "the file, look and result are kept after a reload");
       await b.close(); }
 
+    // 6b. batch downloads: pick, select all, resolution, ZIP with clear names, converted sizes, cancel, retry, kept after reload
+    { const cp = require("child_process"); const b = await chromium.launch(APP); const pg = await (await b.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true })).newPage(); watch(pg, "batch");
+      await pg.goto(U("workspace.html")); await pg.click('[data-kind="kids"]'); await pg.fill("#optLen", "5"); await pg.fill("#optCount", "3"); await pg.selectOption("#optRes", "720p"); await pg.selectOption("#optAspect", "16:9").catch(() => {});
+      await pg.fill("#prompt", "Three tiny bedtime tales"); await pg.click("#sendBtn"); const card = pg.locator(".run").first(); await card.locator("[data-make]").waitFor();
+      ok(await card.locator(".vrow").count() === 3 && await card.locator("[data-dlsel]").isDisabled() && await card.locator("[data-dlallbtn]").isDisabled(), "3 video rows; download buttons off until a video is ready");
+      await card.locator("[data-make]").click(); await pg.waitForTimeout(2200);
+      ok((await card.locator(".vst").allInnerTexts()).join("|").includes("Waiting to be made"), "rows show which videos are still being made");
+      await waitState(pg, "make", ["done"], 120000); await pg.locator("#vClose").click().catch(() => {}); await pg.waitForTimeout(1200);
+      ok((await card.locator(".vst").allInnerTexts()).every((t) => t === "Ready"), "finished rows say Ready");
+      ok((await card.locator(".vrow .inf small").first().innerText()).match(/5 s · MP4 · 1280×720 · [\d.]+ (MB|KB)/), "rows show duration, format, size in pixels and file size");
+      ok(await card.locator(".vrow .th img").count() === 3, "rows show a thumbnail");
+      await card.locator("[data-dlall-pick]").check(); await card.locator("[data-dlpick]").nth(1).uncheck();
+      ok(await card.locator("[data-dlall-pick]").evaluate((e) => e.indeterminate) && /Selected: 2 of 3/.test(await card.locator(".dlbar .cnt").first().innerText()), "Select all, then one unticked: 2 of 3 selected");
+      const [d1] = await Promise.all([pg.waitForEvent("download", { timeout: 60000 }), card.locator("[data-dlsel]").dblclick()]); await d1.saveAs(OUT + "/batch1.zip");
+      ok(d1.suggestedFilename() === "three-tiny-bedtime-tales_2-videos_original.zip" && (await tasks(pg, "export")).length === 1, "double click makes one ZIP: " + d1.suggestedFilename());
+      const l1 = cp.execSync(`unzip -Z1 ${OUT}/batch1.zip`).toString().trim().split("\n"); ok(l1.join(",") === "video_01_original.mp4,video_03_original.mp4", "ZIP holds the picked videos with clear names: " + l1);
+      await card.locator("[data-dlres]").selectOption("1080p"); const dp = pg.waitForEvent("download", { timeout: 120000 }); await card.locator("[data-dlallbtn]").click(); await pg.waitForTimeout(1800);
+      await pg.click('a[href="library.html"]'); await pg.waitForTimeout(1200); ok(await pg.locator("#mx-bg").isVisible() && (await last(pg, "export")).state === "running", "the download keeps preparing while Library is open");
+      const d2 = await dp; await d2.saveAs(OUT + "/batch2.zip"); cp.execSync(`rm -rf ${OUT}/b2 && unzip -q ${OUT}/batch2.zip -d ${OUT}/b2`);
+      const sz = fs.readdirSync(OUT + "/b2").sort().map((f) => f + "=" + cp.execSync(`ffprobe -v error -select_streams v -show_entries stream=width,height -of csv=p=0 ${OUT}/b2/${f}`).toString().trim());
+      ok(sz.join(",") === "video_01_1080p.mp4=1920,1080,video_02_1080p.mp4=1920,1080,video_03_1080p.mp4=1920,1080", "1080p ZIP: every video converted to 1920×1080: " + sz);
+      await pg.evaluate(() => MXTasks.hideBg()); await pg.waitForTimeout(400);
+      await card.locator("[data-dlallbtn]").click(); await pg.waitForTimeout(2500); await card.locator("[data-dlcancel]").click(); await pg.waitForTimeout(800);
+      ok(/cancelled/i.test(await card.locator(".dlprog").innerText()) && await card.locator("[data-dlretry]").count() === 1, "Cancel stops it and offers Retry");
+      const dp3 = pg.waitForEvent("download", { timeout: 120000 }); await card.locator("[data-dlretry]").click(); ok(/1080p\.zip$/.test((await dp3).suggestedFilename()), "Retry makes the ZIP");
+      await pg.waitForTimeout(500); await pg.reload(); await pg.waitForTimeout(2000);
+      ok(await pg.locator(".run").first().locator("[data-dlagain]").count() === 1, "after a reload the ZIP can be downloaded again (kept 24 hours)");
+      const c2 = pg.locator(".run").first(); await c2.locator("[data-dlres]").selectOption("original"); await c2.locator("[data-dlpick]").first().check();
+      const [d4] = await Promise.all([pg.waitForEvent("download"), c2.locator("[data-dlsel]").click()]); ok(d4.suggestedFilename() === "video_01_original.mp4", "one video downloads as a single file: " + d4.suggestedFilename());
+      await b.close(); }
+
     // 7. phone and tablet: dock, task list and the page layer fit; the Back button closes the layer
     for (const [name, dev] of [["phone", devices["Pixel 7"]], ["tablet", devices["iPad Pro 11"]]]) {
       const b = await chromium.launch(APP); const pg = await (await b.newContext({ ...dev, deviceScaleFactor: 1 })).newPage(); watch(pg, name);
@@ -115,9 +146,12 @@ const APP = { args: ["--autoplay-policy=no-user-gesture-required"] };   // like 
       ok(await pg.locator("#mx-bg").isVisible(), `${name}: Home opens over the workspace`);
       await openPanel(pg); const bb = await pg.locator("#mx-panel").boundingBox(); const vw = pg.viewportSize().width;
       ok(bb && bb.x >= 0 && bb.x + bb.width <= vw && await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: task list fits the screen`);
+
       await pg.screenshot({ path: `${OUT}/tasks-${name}.png` });
       await waitState(pg, "make", ["done"]); ok(true, `${name}: the video finishes`);
       await pg.goBack(); await pg.waitForTimeout(600); ok(await pg.locator("#mx-bg").isHidden() && pg.url().endsWith("workspace.html"), `${name}: Back closes the layer and stays in the app`);
+      const db = await pg.locator(".run .dlbar").first().boundingBox(); ok(db && db.x >= 0 && db.x + db.width <= vw + 1, `${name}: the download bar fits the screen`);
+      await pg.locator(".run .dlbar").first().scrollIntoViewIfNeeded(); await pg.screenshot({ path: `${OUT}/downloads-${name}.png` });
       await b.close(); }
   } catch (e) { fails.push("crashed: " + e.message); console.log("CRASH", e.message); }
   ok(errors.length === 0, "no page errors: " + errors.join(" | "));

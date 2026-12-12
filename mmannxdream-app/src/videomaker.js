@@ -201,7 +201,7 @@
         if (wk) { wk.onmessage = () => { if (document.hidden || performance.now() - lastStep > 120) step(); }; wk.onerror = () => {}; } })
         .finally(() => { offPause(); offClock(); if (wk) wk.terminate(); if (rec.state !== "inactive") rec.stop(); });
       await stopped;
-      const type = (mt || "video/webm").split(";")[0]; return { blob: new Blob(chunks, { type }), mime: type, ext: type.includes("mp4") ? "mp4" : "webm", seconds: total };
+      const type = (mt || "video/webm").split(";")[0]; return { blob: new Blob(chunks, { type }), mime: type, ext: type.includes("mp4") ? "mp4" : "webm", seconds: total, w: W, h: H };
     } finally { try { ac.close(); } catch (e) {} if (world3d) world3d.dispose(); for (const m of media) { if (m.kind === "video") { m.el.pause(); m.el.removeAttribute("src"); try { m.el.load(); } catch (e) {} } setTimeout(() => URL.revokeObjectURL(m.url), 1000); } }
   }
   window.MXMake = { render, canRecord, cleanHead };

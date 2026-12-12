@@ -41,6 +41,21 @@ ipcMain.handle("tts:start", (e) => { if (!fromApp(e)) throw new Error("Not allow
 app.on("will-quit", () => tts.stopServer());
 app.on("will-quit", () => { try { for (const d of fs.readdirSync(require("node:os").tmpdir())) if (d.startsWith("mx-yt-")) ytdl.cleanup(require("node:path").join(require("node:os").tmpdir(), d)); } catch (err) {} });
 
+// Batch downloads: a native background job (ffmpeg + ZIP) in a private temp folder, saved to Downloads.
+const exporter = require("./exporter");
+const deny = (e) => { if (!fromApp(e)) throw new Error("Not allowed."); };
+ipcMain.handle("exp:check", (e) => { deny(e); return exporter.check(); });
+ipcMain.handle("exp:begin", (e, id) => { deny(e); return exporter.begin(String(id)); });
+ipcMain.handle("exp:put", (e, id, name, bytes, append) => { deny(e); return exporter.put(String(id), String(name), bytes, !!append); });
+ipcMain.handle("exp:convert", (e, id, inName, outName, short, seconds) => { deny(e); const wc = e.sender;
+  return exporter.convert(String(id), String(inName), String(outName), Math.max(0, Math.min(4320, Number(short) || 0)), Number(seconds) || 0, (f) => { try { wc.send("exp:progress", String(id), String(outName), f); } catch (er) {} }); });
+ipcMain.handle("exp:zip", (e, id, names, zipName) => { deny(e); const wc = e.sender; return exporter.zip(String(id), (names || []).map(String), String(zipName), app.getPath("downloads"), (f) => { try { wc.send("exp:progress", String(id), "zip", f); } catch (er) {} }); });
+ipcMain.handle("exp:save", (e, id, name, asName) => { deny(e); return exporter.save(String(id), String(name), String(asName), app.getPath("downloads")); });
+ipcMain.handle("exp:cancel", (e, id) => { deny(e); exporter.cancel(String(id)); });
+ipcMain.handle("exp:end", (e, id) => { deny(e); return exporter.end(String(id)); });
+ipcMain.handle("exp:reveal", (e, p) => { deny(e); const f = String(p); if (f.startsWith(app.getPath("downloads"))) shell.showItemInFolder(f); });
+
+app.whenReady().then(() => exporter.sweep());
 app.whenReady().then(() => {
   // Only the bundled pages may ask for the microphone (voice prompts) and clipboard; nothing else is granted.
   const local = (wc, origin) => (origin || (wc && wc.getURL()) || "").startsWith("file:");

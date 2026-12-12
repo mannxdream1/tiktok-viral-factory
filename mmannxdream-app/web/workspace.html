@@ -19,6 +19,7 @@
 <script src="animkit.js"></script>
 <script src="voice.js"></script>
 <script src="filters.js"></script>
+<script src="exporter.js"></script>
 <script src="videomaker.js"></script>
 <style>
 :root{--bg:#05020c;--panel:rgba(16,9,34,.78);--panel2:rgba(24,14,48,.9);--line:rgba(170,140,255,.28);--line2:rgba(170,140,255,.5);
@@ -162,7 +163,23 @@ dialog.gal{width:min(1120px,calc(100vw - 24px));max-height:calc(100vh - 24px);ba
 .clip .qc{font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px solid}.clip .qc.ok{color:var(--ok);border-color:rgba(94,240,168,.4)}.clip .qc.warn{color:var(--warn);border-color:rgba(255,198,92,.45)}
 .make{margin:4px 18px 14px;padding:12px 14px;border-radius:16px;border:1px solid rgba(63,224,255,.35);background:linear-gradient(135deg,rgba(155,107,255,.12),rgba(63,224,255,.06));display:flex;flex-direction:column;gap:8px}
 .make .mk-h{display:flex;align-items:center;gap:6px}.make .mk-h b{font-size:15px}
-.made{display:flex;flex-direction:column;gap:6px}.mrow{display:grid;grid-template-columns:minmax(0,1fr) 1.2fr auto auto;gap:8px;align-items:center;font-size:12.5px}
+.made{display:flex;flex-direction:column;gap:6px}
+.dlbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:14px 0 8px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:rgba(20,10,44,.55)}
+.dlbar .all{display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:13px;cursor:pointer}.dlbar .cnt{color:var(--dim);font-size:13px}.dlbar .sp{flex:1}
+.dlbar select{border-radius:10px;border:1px solid var(--line);background:#120a28;color:var(--txt);padding:6px 8px;font:inherit;font-size:13px}
+.dlbar .btn{font-size:13px}.dlbar .btn[disabled]{opacity:.45;cursor:not-allowed}
+.vrow{display:grid;grid-template-columns:auto 72px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid rgba(180,150,255,.16);border-radius:12px;background:rgba(14,7,30,.45)}
+.vrow.sel{border-color:rgba(63,224,255,.55);background:rgba(63,224,255,.06)}.vrow input[type=checkbox]{width:18px;height:18px;accent-color:#3fe0ff}
+.vrow .th{width:72px;height:44px;border-radius:8px;background:#0b0618 center/cover no-repeat;display:grid;place-items:center;font-size:18px;overflow:hidden}.vrow .th img{width:100%;height:100%;object-fit:cover}
+.vrow .inf{min-width:0}.vrow .inf b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vrow .inf small{display:block;color:var(--dim);font-size:11.5px;margin-top:2px}
+.vrow .pb{height:4px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:5px}.vrow .pb i{display:block;height:100%;background:linear-gradient(90deg,var(--vio),var(--cyan))}
+.vst{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap;background:rgba(155,107,255,.18);color:#d6c2ff}.vst.ready{background:rgba(74,222,128,.15);color:#86efac}.vst.making{background:rgba(63,224,255,.15);color:#7fe9ff}.vst.failed{background:rgba(255,107,107,.15);color:#ffa3a3}.vst.none{background:rgba(255,255,255,.07);color:var(--dim)}
+.vrow .acts{display:flex;gap:6px}.vrow .acts .btn{padding:4px 10px;font-size:12px}
+.dlprog{margin-top:10px;padding:10px 12px;border:1px solid rgba(63,224,255,.35);border-radius:14px;background:rgba(63,224,255,.05);font-size:13px}
+.dlprog .bar{height:6px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin:8px 0 6px}.dlprog .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--vio),var(--cyan));transition:width .3s}
+.dlprog .its{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.dlprog .its span{font-size:11.5px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--dim)}.dlprog .its span.done{color:#86efac}.dlprog .its span.failed{color:#ffa3a3}.dlprog .its span.converting,.dlprog .its span.packing{color:#7fe9ff}
+.dlprog .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.dlprog .err{color:#ffb4b4}
+@media (max-width:620px){.vrow{grid-template-columns:auto 60px minmax(0,1fr) auto}.vrow .th{width:60px;height:38px}.vrow .acts{grid-column:2/-1;justify-content:flex-start}.dlbar .sp{display:none}.dlbar .btn{flex:1 1 auto}}.mrow{display:grid;grid-template-columns:minmax(0,1fr) 1.2fr auto auto;gap:8px;align-items:center;font-size:12.5px}
 .mrow .pb{height:5px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}.mrow .pb i{display:block;height:100%;background:linear-gradient(90deg,var(--vio),var(--cyan))}
 .mrow .btn{padding:4px 10px;font-size:12px}.mrow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ms-list{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}
@@ -960,6 +977,7 @@ function renderRuns() {
   const playing = [...document.querySelectorAll("#runs video")].filter((v) => !v.paused).map((v) => v.id);
   $("#runs").innerHTML = runs.slice().reverse().map((r) => r.kind === "clips" ? `<article class="run" id="run-${r.id}">${clipHTML(r)}</article>` : runHTML(r)).join("");
   for (const id of playing) { const v = document.getElementById(id); if (v) v.play().catch(() => {}); }
+  for (const r of runs) if (r.kind !== "clips" && typeof wantThumbs === "function") { wantThumbs(r); syncDl(r); }
 }
 function stepHTML(run, s) {
   const a = TEAM.find((t) => t.id === s.id) || { icon: "•", name: s.id };
@@ -1157,8 +1175,7 @@ function makeHTML(run) {
       <button type="button" class="btn" data-addmedia="${run.id}">Add pictures or clips${media.length ? ` (${media.length})` : ""}</button>
       ${busyHere ? `<button type="button" class="btn" data-pausemake="${run.id}">${pausedHere ? "▶ Resume" : "⏸ Pause"}</button><button type="button" class="btn pri" data-stopmake="${run.id}">Stop</button>` : queuedHere ? `<button type="button" class="btn" disabled>Queued: starts after the current video</button><button type="button" class="btn" data-stopmake="${run.id}">Cancel</button>` : `<button type="button" class="btn pri" data-make="${run.id}" ${MXMake.canRecord() ? "" : "disabled"}>Make ${vars.length} video${vars.length === 1 ? "" : "s"}</button>`}
       ${vars.some((v, k) => madeOut.get(run.id + ":" + k)) ? `<button type="button" class="btn" data-watchmade="${run.id}">▶ Watch</button>` : ""}<button type="button" class="btn" data-newprompt="1">✎ New prompt</button></div>
-    <div class="made">${vars.map((v, k) => { const o = madeOut.get(run.id + ":" + k); const secs = Math.round(Math.max(0, ...(v.segments || []).map((x) => +x.end_sec || 0)));
-      return `<div class="mrow"><span>${esc(v.title || "Video " + (k + 1))} · ${secs} s</span><div class="pb"><i id="mk-p-${run.id}-${k}" style="width:${o ? 100 : 0}%"></i></div>${o ? `<button type="button" class="btn" data-watchmade="${run.id}" data-k="${k}">▶</button><button type="button" class="btn" data-savemade="${run.id}" data-k="${k}">Save</button>` : ""}</div>`; }).join("")}</div>`}
+    ${dlHTML(run, vars)}`}
   </div>`;
 }
 // ---------- music for made videos: generated genres, your own track, or free music found online ----------
@@ -1262,6 +1279,169 @@ function filterHTML(run) {
 $("#runs").addEventListener("change", (e) => { const t = e.target; const id = t.dataset.mkfilter || t.dataset.mkcap; if (!id) return; e.stopPropagation(); const run = runs.find((r) => r.id === id); if (!run) return;
   run.make = { ...(run.make || { music: true, captions: true }), [t.dataset.mkfilter ? "filter" : "cap"]: t.value }; saveRuns(); renderRuns(); }, true);
 $("#runs").addEventListener("input", (e) => { const t = e.target; if (!t.dataset.mkfk) return; const run = runs.find((r) => r.id === t.dataset.mkfk); if (run) { run.make = { ...(run.make || { music: true, captions: true }), fk: +t.value }; saveRuns(); } });
+
+// ---------- batch downloads: pick finished videos, a resolution, and download them (one file, or a ZIP) ----------
+const dlPick = new Map();    // run id -> Set of picked video numbers
+const dlJobs = new Map();    // run id -> { task, id, res, label, items:[{k,name,status,p,error}], p, phase, result, error }
+let dlCaps = null; MXExport.caps().then((c) => { dlCaps = c; renderRuns(); });
+const dlRes = () => LS.get("dlres", "original");
+const pad2 = (k) => String(k + 1).padStart(2, "0");
+const fmtSize = (n) => n >= 1073741824 ? (n / 1073741824).toFixed(2) + " GB" : n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+const fmtDur = (s) => { s = Math.round(s || 0); return s >= 60 ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : s + " s"; };
+function vidState(run, k) {
+  const o = madeOut.get(run.id + ":" + k); if (o) return { s: "ready", label: "Ready", o };
+  if (makeCtl && makeCtl.run === run && makeCtl.k === k) return { s: "making", label: `Making ${Math.round((makeCtl.kp || 0) * 100)}%` };
+  const q = makeQ.get(run.id); if ((q && q.todo && q.todo.includes(k)) || (makeCtl && makeCtl.run === run && makeCtl.todo.includes(k))) return { s: "making", label: "Waiting to be made" };
+  const err = (makeErr.get(run.id) || {})[k]; if (err) return { s: "failed", label: "Failed", err };
+  return { s: "none", label: "Not made yet" };
+}
+const readyKs = (run, vars) => vars.map((v, k) => k).filter((k) => madeOut.get(run.id + ":" + k));
+function pickOf(run, vars) { const ready = new Set(readyKs(run, vars)); let p = dlPick.get(run.id); if (!p) { p = new Set(); dlPick.set(run.id, p); } for (const k of [...p]) if (!ready.has(k)) p.delete(k); return p; }
+function dlHTML(run, vars) {
+  const ready = readyKs(run, vars); const pick = pickOf(run, vars); const job = dlJobs.get(run.id); const busy = job && job.task && MXTasks.ACTIVE.has(job.task.state);
+  const res = dlRes(); const c = dlCaps;
+  const opts = MXExport.TARGETS.map((t) => { const okRes = !c || c[t.id]; const sz = ready.length ? (() => { const o = madeOut.get(run.id + ":" + ready[0]); const d = MXExport.dims(o.w, o.h, t.short); return d.w ? ` (${d.w}×${d.h})` : ""; })() : "";
+    return `<option value="${t.id}" ${t.id === res ? "selected" : ""} ${okRes ? "" : "disabled"} title="${esc((c && c.why[t.id]) || "")}">${t.id === "original" ? "Original quality" : t.label}${sz}${okRes ? "" : " · not on this device"}</option>`; }).join("");
+  const all = ready.length && pick.size === ready.length;
+  const rows = vars.map((v, k) => { const st = vidState(run, k); const o = st.o; const on = pick.has(k);
+    const name = `video_${pad2(k)}`; const secs = o ? o.seconds : Math.max(0, ...(v.segments || []).map((x) => +x.end_sec || 0));
+    const meta = o ? [fmtDur(secs), (o.ext || "").toUpperCase(), o.w ? `${o.w}×${o.h}` : "", fmtSize(o.blob.size)].filter(Boolean).join(" · ") : [fmtDur(secs), st.err ? st.err : ""].filter(Boolean).join(" · ");
+    return `<div class="vrow${on ? " sel" : ""}" data-vk="${k}">
+      <input type="checkbox" data-dlpick="${run.id}" data-k="${k}" ${on ? "checked" : ""} ${o ? "" : "disabled"} aria-label="Select ${esc(name)}${o ? "" : " (not ready)"}">
+      <div class="th" id="th-${run.id}-${k}" aria-hidden="true">${o && o.thumb ? `<img src="${esc(o.thumb)}" alt="">` : st.s === "failed" ? "⚠️" : st.s === "making" ? "⏳" : o ? "🎬" : "·"}</div>
+      <div class="inf"><b title="${esc(v.title || "")}">${esc(name)}${v.title && !/^video\s*\d*$/i.test(v.title) ? " · " + esc(v.title) : ""}</b><small id="mk-m-${run.id}-${k}">${esc(meta)}</small>${st.s === "making" ? `<div class="pb"><i id="mk-p-${run.id}-${k}" style="width:${makeCtl && makeCtl.k === k ? Math.round((makeCtl.kp || 0) * 100) : 0}%"></i></div>` : ""}</div>
+      <span class="vst ${st.s}" id="mk-s-${run.id}-${k}">${esc(st.label)}</span>
+      <div class="acts">${o ? `<button type="button" class="btn" data-watchmade="${run.id}" data-k="${k}" aria-label="Watch ${esc(name)}">▶</button><button type="button" class="btn" data-savemade="${run.id}" data-k="${k}">Save</button>` : ""}</div></div>`; }).join("");
+  const bar = `<div class="dlbar" role="group" aria-label="Download videos">
+      <label class="all"><input type="checkbox" data-dlall-pick="${run.id}" ${all ? "checked" : ""} ${ready.length ? "" : "disabled"}> Select all</label>
+      <span class="cnt" id="dl-cnt-${run.id}">Selected: ${pick.size} of ${ready.length} ready${vars.length > ready.length ? ` · ${vars.length - ready.length} not ready` : ""}</span><span class="sp"></span>
+      <label class="cnt">Resolution <select data-dlres="${run.id}" aria-label="Download resolution">${opts}</select></label>
+      <button type="button" class="btn pri" data-dlsel="${run.id}" ${pick.size && !busy ? "" : "disabled"}>⬇ Download selected${pick.size ? ` (${pick.size})` : ""}</button>
+      <button type="button" class="btn" data-dlallbtn="${run.id}" ${ready.length && !busy ? "" : "disabled"}>Download all${ready.length ? ` (${ready.length})` : ""}</button></div>`;
+  return bar + `<div class="made">${rows}</div>` + dlProgHTML(run);
+}
+function dlProgHTML(run) {
+  const j = dlJobs.get(run.id); if (!j) return "";
+  const st = j.task ? j.task.state : j.phase; const active = MXTasks.ACTIVE.has(st); const pct = Math.round((j.p || 0) * 100);
+  const head = active ? `📦 Preparing ${j.items.length} video${j.items.length === 1 ? "" : "s"} · ${esc(j.label)}` : st === "done" ? `✅ Ready: ${esc(j.result ? j.result.name : "")}${j.result && j.result.size ? " · " + fmtSize(j.result.size) : ""}` : st === "cancelled" ? "Download cancelled." : `⚠️ The download couldn't be prepared.`;
+  const its = j.items.map((it) => `<span class="${it.status}">${esc(it.name || "video_" + pad2(it.k))} · ${it.status === "converting" ? Math.round(it.p * 100) + "%" : it.status === "done" ? "✓" : it.status === "failed" ? "failed" : it.status === "packing" ? "packing" : "waiting"}</span>`).join("");
+  const again = st === "done" && j.result && (j.result.blob || j.result.path);
+  return `<div class="dlprog" id="dl-prog-${run.id}" role="status" aria-live="polite"><b id="dl-head-${run.id}">${head}</b>
+    ${active ? `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Download progress"><i id="dl-bar-${run.id}" style="width:${pct}%"></i></div><div class="dim" id="dl-stage-${run.id}">${esc(j.stage || "Getting ready…")}</div>` : ""}
+    ${j.items.length > 1 || active ? `<div class="its" id="dl-its-${run.id}">${its}</div>` : ""}
+    ${j.error && !active && st !== "cancelled" ? `<p class="err">${esc(j.error)}</p>` : ""}
+    <div class="row">${active ? `${j.task && j.task.canPause ? `<button type="button" class="btn" data-dlpause="${run.id}">${j.task.paused ? "▶ Resume" : "⏸ Pause"}</button>` : ""}<button type="button" class="btn" data-dlcancel="${run.id}">Cancel</button>`
+      : `${again ? `<button type="button" class="btn pri" data-dlagain="${run.id}">${j.result.path ? "Show in folder" : "⬇ Download again"}</button><span class="dim">${j.result.path ? "Saved in your Downloads folder." : "Kept on this device for 24 hours."}</span>` : ""}${st === "failed" || st === "cancelled" ? `<button type="button" class="btn pri" data-dlretry="${run.id}">Retry</button>` : ""}<button type="button" class="btn" data-dlclose="${run.id}">Dismiss</button>`}</div></div>`;
+}
+function paintDl(run) {   // progress updates without redrawing the card (keeps checkboxes and scrolling steady)
+  const j = dlJobs.get(run.id); if (!j) return; const pct = Math.round((j.p || 0) * 100);
+  const b = $("#dl-bar-" + run.id); if (b) { b.style.width = pct + "%"; b.parentElement.setAttribute("aria-valuenow", pct); }
+  const sg = $("#dl-stage-" + run.id); if (sg) sg.textContent = j.stage || "";
+  const its = $("#dl-its-" + run.id); if (its) its.innerHTML = j.items.map((it) => `<span class="${it.status}">${esc(it.name || "video_" + pad2(it.k))} · ${it.status === "converting" ? Math.round(it.p * 100) + "%" : it.status === "done" ? "✓" : it.status === "failed" ? "failed" : it.status === "packing" ? "packing" : "waiting"}</span>`).join("");
+}
+function syncDl(run) {   // selection changed: counts, Select all and buttons, without redrawing
+  const vars = variationsOf(run); const ready = readyKs(run, vars); const pick = pickOf(run, vars); const j = dlJobs.get(run.id); const busy = j && j.task && MXTasks.ACTIVE.has(j.task.state);
+  const cnt = $("#dl-cnt-" + run.id); if (cnt) cnt.textContent = `Selected: ${pick.size} of ${ready.length} ready${vars.length > ready.length ? ` · ${vars.length - ready.length} not ready` : ""}`;
+  const all = $(`[data-dlall-pick="${run.id}"]`); if (all) { all.checked = !!ready.length && pick.size === ready.length; all.indeterminate = pick.size > 0 && pick.size < ready.length; }
+  const sel = $(`[data-dlsel="${run.id}"]`); if (sel) { sel.disabled = !pick.size || busy; sel.textContent = `⬇ Download selected${pick.size ? ` (${pick.size})` : ""}`; }
+  document.querySelectorAll(`#run-${run.id} .vrow`).forEach((r) => r.classList.toggle("sel", pick.has(+r.dataset.vk)));
+}
+// thumbnails: one frame from each finished video, made one at a time
+const thumbQ = []; let thumbBusy = false;
+function wantThumbs(run) { for (const k of readyKs(run, variationsOf(run))) { const o = madeOut.get(run.id + ":" + k); if (o && !o.thumb && !o.thumbing) { o.thumbing = true; thumbQ.push([run, k, o]); } } pumpThumbs(); }
+async function pumpThumbs() {
+  if (thumbBusy || !thumbQ.length) return; thumbBusy = true; const [run, k, o] = thumbQ.shift();
+  try { const v = document.createElement("video"); v.muted = true; v.preload = "auto"; v.src = o.url;
+    await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = no; setTimeout(no, 8000); });
+    if (!o.w && v.videoWidth) { o.w = v.videoWidth; o.h = v.videoHeight; }
+    v.currentTime = Math.min(1, (o.seconds || 2) / 3); await new Promise((ok) => { v.onseeked = ok; setTimeout(ok, 3000); });
+    const c = document.createElement("canvas"); c.width = 144; c.height = 88; const g = c.getContext("2d"); const sc = Math.max(c.width / v.videoWidth, c.height / v.videoHeight);
+    g.drawImage(v, (c.width - v.videoWidth * sc) / 2, (c.height - v.videoHeight * sc) / 2, v.videoWidth * sc, v.videoHeight * sc); o.thumb = c.toDataURL("image/jpeg", 0.7);
+    v.removeAttribute("src"); v.load();
+    const th = $(`#th-${run.id}-${k}`); if (th) th.innerHTML = `<img src="${o.thumb}" alt="">`;
+    const m = $(`#mk-m-${run.id}-${k}`); if (m) m.textContent = [fmtDur(o.seconds), (o.ext || "").toUpperCase(), o.w ? `${o.w}×${o.h}` : "", fmtSize(o.blob.size)].filter(Boolean).join(" · ");
+  } catch (e) {} finally { thumbBusy = false; setTimeout(pumpThumbs, 30); }
+}
+// hand the file over. In a browser the download starts at once and the task is finished; the copy in My downloads follows.
+// On Android the file is written to Downloads first, so a failure there is reported.
+function deliver(blob, name) { const p = MXLib.saveToDevice(blob, name, { from: "workspace" }, toast); if (window.MXNative) return p; p.catch((e) => toast("Couldn't save " + name + ": " + e.message)); return Promise.resolve(); }
+// the batch job: convert each picked video, then one file or a ZIP; a background task you can leave, pause, cancel and retry
+async function startDownload(run, ks, resId, opt) {
+  opt = opt || {};
+  if (MXTasks.busyWith("export", run.id)) { toast("These videos are already being prepared. See the progress below."); return; }
+  const items = ks.map((k) => ({ k, o: madeOut.get(run.id + ":" + k) })).filter((x) => x.o).sort((a, b) => a.k - b.k);
+  if (!items.length) { toast("Pick at least one finished video."); return; }
+  const caps = dlCaps || await MXExport.caps(); const T = MXExport.TARGETS.find((t) => t.id === resId) || MXExport.TARGETS[0];
+  if (!caps[T.id]) { toast(caps.why[T.id] || `${T.label} isn't available on this device.`); return; }
+  const needs = (o) => T.short > 0 && Math.min(o.w || 0, o.h || 0) !== T.short; const convert = items.some((x) => needs(x.o));
+  const nat = caps.native && window.MXDesktop && window.MXDesktop.expBegin;
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const task = MXTasks.create({ kind: "export", ref: run.id, lane: convert && !nat ? "render" : "", canPause: convert && !nat, icon: "📦", title: `Download ${items.length} video${items.length === 1 ? "" : "s"} · ${T.id === "original" ? "Original" : T.label}`,
+    stage: "Getting ready", replaces: opt.replaces, data: { ks: items.map((x) => x.k), res: T.id } });
+  const j = { task, id, res: T.id, label: T.id === "original" ? "Original quality" : T.label, items: items.map((x) => ({ k: x.k, name: "", status: "waiting", p: 0, error: "" })), p: 0, phase: "waiting", result: null, error: "", stage: "" };
+  dlJobs.set(run.id, j); renderRuns();
+  const set = (p, stage) => { j.p = p; if (stage) j.stage = stage; task.update({ progress: p, stage: j.stage }); paintDl(run); };
+  const out = []; const n = items.length; const share = n > 1 ? 0.88 : 0.98;   // the rest of the bar is packing the ZIP
+  let natBegun = false; const onAbort = () => { if (nat) window.MXDesktop.expCancel(id); }; task.signal.addEventListener("abort", onAbort);
+  try {
+    await task.turn(); task.onPause(() => renderRuns());
+    if (opt.resumed && convert && !nat && !(await MXTasks.audioAllowed())) await task.ask("Tap Continue to prepare your download. This browser needs one tap before it can record sound.", "Continue");
+    if (nat) { await window.MXDesktop.expBegin(id); natBegun = true; }
+    for (let i = 0; i < n; i++) {
+      await task.gate(); const it = j.items[i]; const { k, o } = items[i]; const conv = needs(o); it.status = "converting"; renderRuns();
+      const tag = T.short ? T.tag : "original"; const stage = `${conv ? `Converting to ${T.label}` : "Preparing"}: video ${i + 1} of ${n}`;
+      const prog = (f) => { it.p = f; set(((i + f) / n) * share, stage); };
+      prog(0);
+      if (nat) { const name = `video_${pad2(k)}_${tag}.${o.ext}`; it.name = name;
+        if (conv) { const inName = `in_${pad2(k)}.${o.ext}`; await MXExport.native.put(id, inName, o.blob, task.signal, (f) => prog(f * 0.15)); await MXExport.native.convert(id, inName, name, T.short, o.seconds, (f) => prog(0.15 + f * 0.85)); }
+        else await MXExport.native.put(id, name, o.blob, task.signal, prog);
+        out.push({ name }); }
+      else { const r = conv ? await MXExport.convertHere(o, T.short, task, prog, task.signal) : { blob: o.blob, ext: o.ext };
+        const name = `video_${pad2(k)}_${tag}.${r.ext}`; it.name = name; out.push({ name, blob: r.blob }); }
+      it.status = "done"; it.p = 1; prog(1);
+    }
+    await task.gate();
+    const base = (slug(run.prompt.split("\n")[0]) || "videos").slice(0, 40); const tag = T.short ? T.tag : "original";
+    if (n === 1) {
+      set(share, "Saving the file");
+      if (nat) { const r = await window.MXDesktop.expSave(id, out[0].name, out[0].name); j.result = { path: r.path, name: out[0].name, size: r.size }; toast("Saved to your Downloads folder: " + out[0].name); }
+      else { await deliver(out[0].blob, out[0].name); j.result = { blob: out[0].blob, name: out[0].name, size: out[0].blob.size }; }
+    } else {
+      const zipName = `${base}_${n}-videos_${tag}.zip`; j.items.forEach((it) => (it.status = "packing")); renderRuns();
+      if (nat) { const off = window.MXDesktop.onExpProgress((jid, nm, f) => { if (jid === id && nm === "zip") set(share + (1 - share) * f, "Packing the ZIP"); });
+        try { const r = await window.MXDesktop.expZip(id, out.map((x) => x.name), zipName); j.result = { path: r.path, name: zipName, size: r.size }; } finally { off(); }
+        toast("Saved to your Downloads folder: " + zipName); }
+      else { const blob = await MXExport.zip(out, (f) => set(share + (1 - share) * f, "Packing the ZIP"), task.signal); j.result = { blob, name: zipName, size: blob.size };
+        await deliver(blob, zipName); }
+      j.items.forEach((it) => (it.status = "done"));
+    }
+    if (j.result && j.result.blob) MXTasks.store.put("tmp:export:" + run.id, { blob: j.result.blob, name: j.result.name, size: j.result.size, created: Date.now() }).catch(() => {});
+    set(1, "Done"); j.phase = "done"; task.done({ msg: j.result.name });
+  } catch (e) {
+    const stop = task.signal.aborted || e.cancelled; j.items.forEach((it) => { if (it.status !== "done") it.status = stop ? "waiting" : "failed"; });
+    j.error = stop ? "" : (e && e.message) || "Something went wrong."; if (!stop && /quota|space/i.test(j.error)) j.error += " Free some space, or download fewer videos at a time.";
+    task.settle(e); toast(stop ? "Download cancelled. Nothing was saved." : "Couldn't prepare the download: " + j.error);
+  } finally { task.signal.removeEventListener("abort", onAbort); if (natBegun) window.MXDesktop.expEnd(id); renderRuns(); }
+}
+MXTasks.register("export", { retry: (t) => { const run = runs.find((r) => r.id === t.ref); if (run && t.data) startDownload(run, t.data.ks, t.data.res, { replaces: t.id, resumed: true }); },
+  resume: (t) => { const run = runs.find((r) => r.id === t.ref); if (run && t.data) startDownload(run, t.data.ks, t.data.res, { replaces: t.id, resumed: true }); } });
+$("#runs").addEventListener("change", (e) => { const t = e.target;
+  if (t.dataset.dlpick) { const run = runs.find((r) => r.id === t.dataset.dlpick); if (!run) return; const p = pickOf(run, variationsOf(run)); if (t.checked) p.add(+t.dataset.k); else p.delete(+t.dataset.k); syncDl(run); }
+  else if (t.dataset.dlallPick) { const run = runs.find((r) => r.id === t.dataset.dlallPick); if (!run) return; const p = pickOf(run, variationsOf(run)); p.clear(); if (t.checked) readyKs(run, variationsOf(run)).forEach((k) => p.add(k));
+    document.querySelectorAll(`#run-${run.id} [data-dlpick]`).forEach((c) => { c.checked = p.has(+c.dataset.k); }); syncDl(run); }
+  else if (t.dataset.dlres) { LS.set("dlres", t.value); }
+});
+$("#runs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const d = b.dataset; const id = d.dlsel || d.dlallbtn || d.dlcancel || d.dlpause || d.dlretry || d.dlagain || d.dlclose; if (!id) return;
+  e.stopPropagation(); const run = runs.find((r) => r.id === id); if (!run) return; const j = dlJobs.get(run.id);
+  if (d.dlsel || d.dlallbtn) { if (j && j.task && MXTasks.ACTIVE.has(j.task.state)) return; b.disabled = true;   // one click = one download
+    const vars = variationsOf(run); const ks = d.dlsel ? [...pickOf(run, vars)] : readyKs(run, vars); if (d.dlallbtn && ks.length < vars.length) toast(`${vars.length - ks.length} video${vars.length - ks.length === 1 ? " isn't" : "s aren't"} ready yet, so ${ks.length === 1 ? "it's" : "they're"} not included.`);
+    startDownload(run, ks, $(`[data-dlres="${run.id}"]`).value || dlRes()); }
+  else if (d.dlcancel) { if (j && j.task && !justStarted(j.task)) j.task.cancel(); }
+  else if (d.dlpause) { if (j && j.task && !justStarted(j.task)) { if (j.task.paused) j.task.resume(); else j.task.pause(); renderRuns(); } }
+  else if (d.dlretry) { if (j && j.task) startDownload(run, j.items.map((x) => x.k), j.res, { replaces: j.task._rec ? j.task._rec.id : j.task.id }); }
+  else if (d.dlagain) { if (j && j.result) { if (j.result.path) window.MXDesktop.expReveal(j.result.path); else MXLib.saveToDevice(j.result.blob, j.result.name, { from: "workspace" }, toast).catch((er) => toast("Couldn't save: " + er.message)); } }
+  else if (d.dlclose) { dlJobs.delete(run.id); renderRuns(); }
+}, true);
 
 // ---------- headline: auto, my own words, or none ----------
 function autoHead(run) { const v = variationsOf(run)[0]; const sg = v && (v.segments || [])[0]; return MXMake.cleanHead(sg && sg.on_screen_text) || (sg && sg.on_screen_text ? MXMake.cleanHead(v.title) : ""); }
@@ -1473,24 +1653,26 @@ function madeItems(run) {
     caption: ((j.seo && j.seo.caption) || "") + (musicSel(run) === "track" && runMusic.get(run.id) && runMusic.get(run.id).credit ? "\n" + runMusic.get(run.id).credit : ""), hashtags: (j.seo && j.seo.hashtags) || [], meta: `${Math.round(o.seconds)} s · ${run.opts.aspect}`, name: `${base}-video-${k + 1}.${o.ext}` }));
 }
 const makeQ = new Map();   // run id -> task waiting for its turn
+const makeErr = new Map(); // run id -> { k: error } videos that failed to make
 // a double click on Make lands its 2nd click on the Pause/Stop button that replaced it: ignore those for a moment
 const justStarted = (t) => Date.now() - (t._rec.created || 0) < 1200;
-async function keepOut(key, o) { try { await MXTasks.store.put(key, { blob: o.blob, ext: o.ext, seconds: o.seconds, mime: o.mime }); } catch (e) { if (MXTasks.isQuota(e)) toast("This device is out of storage space: save the video now, it won't be kept after a reload."); } }
+async function keepOut(key, o) { try { await MXTasks.store.put(key, { blob: o.blob, ext: o.ext, seconds: o.seconds, mime: o.mime, w: o.w, h: o.h }); } catch (e) { if (MXTasks.isQuota(e)) toast("This device is out of storage space: save the video now, it won't be kept after a reload."); } }
 async function makeVideos(run, opt) {
   opt = opt || {}; const vars = variationsOf(run); if (!vars.length) return;
   if (MXTasks.busyWith("make", run.id)) { toast("These videos are already being made. See the task list (bottom right)."); return; }
   if (voiceSel(run) !== "none") { if (voiceList === null) await loadVoices(); if (!(voiceList || []).length) { toast("No voices found. Set up voices or pick “No voice”."); openVoiceSetup(); return; } }
   const todo = vars.map((v, k) => k).filter((k) => !opt.missing || !madeOut.get(run.id + ":" + k)); if (!todo.length) return;
   const name = (vars[0].title && !/^(video|variation|version)\s*\w?\d*$/i.test(vars[0].title.trim()) ? vars[0].title : run.prompt.split("\n")[0]).slice(0, 60);
+  makeErr.set(run.id, Object.fromEntries(Object.entries(makeErr.get(run.id) || {}).filter(([k]) => !todo.includes(+k))));
   const task = MXTasks.create({ kind: "make", ref: run.id, lane: "render", canPause: true, icon: "🎬", title: (todo.length > 1 ? todo.length + " videos · " : "") + name, stage: "Waiting to start", replaces: opt.replaces });
-  makeQ.set(run.id, task); renderRuns();
+  task.todo = todo; makeQ.set(run.id, task); renderRuns();
   let done = 0, failed = 0, lastErr = null;
   try {
-    await task.turn(); makeQ.delete(run.id); makeCtl = { run, task, prog: 0 }; renderRuns();
+    await task.turn(); makeQ.delete(run.id); makeCtl = { run, task, prog: 0, todo, k: null, kp: 0 }; renderRuns();
     task.onPause(() => renderRuns());
     if (opt.resumed && !(await MXTasks.audioAllowed())) await task.ask("Tap Continue to keep making your video. This browser needs one tap before it can record sound.", "Continue");
     for (let j = 0; j < todo.length; j++) {
-      const k = todo[j]; await task.gate();
+      const k = todo[j]; await task.gate(); makeCtl.k = k; makeCtl.kp = 0; renderRuns();
       const mk = run.make || {}; const media = runMedia.get(run.id) || []; const j0 = extractJSON(run) || {};
       const base = todo.length > 1 ? `Video ${j + 1} of ${todo.length}` : "Recording"; task.update({ stage: base, progress: j / todo.length });
       try { const r = await MXMake.render(vars[k], { task, aspect: run.opts.aspect, res: run.opts.res, style: run.opts.style, type: run.opts.type, prompt: run.prompt, cast: (j0.cast || []).filter((c) => c && MXAnim.KINDS[c.kind]),
@@ -1498,10 +1680,10 @@ async function makeVideos(run, opt) {
         voice: voiceOpts(run),
         music: (() => { const sel = musicSel(run), vol = mk.vol ?? 0.8; return sel === "none" ? { mode: "none" } : sel === "track" ? { mode: "track", track: runMusic.get(run.id).blob, volume: vol } : { mode: "genre", genre: sel, volume: vol }; })() },
           (f, msg) => { const p = (j + f) / todo.length; if (makeCtl) makeCtl.prog = p; task.update({ progress: p, stage: base + (msg ? " · " + msg : "") });
-            const b = $(`#mk-p-${run.id}-${k}`); if (!b) return; b.style.width = Math.round(f * 100) + "%"; const lab = b.parentElement.previousElementSibling; if (lab) { if (!lab.dataset.base) lab.dataset.base = lab.textContent; lab.textContent = msg ? lab.dataset.base + " · " + msg : lab.dataset.base; } }, task.signal);
+            if (makeCtl) makeCtl.kp = f; const b = $(`#mk-p-${run.id}-${k}`); if (b) b.style.width = Math.round(f * 100) + "%"; const st = $(`#mk-s-${run.id}-${k}`); if (st) st.textContent = `Making ${Math.round(f * 100)}%`; }, task.signal);
         const prev = madeOut.get(run.id + ":" + k); if (prev) URL.revokeObjectURL(prev.url);
         madeOut.set(run.id + ":" + k, { ...r, url: URL.createObjectURL(r.blob) }); keepOut(`out:make:${run.id}:${k}`, r); done++; renderRuns();
-      } catch (e) { if (task.signal.aborted) break; failed++; lastErr = e; toast("Couldn't make " + (vars[k].title || "the video") + ": " + e.message); }
+      } catch (e) { if (task.signal.aborted) break; failed++; lastErr = e; makeErr.set(run.id, { ...(makeErr.get(run.id) || {}), [k]: e.message }); toast("Couldn't make " + (vars[k].title || "the video") + ": " + e.message); }
     }
   } catch (e) { if (!task.signal.aborted) { failed++; lastErr = e; } }
   finally { makeQ.delete(run.id); if (makeCtl && makeCtl.task === task) makeCtl = null; renderRuns(); }
@@ -1902,7 +2084,7 @@ const jobRunning = () => MXTasks.liveWork();
 function placeDock() { const c = $("#composer"); if (!c) return; const r = c.getBoundingClientRect(); const docked = r.height && r.bottom > innerHeight - 40 && r.top > innerHeight * 0.35;
   document.documentElement.style.setProperty("--mx-dock-b", (docked ? Math.max(14, Math.round(innerHeight - r.top + 10)) : 14) + "px"); }
 try { new ResizeObserver(placeDock).observe($("#composer")); } catch (e) {} addEventListener("resize", placeDock); addEventListener("scroll", placeDock, { passive: true }); placeDock();
-function forget(id) { for (const p of ["in:media:", "in:music:", "in:clipvid:", "in:payload:", "out:make:", "out:clip:"]) MXTasks.store.delPrefix(p + id + (p.startsWith("out:") ? ":" : "")); }
+function forget(id) { MXTasks.store.del("tmp:export:" + id); for (const p of ["in:media:", "in:music:", "in:clipvid:", "in:payload:", "out:make:", "out:clip:"]) MXTasks.store.delPrefix(p + id + (p.startsWith("out:") ? ":" : "")); }
 function openRunTask(t) {
   const run = runs.find((r) => r.id === t.ref); if (!run) { toast("That run was removed."); return; }
   if (t.kind === "make" && t.state === "done") { const items = madeItems(run); if (items.length) { showItems(items, 0); return; } }
@@ -1919,6 +2101,7 @@ function restartTask(t, resumed) {
   else if (t.kind === "make") makeVideos(run, { missing: true, replaces: t.id, resumed });
   else if (t.kind === "find") { if (!clipVideos.get(run.id)) { run.status = "error"; run.error = "Reattach the video to find clips again."; saveRuns(); renderRuns(); MXTasks.control(t.id, "dismiss"); return; } findClips(run, { replaces: t.id }); }
   else if (t.kind === "clips") { if (!clipVideos.get(run.id)) return toast("Reattach the video first, then press Render."); renderClips(run, { missing: true, replaces: t.id, resumed }); }
+  else if (t.kind === "export" && t.data) startDownload(run, t.data.ks, t.data.res, { replaces: t.id, resumed });
 }
 for (const k of ["plan", "make", "find", "clips"]) MXTasks.register(k, { retry: (t) => restartTask(t, true), resume: (t) => restartTask(t, true) });
 async function restoreSaved() {
@@ -1928,13 +2111,17 @@ async function restoreSaved() {
     else if (kind === "payload") { const r = runs.find((x) => x.id === id); if (r && !r.payload) Object.defineProperty(r, "payload", { value: v, enumerable: false, writable: true }); } }
   for (const key of await MXTasks.store.keys("out:")) { const [, kind, id, i] = key.split(":"); if (!ids.has(id)) { MXTasks.store.del(key); continue; } const map = kind === "make" ? madeOut : clipOut;
     if (map.get(id + ":" + i)) continue; const v = await MXTasks.store.get(key); if (v && v.blob) map.set(id + ":" + i, { ...v, url: URL.createObjectURL(v.blob) }); }
+  // a prepared download (ZIP or file) is kept for 24 hours, then removed
+  for (const key of await MXTasks.store.keys("tmp:export:")) { const id = key.slice(11); const v = await MXTasks.store.get(key);
+    if (!v || !ids.has(id) || Date.now() - (v.created || 0) > 864e5) { MXTasks.store.del(key); continue; }
+    if (!dlJobs.has(id)) dlJobs.set(id, { task: null, phase: "done", label: "", items: [], p: 1, result: { blob: v.blob, name: v.name, size: v.size }, error: "" }); }
   if (!files.length) { const d = await MXTasks.store.get("draft:files"); if (Array.isArray(d) && d.length) addFiles(d); }
 }
 (async () => {
   try { await restoreSaved(); } catch (e) {}
   renderRuns();
   const stopped = [];
-  MXTasks.watchInterrupted(["plan", "make", "find", "clips"], (t) => { stopped.push(t); toast("Picking up a task that stopped when the page closed…"); restartTask(t, true); });
+  MXTasks.watchInterrupted(["plan", "make", "find", "clips", "export"], (t) => { stopped.push(t); toast("Picking up a task that stopped when the page closed…"); restartTask(t, true); });
   const p = MXTasks.pendingFromHash();
   if (p && !stopped.some((x) => x.id === p.task.id)) { if (p.cmd === "open" || MXTasks.ACTIVE.has(p.task.state)) openRunTask(p.task); else MXTasks.control(p.task.id, p.cmd === "resume" ? "resume" : "retry"); }
 })();
