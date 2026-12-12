@@ -24,6 +24,8 @@ put "$TMP/anatomy" anatomy
 bash "$REPO/skill/build_skill.sh" >/dev/null
 unzip -q "$REPO/dist/tiktok-video-factory.zip" -d "$OUT" && echo "  ✓ tiktok-video-factory (built from this repo)"
 
+for s in "$HERE"/own-skills/*/; do put "$s" "$(basename "$s")"; done   # our own skills (viral-hooks, ...)
+
 echo "Copying the tech team"
 rm -rf "$HERE/tech-team"; mkdir -p "$HERE/tech-team/agents"
 cp "$REPO"/.claude/agents/*.md "$HERE/tech-team/agents/"

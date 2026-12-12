@@ -17,6 +17,7 @@ put "$TMP/super-agent" super-agent
 
 # Bundled skills (MIT licensed or our own)
 for s in "$HERE"/skills/*/; do put "$s" "$(basename "$s")"; done
+[ -f "$DEST/viral-hooks/scripts/install_cli.sh" ] && bash "$DEST/viral-hooks/scripts/install_cli.sh" >/dev/null && echo "  ✓ mxhooks command (viral hooks CLI) in ~/.local/bin"
 [ -f "$DEST/social-post/style_profile.md" ] || cp "$DEST/social-post/style_profile.example.md" "$DEST/social-post/style_profile.md"
 [ -f "$DEST/social-post/content_plan.md" ] || cp "$DEST/social-post/content_plan.example.md" "$DEST/social-post/content_plan.md"
 

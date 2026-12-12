@@ -9,6 +9,7 @@ bash Super-Agent-Skill/install.sh          # installs into ~/.claude/skills
 | Skill | What it does | Source | Pinned commit | Reviewed |
 |---|---|---|---|---|
 | `tiktok-video-factory` | Product videos, faceless TikToks, clipping long videos into reels | this repo (`skill/`), bundled in `Super-Agent-Skill/skills/` | this branch | Built and tested here |
+| `viral-hooks` | Scroll-stopping hooks for TikTok, Reels, Shorts, LinkedIn, X and Facebook (2 hooks x 5 psychological combinations), honest-claim and kid-safe checks; `mxhooks` CLI | this repo (`Super-Agent-Skill/own-skills/`), from your "Viral Hook Generator" prompts | this branch | Built and tested here |
 | `social-post` | Facebook, Instagram, Threads, YouTube and X post writing, comment replies, results tracking (mostly Chinese) | Hao0321/claude-skill-social-post | `a4832ae` | Its own self-tests pass |
 | `create-viral-content` | Hooks, titles, thumbnails text, platform rules, AI-tell removal | aaaronmiller/create-viral-content | `aba6705` | Instructions only |
 | `wtf` (fetched, not bundled: no license) | Pre-launch and pre-commit project audit | noobnooc/agent | `1f594b5` | Instructions only |
