@@ -14,11 +14,11 @@
   const STOP = new Set("the and that this with have from your just what when then they them there their about would could should been were will into because really like know think going here thing things want very more some also only even much make made than over well back yeah okay right gonna".split(" "));
   // Style by content type: captions look, slow zoom, top progress bar, fade in/out
   const STYLES = {
-    auto: { caption: "yellow", zoom: true, bar: true, fade: true }, minute: { caption: "yellow", zoom: true, bar: true, fade: true },
-    funny: { caption: "yellow", zoom: true, bar: false, fade: false }, trend: { caption: "yellow", zoom: true, bar: false, fade: false },
+    auto: { caption: "yellow", emoji: true, zoom: true, bar: true, fade: true }, minute: { caption: "yellow", emoji: true, zoom: true, bar: true, fade: true },
+    funny: { caption: "yellow", emoji: true, zoom: true, bar: false, fade: false }, trend: { caption: "yellow", emoji: true, zoom: true, bar: false, fade: false },
     quote: { caption: "white", zoom: true, bar: false, fade: true }, story: { caption: "white", zoom: true, bar: true, fade: true },
     podcast: { caption: "box", zoom: false, bar: true, fade: true }, educational: { caption: "box", zoom: false, bar: true, fade: true },
-    promo: { caption: "yellow", zoom: true, bar: true, fade: false }, kids: { caption: "white", zoom: false, bar: false, fade: true },
+    promo: { caption: "yellow", emoji: true, zoom: true, bar: true, fade: false }, kids: { caption: "white", zoom: false, bar: false, fade: true },
   };
   const inClip = (cues, c) => cues.filter((q) => q.end > c.start + 0.05 && q.start < c.end - 0.05);
   const sentenceEnd = (t) => /[.!?…]["')\]]?$/.test(t.trim());

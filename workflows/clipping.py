@@ -24,7 +24,7 @@ import typer
 
 from agents.clipper import LENGTHS, ClipPick, load_plan, pick_clips, remap_words, tier_of, tighten
 from config.settings import get_settings
-from tools import ffmpeg_tools, subtitles
+from tools import ffmpeg_tools, reelstyle, reframe, subtitles
 from tools.downloader import fetch_video
 from tools.transcribe import transcribe
 from workflows._common import console, print_capabilities, setup_logging
@@ -63,17 +63,23 @@ def write_readable_transcript(segments: list[dict], path: Path) -> Path:
 
 
 def render_clip(video: Path, words: list[dict], p: ClipPick, dst: Path, cta: str, do_tighten: bool,
-                cold_open: bool) -> dict:
+                cold_open: bool, layout: str = "smart", pan: str | float = "auto", caption: str = "bold",
+                emoji: bool = True, progress=lambda m: None) -> dict:
     ranges = tighten(words, p.start, p.end) if do_tighten else [(p.start, p.end)]
     if cold_open and p.cold_open and len(p.cold_open) == 2 and p.start <= p.cold_open[0] < p.cold_open[1] <= p.end:
         ranges = [(p.cold_open[0], p.cold_open[1])] + ranges
     clip_words = remap_words(words, ranges)
     dur = sum(b - a for a, b in ranges)
-    overlays = [(p.hook_text, 0.0, min(2.5, dur), "Hook")] if p.hook_text else []
-    if cta:
-        overlays.append((cta, max(0.0, dur - 3.0), dur, "Overlay"))
-    ass = subtitles.write_ass(dst.with_suffix(".ass"), clip_words, overlays)
-    ffmpeg_tools.cut_ranges_vertical(video, dst, ranges, ass)
+    lay = p.layout or layout
+    pn = reframe.parse_pan(p.pan if p.pan is not None else pan)
+    cap = p.caption or caption
+    emo = emoji if p.emoji is None else p.emoji
+    vf = reframe.frame_filter(video, lay, pn, ranges, progress)
+    shown = "movie" if vf == reframe.movie_filter() else "crop"
+    ass, caps = reelstyle.write_reel_ass(dst.with_suffix(".ass"), clip_words, dur, p.hook_text, cta, shown, cap)
+    work = dst.parent / ".emoji"; work.mkdir(exist_ok=True)
+    emojis = reelstyle.emoji_overlays(caps, shown, work, dur=dur) if emo else []
+    ffmpeg_tools.render_reel(video, dst, ranges, vf, ass, emojis)
     dst.with_suffix(".ass").unlink(missing_ok=True)
     final = ffmpeg_tools.probe_duration(dst)
     return {"file": dst.name, "path": str(dst), "type": p.content_type.value, "title": p.title,
@@ -82,13 +88,14 @@ def render_clip(video: Path, words: list[dict], p: ClipPick, dst: Path, cta: str
             "cuts_removed_sec": round((p.end - p.start) - sum(b - a for a, b in ranges
                                                                if not (p.cold_open and (a, b) == tuple(p.cold_open))), 1),
             "recommended_range": "-".join(str(int(x)) for x in LENGTHS[p.content_type]),
-            "score": p.score, "reason": p.reason}
+            "score": p.score, "reason": p.reason, "layout": lay, "caption": cap, "emoji_count": len(emojis)}
 
 
 def run_clipping(source: str, count: int = 3, min_len: float = 7, max_len: float = 60,
                  language: Optional[str] = None, cta: str = "", progress=lambda m: None,
                  plan_file: Optional[Path] = None, transcribe_only: bool = False, do_tighten: bool = True,
-                 cold_open: bool = False) -> list[dict]:
+                 cold_open: bool = False, layout: str = "smart", pan: str | float = "auto", caption: str = "bold",
+                 emoji: bool = True) -> list[dict]:
     s = get_settings()
     progress("⬇️  Fetching source")
     video, title = fetch_video(source, s.output_path / "cache" / "sources")
@@ -117,7 +124,8 @@ def run_clipping(source: str, count: int = 3, min_len: float = 7, max_len: float
         name = f"{n:02d}_{p.content_type.value}_{int(round(p.duration))}s.mp4"
         progress(f"🎬 {n}/{len(picks)} {_fmt(p.start)} {p.content_type.value} - {p.hook_text[:50]}")
         try:
-            results.append(render_clip(video, words, p, out_dir / name, cta, do_tighten, cold_open))
+            results.append(render_clip(video, words, p, out_dir / name, cta, do_tighten, cold_open, layout, pan, caption,
+                                       emoji, progress))
         except Exception as e:  # noqa: BLE001 - keep going, report at the end
             results.append({"file": name, "error": str(e)[:300], "source_start": p.start, "source_end": p.end})
     (out_dir / "clips.json").write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -143,13 +151,18 @@ def main(
     transcribe_only: bool = typer.Option(False, "--transcribe-only", help="Only write transcript.txt/.json"),
     no_tighten: bool = typer.Option(False, "--no-tighten", help="Keep pauses and filler words"),
     cold_open: bool = typer.Option(False, "--cold-open", help="Start with the plan's teaser line, then the clip"),
+    layout: str = typer.Option("smart", help="smart (picks per video) | crop | movie (title band + whole picture) | blur"),
+    pan: str = typer.Option("auto", help="crop position: auto (follow faces, shot by shot) | left | center | right | 0..1"),
+    caption: str = typer.Option("bold", help="caption style: bold | boxed | cinema | neon"),
+    no_emoji: bool = typer.Option(False, "--no-emoji", help="No colour emoji with the captions"),
 ) -> None:
     setup_logging()
     console.rule("[bold magenta]TikTok Viral Factory · clipping")
     print_capabilities()
     res = run_clipping(source, count, min_len, max_len, language, cta,
                        progress=lambda m: console.print(f"[cyan]→[/] {m}"), plan_file=plan_file,
-                       transcribe_only=transcribe_only, do_tighten=not no_tighten, cold_open=cold_open)
+                       transcribe_only=transcribe_only, do_tighten=not no_tighten, cold_open=cold_open,
+                       layout=layout, pan=pan, caption=caption, emoji=not no_emoji)
     if transcribe_only:
         return
     ok = [r for r in res if "error" not in r]

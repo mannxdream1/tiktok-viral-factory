@@ -140,6 +140,62 @@ Answer with ONE json code block: {"clips":[{"start":0.0,"end":0.0,"title":"","ho
     for (const w of words) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur); return lines; }
 
   // Render one clip. Plays in real time (a 30 s clip takes about 30 s). Returns {blob, mime, ext}.
+  // ---------- smart 9:16 framing: find camera cuts, then the main face (or, without a face detector, skin + motion) per shot ----------
+  const STOPW = new Set("a an the and or but so of to in on at for with is are was were be it this that you your i me my we our they he she his her as by from just really very what how why like looks look".split(" "));
+  async function analyzeShots(file, start, end, onProgress) {
+    const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto"; const url = URL.createObjectURL(file); v.src = url;
+    const shots = [];
+    try {
+      await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error("Couldn't read the video.")); setTimeout(() => no(new Error("timeout")), 15000); });
+      const vw = v.videoWidth, vh = v.videoHeight; if (!vw || vw / vh <= 0.75) return [{ a: start, b: end, x: 0.5 }];   // already vertical
+      const cw = 192, ch = Math.round(cw * vh / vw); const c = document.createElement("canvas"); c.width = cw; c.height = ch; const g = c.getContext("2d", { willReadFrequently: true });
+      const fd = window.FaceDetector ? (() => { try { return new FaceDetector({ fastMode: true, maxDetectedFaces: 4 }); } catch (e) { return null; } })() : null;
+      const fps = 2.5, n = Math.max(2, Math.ceil((end - start) * fps)); let prev = null, cur = null, prevPix = null;
+      for (let i = 0; i < n; i++) {
+        const t = start + i / fps; v.currentTime = Math.min(end - 0.05, t); await new Promise((ok) => { v.onseeked = ok; setTimeout(ok, 1500); });
+        g.drawImage(v, 0, 0, cw, ch); const px = g.getImageData(0, 0, cw, ch).data;
+        // tiny luma grid to spot camera cuts
+        const grid = new Float32Array(32 * 18); for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { const k = (y * cw + x) * 4; grid[Math.floor(y * 18 / ch) * 32 + Math.floor(x * 32 / cw)] += (px[k] * 0.3 + px[k + 1] * 0.59 + px[k + 2] * 0.11); }
+        const cell = (cw * ch) / (32 * 18); for (let j = 0; j < grid.length; j++) grid[j] /= cell;
+        let diff = 0; if (prev) { for (let j = 0; j < grid.length; j++) diff += Math.abs(grid[j] - prev[j]); diff /= grid.length; }
+        if (!cur || diff > 14) { cur = { a: t, b: t, xs: [], mot: [] }; shots.push(cur); }
+        cur.b = Math.min(end, t + 1 / fps); prev = grid;
+        let x = null;
+        if (fd) { try { const faces = await fd.detect(c); if (faces.length) { const f = faces.reduce((p, q) => (q.boundingBox.width * q.boundingBox.height > p.boundingBox.width * p.boundingBox.height ? q : p)); x = (f.boundingBox.x + f.boundingBox.width / 2) / cw; } } catch (e) {} }
+        if (x == null) {   // skin-tone mass (people) weighted toward the upper two thirds, plus motion
+          let sw = 0, sx = 0, mw = 0, mx = 0;
+          for (let y = 0; y < ch * 0.75; y++) for (let xx = 0; xx < cw; xx++) { const k = (y * cw + xx) * 4, r = px[k], gg = px[k + 1], b = px[k + 2];
+            const cb = 128 - 0.169 * r - 0.331 * gg + 0.5 * b, cr = 128 + 0.5 * r - 0.419 * gg - 0.081 * b;
+            if (cr > 135 && cr < 175 && cb > 80 && cb < 130 && r > 60) { sw++; sx += xx; }
+            if (prevPix) { const d = Math.abs(r - prevPix[k]) + Math.abs(gg - prevPix[k + 1]) + Math.abs(b - prevPix[k + 2]); if (d > 60) { mw += d; mx += xx * d; } } }
+          if (sw > cw * ch * 0.004) x = sx / sw / cw; else if (mw > 0) cur.mot.push(mx / mw / cw);
+        }
+        if (x != null) cur.xs.push(x);
+        prevPix = px; onProgress && onProgress(i / n);
+      }
+      const med = (a) => { const s2 = a.slice().sort((p, q) => p - q); return s2[Math.floor(s2.length / 2)]; };
+      const out = shots.map((s2) => ({ a: s2.a, b: s2.b, x: s2.xs.length ? med(s2.xs) : s2.mot.length ? med(s2.mot) : 0.5, faces: s2.xs.length }));
+      const merged = []; for (const s2 of out) { if (merged.length && s2.b - s2.a < 0.6) merged[merged.length - 1].b = s2.b; else merged.push(s2); }
+      if (merged.length) { merged[0].a = start; merged[merged.length - 1].b = end; }
+      return merged.length ? merged : [{ a: start, b: end, x: 0.5 }];
+    } finally { v.removeAttribute("src"); try { v.load(); } catch (e) {} setTimeout(() => URL.revokeObjectURL(url), 500); }
+  }
+  // the two strongest words of a title (or *marked* words) get the accent colour
+  function titleParts(text) {
+    if (/\*[^*]+\*/.test(text)) return text.split(/(\*[^*]+\*)/).filter(Boolean).map((p) => ({ t: p.replace(/\*/g, ""), hi: /^\*.*\*$/.test(p) }));
+    const ws = text.split(/\s+/); const key = ws.map((w) => w.replace(/[^\w'-]/g, "").toLowerCase()).filter((w) => w.length > 3 && !STOPW.has(w)).sort((a, b) => b.length - a.length).slice(0, 2);
+    return ws.map((w, i) => ({ t: (i ? " " : "") + w, hi: key.includes(w.replace(/[^\w'-]/g, "").toLowerCase()) }));
+  }
+  function drawRich(g, parts, cx, y, maxW, size, u, hiColor) {
+    // wraps word parts over lines, centred; returns the y after the last line
+    const lines = [[]]; let lw = 0; g.font = `800 ${size}px system-ui, sans-serif`;
+    for (const p of parts) for (const w of p.t.split(/(?=\s)/)) { const ww = g.measureText(w).width; if (lw + ww > maxW && lines[lines.length - 1].length) { lines.push([]); lw = 0; } lines[lines.length - 1].push({ t: lines[lines.length - 1].length ? w : w.trimStart(), hi: p.hi }); lw += ww; }
+    lines.forEach((L, i) => { const tw = L.reduce((a, p) => a + g.measureText(p.t).width, 0); let x = cx - tw / 2; const yy = y + i * size * 1.15;
+      for (const p of L) { g.textAlign = "left"; g.lineWidth = size * 0.16; g.strokeStyle = "#000"; g.strokeText(p.t, x, yy); g.fillStyle = p.hi ? hiColor : "#fff"; g.fillText(p.t, x, yy); x += g.measureText(p.t).width; } });
+    g.textAlign = "center"; return y + lines.length * size * 1.15;
+  }
+  const emojiOf = (text) => (window.MXAnim && MXAnim.emojiFor ? MXAnim.emojiFor(text) : null);
+
   async function render(file, clip, o, onProgress, signal) {
     if (!canRender()) throw new Error("This browser can't record video. Use Chrome, Edge or the MmannXdream app.");
     const [aw, ah] = (o.aspect || "9:16").split(":").map(Number); const short = { "720p": 720, "1080p": 1080, "4K": 1080 }[o.res] || 1080;
@@ -157,21 +213,41 @@ Answer with ONE json code block: {"clips":[{"start":0.0,"end":0.0,"title":"","ho
       const chunks = []; rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
       const done = new Promise((ok) => (rec.onstop = ok));
       const cues = (o.cues || []).filter((q) => q.end > clip.start && q.start < clip.end);
-      const hook = (clip.hook || "").trim(); const fit = o.framing === "fit";
-      const st = o.style || {}; const capStyle = st.caption || "yellow"; const dur = clip.end - clip.start;
+      const hook = (clip.hook || "").trim(); const st = o.style || {}; const framing = st.framing || o.framing || "smart";
+      const fit = framing === "fit", movie = framing === "movie"; const capStyle = st.caption || (movie ? "cinema" : "yellow"); const dur = clip.end - clip.start;
+      const fixedX = { crop: 0.5, center: 0.5, left: 0, right: 1 }[framing];
+      const shots = framing === "smart" ? (o.shots || await analyzeShots(file, clip.start, clip.end)) : null;
+      const shotX = (t) => { if (!shots) return fixedX == null ? 0.5 : fixedX; const s2 = shots.find((q) => t >= q.a && t < q.b) || shots[shots.length - 1]; return s2.x; };
+      const tparts = hook ? titleParts(hook) : null; let lastEmoji = null, emojiAt = -9, emojiShown = null;
       const draw = () => {
         const vw = v.videoWidth || W, vh = v.videoHeight || H; g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
         const t = v.currentTime, k = Math.max(0, Math.min(1, (t - clip.start) / dur)); const u = W / 1080;
         const z = st.zoom ? 1 + 0.07 * k : 1;                                   // slow push-in over the clip
-        if (fit) { const sb = Math.max(W / vw, H / vh); g.save(); g.filter = "blur(28px) brightness(0.55)"; g.drawImage(v, (W - vw * sb) / 2, (H - vh * sb) / 2, vw * sb, vh * sb); g.restore();
+        let band = null;
+        if (movie) { const sf = W / vw; const ph = vh * sf; const y0 = (H - ph) / 2; g.drawImage(v, 0, y0, W, ph); band = { top: y0, bot: y0 + ph }; }
+        else if (fit) { const sb = Math.max(W / vw, H / vh); g.save(); g.filter = "blur(28px) brightness(0.55)"; g.drawImage(v, (W - vw * sb) / 2, (H - vh * sb) / 2, vw * sb, vh * sb); g.restore();
           const sf = Math.min(W / vw, H / vh) * z; g.drawImage(v, (W - vw * sf) / 2, (H - vh * sf) / 2, vw * sf, vh * sf); }
-        else { const s = Math.max(W / vw, H / vh) * z; g.drawImage(v, (W - vw * s) / 2, (H - vh * s) / 2, vw * s, vh * s); }
-        if (hook && t - clip.start < 3.2) { g.font = `800 ${Math.round(78 * u)}px system-ui, sans-serif`; g.textAlign = "center"; g.lineJoin = "round"; const lines = wrap(g, hook.toUpperCase(), W * 0.86);
+        else { const s = Math.max(W / vw, H / vh) * z; const sw = W / s, sh = H / s; const cxs = shotX(t) * vw; const sx = Math.max(0, Math.min(vw - sw, cxs - sw / 2)); const sy = Math.max(0, (vh - sh) / 2);
+          g.drawImage(v, sx, sy, sw, sh, 0, 0, W, H); }
+        if (movie && tparts) { const size = Math.round(70 * u); drawRich(g, tparts, W / 2, Math.max(size * 1.2, band.top - size * 2.4 - 20 * u), W * 0.9, size, u, "#ffd84d"); }
+        else if (hook && t - clip.start < 3.2) { g.font = `800 ${Math.round(78 * u)}px system-ui, sans-serif`; g.textAlign = "center"; g.lineJoin = "round"; const lines = wrap(g, hook.toUpperCase(), W * 0.86);
           lines.forEach((l, i) => { const y = H * 0.16 + i * 92 * u; g.lineWidth = 14 * u; g.strokeStyle = "#000"; g.strokeText(l, W / 2, y); g.fillStyle = "#fff"; g.fillText(l, W / 2, y); }); }
-        if (o.captions !== false) { const q = cues.find((q) => t >= q.start && t < q.end); if (q) { g.font = `800 ${Math.round(62 * u)}px system-ui, sans-serif`; g.textAlign = "center"; g.lineJoin = "round"; const lines = wrap(g, q.text, W * 0.84).slice(-2);
-          lines.forEach((l, i) => { const y = H * 0.76 + i * 76 * u;
+        if (o.captions !== false) { const q = cues.find((q) => t >= q.start && t < q.end); if (q) {
+          const cy = movie ? band.bot + 90 * u : H * 0.76; const csz = capStyle === "cinema" ? 50 : 62;
+          // colour emoji above (or, in movie layout, below) the caption, popping in when the line starts
+          if (st.emoji) { const e = q === emojiShown ? lastEmoji : emojiOf(q.text); if (q !== emojiShown) { emojiShown = q; if (e && e !== lastEmoji) { lastEmoji = e; emojiAt = t; } else if (!e) lastEmoji = null; }
+            if (lastEmoji && t - emojiAt < (q.end - q.start) + 0.1) { const pop = Math.min(1, (t - emojiAt) / 0.18); const es = Math.round(120 * u * (0.6 + 0.4 * pop)); g.save(); g.globalAlpha = pop; g.font = `${es}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+              g.fillText(lastEmoji, W / 2, movie ? cy + 150 * u : cy - 170 * u); g.restore(); } }
+          if (capStyle === "pop") {   // word by word: the spoken word grows and turns yellow (word times spread over the line)
+            const ws = q.text.split(/\s+/).filter(Boolean); const wi = Math.min(ws.length - 1, Math.floor((t - q.start) / Math.max(0.01, q.end - q.start) * ws.length));
+            const parts = ws.map((w, i) => ({ t: (i ? " " : "") + w.toUpperCase(), hi: i === wi })); drawRich(g, parts, W / 2, cy, W * 0.84, Math.round(68 * u), u, "#ffe14d");
+          } else {
+          g.font = `${capStyle === "cinema" ? 500 : 800} ${Math.round(csz * u)}px system-ui, sans-serif`; g.textAlign = "center"; g.lineJoin = "round"; const lines = wrap(g, q.text, W * 0.84).slice(-2);
+          lines.forEach((l, i) => { const y = cy + i * (csz + 14) * u;
+            if (capStyle === "neon") { g.save(); g.shadowColor = "#3fe0ff"; g.shadowBlur = 26 * u; g.lineWidth = 6 * u; g.strokeStyle = "#3fe0ff"; g.strokeText(l, W / 2, y); g.restore(); g.fillStyle = "#fff"; g.fillText(l, W / 2, y); return; }
+            if (capStyle === "cinema") { g.lineWidth = 6 * u; g.strokeStyle = "rgba(0,0,0,.85)"; g.strokeText(l, W / 2, y); g.fillStyle = "#fff"; g.fillText(l, W / 2, y); return; }
             if (capStyle === "box") { const w = g.measureText(l).width + 40 * u; g.fillStyle = "rgba(0,0,0,.62)"; g.beginPath(); (g.roundRect ? g.roundRect(W / 2 - w / 2, y - 58 * u, w, 74 * u, 14 * u) : g.rect(W / 2 - w / 2, y - 58 * u, w, 74 * u)); g.fill(); g.fillStyle = "#fff"; g.fillText(l, W / 2, y); }
-            else { g.lineWidth = 12 * u; g.strokeStyle = "#000"; g.strokeText(l, W / 2, y); g.fillStyle = capStyle === "white" ? "#fff" : "#ffe14d"; g.fillText(l, W / 2, y); } }); } }
+            else { g.lineWidth = 12 * u; g.strokeStyle = "#000"; g.strokeText(l, W / 2, y); g.fillStyle = capStyle === "white" ? "#fff" : "#ffe14d"; g.fillText(l, W / 2, y); } }); } } }
         if (st.bar) { g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(0, 0, W, 10 * u); const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, "#9b6bff"); gr.addColorStop(1, "#3fe0ff"); g.fillStyle = gr; g.fillRect(0, 0, W * k, 10 * u); }
         if (st.fade) { const a = Math.max(0, 1 - (t - clip.start) / 0.45, 1 - (clip.end - t) / 0.45); if (a > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(1, a)})`; g.fillRect(0, 0, W, H); } }
       };
@@ -193,5 +269,5 @@ Answer with ONE json code block: {"clips":[{"start":0.0,"end":0.0,"title":"","ho
     } finally { cleanup(); }
   }
 
-  window.MXClip = { TYPES, parseCues, probe, findMoments, aiRequest, parseAi, render, canRender, fmt, parseTime, bestMime };
+  window.MXClip = { TYPES, parseCues, probe, findMoments, aiRequest, parseAi, render, canRender, fmt, parseTime, bestMime, analyzeShots };
 })();
