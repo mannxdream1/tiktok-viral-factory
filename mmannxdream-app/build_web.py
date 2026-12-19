@@ -34,8 +34,9 @@ def main():
     (WEB / "filters.html").write_text(page((SRC / "filters.html").read_text()))
     (WEB / "deck.html").write_text(page((SRC / "deck.html").read_text()))
     (WEB / "analytics.html").write_text(page((SRC / "analytics.html").read_text()))
+    (WEB / "core.html").write_text(page((SRC / "core.html").read_text()))
     (WEB / "shadow.html").write_text(page('<title>Shadow Command</title><meta http-equiv="refresh" content="0;url=index.html"><a href="index.html">Shadow Command</a>'))
-    for js in ("tasks.js", "ai.js", "library.js", "planner.js", "clipstudio.js", "editteam.js", "musicgen.js", "voice.js", "filters.js", "exporter.js", "deckui.js", "animkit.js", "videomaker.js"): shutil.copy(SRC / js, WEB / js)
+    for js in ("tasks.js", "ai.js", "library.js", "planner.js", "clipstudio.js", "editteam.js", "musicgen.js", "voice.js", "filters.js", "exporter.js", "deckui.js", "animkit.js", "videomaker.js", "agents.js"): shutil.copy(SRC / js, WEB / js)
     gl = (SRC / "globe.tpl.html").read_text().replace("__THREE__", three).replace("__LAND__", (SRC / "land.b64").read_text().strip())
     (WEB / "globe.html").write_text(page(gl))
     (WEB / "hud.html").write_text(page((SRC / "hud.html").read_text()))
@@ -53,7 +54,7 @@ def main():
         "icons": [{"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
                   {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
                   {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],
-        "shortcuts": [{"name": "Command Deck", "url": "./deck.html"}, {"name": "AI video workspace", "url": "./workspace.html"}, {"name": "Analytics", "url": "./analytics.html"}, {"name": "My downloads", "url": "./downloads.html"}, {"name": "File library", "url": "./library.html"}, {"name": "Upscaler", "url": "./upscaler.html"}, {"name": "Filters", "url": "./filters.html"}, {"name": "Video factory progress", "url": "./progress.html"}, {"name": "Global Ops globe", "url": "./globe.html"}, {"name": "HUD", "url": "./hud.html"}]}, indent=2))
+        "shortcuts": [{"name": "Command Deck", "url": "./deck.html"}, {"name": "Super AI Core Task", "url": "./core.html"}, {"name": "AI video workspace", "url": "./workspace.html"}, {"name": "Analytics", "url": "./analytics.html"}, {"name": "My downloads", "url": "./downloads.html"}, {"name": "File library", "url": "./library.html"}, {"name": "Upscaler", "url": "./upscaler.html"}, {"name": "Filters", "url": "./filters.html"}, {"name": "Video factory progress", "url": "./progress.html"}, {"name": "Global Ops globe", "url": "./globe.html"}, {"name": "HUD", "url": "./hud.html"}]}, indent=2))
     files = sorted(str(p.relative_to(WEB)) for p in WEB.rglob("*") if p.is_file() and p.name != "sw.js")
     ver = hashlib.sha256(b"".join((WEB / f).read_bytes() for f in files)).hexdigest()[:10]
     (WEB / "sw.js").write_text((SRC / "sw.tpl.js").read_text().replace("__VERSION__", ver).replace("__FILES__", json.dumps(["./"] + files)))

@@ -10,6 +10,8 @@ bash Super-Agent-Skill/install.sh          # installs into ~/.claude/skills
 |---|---|---|---|---|
 | `tiktok-video-factory` | Product videos, faceless TikToks, clipping long videos into reels | this repo (`skill/`), bundled in `Super-Agent-Skill/skills/` | this branch | Built and tested here |
 | `viral-hooks` | Scroll-stopping hooks for TikTok, Reels, Shorts, LinkedIn, X and Facebook (2 hooks x 5 psychological combinations), honest-claim and kid-safe checks; `mxhooks` CLI | this repo (`Super-Agent-Skill/own-skills/`), from your "Viral Hook Generator" prompts | this branch | Built and tested here |
+| `agent-forge` | Creates new Claude Code subagents for any project need (management, posting, editing, QA, automation) under MmannXdream; 17 role templates, `forge_agent.py` writer; matches the app's Super AI Core Task page | this repo (`Super-Agent-Skill/own-skills/`) | this branch | Built and tested here |
+| `reels-playbook` | Editor's playbook for reels from long videos: moment scoring, hooks, pacing, 9:16 framing (smart/movie/left/right), caption and emoji style, audio, QC; runs the repo clipping pipeline | this repo, from research on lowdevco/clip-forge and melvynx/video-agent-skills (MIT) | this branch | Built and tested here |
 | `social-post` | Facebook, Instagram, Threads, YouTube and X post writing, comment replies, results tracking (mostly Chinese) | Hao0321/claude-skill-social-post | `a4832ae` | Its own self-tests pass |
 | `create-viral-content` | Hooks, titles, thumbnails text, platform rules, AI-tell removal | aaaronmiller/create-viral-content | `aba6705` | Instructions only |
 | `wtf` (fetched, not bundled: no license) | Pre-launch and pre-commit project audit | noobnooc/agent | `1f594b5` | Instructions only |

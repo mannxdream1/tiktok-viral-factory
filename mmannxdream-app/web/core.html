@@ -1,0 +1,304 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05020c"><meta name="color-scheme" content="dark">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="MmannXdream">
+<style>html,body{margin:0}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}[hidden]{display:none!important}</style>
+<script src="tasks.js"></script>
+<script src="nav.js" defer></script>
+<title>Super AI Core Task · MmannXdream</title>
+<meta name="description" content="Give commands to the MmannXdream Super Agent and any agent by typing or voice, and multiply the team with Agent Forge.">
+<script src="library.js"></script>
+<script src="ai.js"></script>
+<script src="exporter.js"></script>
+<script src="deckui.js"></script>
+<script src="agents.js"></script>
+<style>
+.hd{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--s2) var(--s3);margin-bottom:var(--s3)}
+.hd h1{margin:0;flex:1 1 320px;font:700 clamp(28px,4vw,46px)/1.05 var(--display)}
+.hd h1 .a{background:linear-gradient(90deg,#ffb347,#ffd27a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hd h1 small{display:block;margin-top:var(--s1);font:12px var(--mono);letter-spacing:.22em;color:var(--ink3)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--s3)}
+.c8{grid-column:span 8}.c4{grid-column:span 4}
+/* console */
+.con{display:flex;flex-direction:column;min-height:640px;padding:0;overflow:hidden}
+.con .top{display:flex;flex-wrap:wrap;gap:var(--s1);align-items:center;padding:var(--s2) var(--s3);border-bottom:1px solid var(--line)}
+.con .top h3{margin:0 auto 0 0}
+.thread{flex:1;overflow:auto;padding:var(--s3);display:flex;flex-direction:column;gap:var(--s2);max-height:62vh}
+.msg{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:start}
+.msg .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--mono);border:2px solid var(--line2)}
+.msg.me .av{background:linear-gradient(135deg,var(--violet),var(--cyan));color:#0a0820;border:0}
+.msg.core .av{background:radial-gradient(circle at 38% 32%,#fff3d6,#ffc45c 35%,#ff8a2a 75%);color:#2a1300;border:0}
+.bub{padding:12px 16px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.035);line-height:1.55;font-size:14.5px;overflow-wrap:anywhere}
+.msg.me .bub{background:rgba(165,133,255,.12);border-color:rgba(165,133,255,.35)}
+.bub .who{display:block;font:600 12px var(--mono);letter-spacing:.12em;color:var(--ink3);margin-bottom:6px;text-transform:uppercase}
+.bub p{margin:0 0 8px}.bub p:last-child{margin:0}.bub ol,.bub ul{margin:6px 0;padding-left:20px}.bub li{margin:3px 0}
+.bub .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.bub .chips span{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line2);color:var(--ink2)}
+.bub .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.typing{color:var(--ink3);font-size:13px}.typing i{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:var(--ink3)}
+@media (prefers-reduced-motion:no-preference){.typing i{animation:bl 1s infinite}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}@keyframes bl{50%{opacity:.2}}}
+.cmp{padding:var(--s2) var(--s3) var(--s3);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:var(--s1)}
+.cmp .row{display:flex;gap:var(--s1);align-items:flex-end}
+.cmp textarea{flex:1;min-height:52px;max-height:200px;resize:none;border-radius:16px;border:1px solid var(--line2);background:rgba(4,3,14,.62);padding:14px 16px;line-height:1.45;color:var(--ink);font:15px var(--body)}
+.cmp textarea:focus{outline:0;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(63,214,240,.18)}
+.mic{width:52px;height:52px;border-radius:50%;border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
+.mic svg,.send svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.mic[aria-pressed=true]{background:#ff4d6d;border-color:#ff4d6d;box-shadow:0 0 0 6px rgba(255,77,109,.22)}
+.send{width:52px;height:52px;border-radius:50%;border:0;background:linear-gradient(135deg,#7d5cff,#3fb8f0);color:#fff;display:grid;place-items:center;cursor:pointer;flex:0 0 auto}.send[disabled]{opacity:.45;cursor:not-allowed}
+.quick{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}.quick button{flex:0 0 auto}.quick button{font-size:12.5px}
+.live{font-size:12.5px;color:#ff9fb2}
+/* side */
+.side{display:flex;flex-direction:column;gap:var(--s3)}
+.forge textarea{width:100%;min-height:72px;resize:vertical;margin-top:var(--s2)}
+.prev{margin-top:var(--s2);padding:var(--s2);border-radius:14px;border:1px solid rgba(255,179,71,.45);background:rgba(255,179,71,.05);display:flex;flex-direction:column;gap:8px}
+.prev label{font-size:12px;color:var(--ink3);display:flex;flex-direction:column;gap:4px}
+.prev .field{font-size:13.5px}
+.tpls{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:var(--s2);max-height:280px;overflow:auto}
+.tpls button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.025);color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.tpls button:hover{border-color:rgba(255,179,71,.55)}.tpls b{font-size:12.5px}.tpls small{color:var(--ink3);font-size:11.5px}
+.mine{display:flex;flex-direction:column;gap:6px;margin-top:var(--s2)}
+.ag{display:grid;grid-template-columns:38px minmax(0,1fr);gap:10px;align-items:center;padding:10px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.025)}
+.ag .c{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--mono);border:2px solid}
+.ag b{display:block;font-size:13.5px}.ag small{color:var(--ink3);font-size:12px}.ag .x{grid-column:1/-1;display:flex;gap:6px}.ag .x .btn:first-child{flex:1}
+@media (max-width:1280px){.c8,.c4{grid-column:1/-1}}
+@media (max-width:860px){.grid{gap:var(--s2)}.con{min-height:0}.thread{max-height:none;min-height:320px;padding:var(--s2)}.cmp{padding:var(--s2)}.con .top{padding:var(--s2)}.card{padding:var(--s2)}}
+</style>
+<main id="main" data-inline-nav>
+  <div class="hd"><h1><span class="a">Super AI</span> Core Task<small>COMMAND THE SUPER AGENT AND EVERY AGENT · MULTIPLY THE TEAM</small></h1>
+    <span class="badge" id="aiBadge">AI: …</span><span class="badge" id="teamBadge">Team: …</span></div>
+  <div class="grid">
+    <section class="glass lit con c8" aria-labelledby="conT">
+      <div class="top"><h3 id="conT">Command console</h3>
+        <label class="sr" for="to">Send to</label><select class="field" id="to" style="width:auto;max-width:100%" aria-label="Send to"></select>
+        <button class="btn sm" id="clear" title="Start a new conversation">New</button></div>
+      <div class="thread" id="thread" role="log" aria-live="polite" aria-label="Conversation"></div>
+      <form class="cmp" id="cmp">
+        <div class="quick" id="quick" aria-label="Example commands"></div>
+        <div class="row">
+          <label class="sr" for="cmd">Your command</label>
+          <textarea id="cmd" rows="1" maxlength="4000" placeholder="Type or speak a command… e.g. “Make a 60 s bedtime story about a sleepy moon bunny”"></textarea>
+          <button type="button" class="mic" id="mic" aria-pressed="false" aria-label="Speak your command" title="Speak (voice typing)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button>
+          <button type="submit" class="send" id="send" aria-label="Send command" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </div>
+        <div class="live" id="live" hidden></div>
+      </form>
+    </section>
+    <div class="side c4">
+      <section class="glass card forge" aria-labelledby="fgT">
+        <h3 id="fgT">Agent Forge <span class="ct">multiply the team</span></h3>
+        <p class="sub">Describe the agent you need (management, posting, editing, anything), or start from a template.</p>
+        <label class="sr" for="fgText">Describe the new agent</label><textarea class="field" id="fgText" placeholder="e.g. An agent that posts our reels on Instagram every evening and replies to comments"></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px"><button class="btn pri" id="fgGo" style="flex:1">Create agent</button></div>
+        <div id="prev"></div>
+        <div class="tpls" id="tpls" aria-label="Agent templates"></div>
+      </section>
+      <section class="glass card" aria-labelledby="myT">
+        <h3 id="myT">Your agents <span class="ct" id="myN"></span></h3>
+        <div class="mine" id="mine"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button class="btn sm" id="expAll">Export for Claude Code (.zip)</button><a class="btn sm" href="command.html">See them on the network →</a></div>
+        <p class="sub" style="margin-top:8px">The zip holds one file per agent. Put them in your project's <code>.claude/agents/</code> folder and Claude Code can use them as real agents.</p>
+      </section>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+"use strict";
+MXDeck.shell({ title: "SUPER AI CORE TASK" });
+const $ = (q) => document.querySelector(q); const { esc } = MXDeck; const A = MXAgents; const toast = (t) => MXTasks.toast(t);
+const ls = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const GROUPN = { content: "Content", media: "Media", tech: "Technology", auto: "Automation", qa: "Quality", ops: "Operations" };
+const GIDS = { content: ["trend-research", "genre-research", "story-characters", "thumbnail-design", "optimization-branding", "publishing-performance"], media: ["video-production", "clipping-specialist", "subtitle-typography", "media-engineer"], tech: ["python-pipeline-engineer", "node-ts-engineer", "llm-integration-engineer", "api-integrations-engineer", "mcp-bridge-engineer"], auto: ["skill-packager", "docs-writer", "dependency-auditor", "upstream-watcher"], qa: ["ci-test-runner", "code-reviewer", "qa-visual-verifier", "performance-cost-analyst"], ops: ["ops-commander", "release-manager", "incident-reporter", "secrets-guardian"] };
+const grpOf = (a) => a.custom ? a.grp : (Object.keys(GIDS).find((g) => GIDS[g].includes(a.id)) || "");
+const team = () => A.all(); const byId = (id) => id === "core" ? A.CORE : team().find((a) => a.id === id);
+
+// ---------- AI status ----------
+const route = () => { const r = ls("mx-ws:model", null); return r && window.MXAI && MXAI.ROUTES[r] && MXAI.ready(r) && MXAI.ROUTES[r].kind !== "handoff" && r !== "builtin" ? r : null; };
+function badges() { const r = route(); $("#aiBadge").textContent = r ? "AI: " + MXAI.ROUTES[r].name : "AI: built-in planner (add a free key for full answers)"; $("#aiBadge").className = "badge " + (r ? "good" : "warn");
+  $("#teamBadge").textContent = `Team: 1 super agent + ${team().length} agents`; }
+
+// ---------- who to send to ----------
+function fillTo() { const cur = $("#to").value || "core"; const T = team();
+  $("#to").innerHTML = `<option value="core">MmannXdream · Super Agent</option><option value="all">All teams</option>` +
+    Object.entries(GROUPN).map(([g, n]) => { const L = T.filter((a) => grpOf(a) === g); return L.length ? `<optgroup label="${n}">${L.map((a) => `<option value="${a.id}">${esc(a.name)}${a.custom ? " (new)" : ""}</option>`).join("")}</optgroup>` : ""; }).join("") +
+    (T.some((a) => !grpOf(a)) ? `<optgroup label="Studio and tech team">${T.filter((a) => !grpOf(a)).map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join("")}</optgroup>` : "");
+  $("#to").value = [...$("#to").options].some((o) => o.value === cur) ? cur : "core"; }
+
+// ---------- thread ----------
+let thread = ls("mx-core-thread", []);
+const saveThread = () => lsSet("mx-core-thread", thread.slice(-120));
+function md(t) {   // a little Markdown: paragraphs, numbered and bullet lists, bold
+  const out = []; let list = null;
+  for (const line of String(t).split(/\n/)) { const l = line.trim(); const n = /^(\d+)[.)]\s+(.*)/.exec(l), b = /^[-*•]\s+(.*)/.exec(l);
+    if (n || b) { const tag = n ? "ol" : "ul"; if (!list || list.tag !== tag) { if (list) out.push(`</${list.tag}>`); out.push(`<${tag}>`); list = { tag }; } out.push(`<li>${inl(n ? n[2] : b[1])}</li>`); continue; }
+    if (list) { out.push(`</${list.tag}>`); list = null; } if (l) out.push(`<p>${inl(l.replace(/^#+\s*/, ""))}</p>`); }
+  if (list) out.push(`</${list.tag}>`); return out.join("");
+}
+const inl = (s) => esc(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+function avatar(id) { if (id === "me") return `<span class="av" aria-hidden="true">${esc((ls("mx-ws:supreme", "") || "You").charAt(0).toUpperCase())}</span>`; if (id === "core" || id === "all") return '<span class="av" aria-hidden="true">MX</span>';
+  const a = byId(id); const col = a && a.g === "studio" ? "#ff74c4" : "#3fd6f0"; return `<span class="av" style="border-color:${col};color:${col}" aria-hidden="true">${esc(a ? a.code : "?")}</span>`; }
+function render() {
+  const box = $("#thread");
+  if (!thread.length) { box.innerHTML = `<div class="msg core">${avatar("core")}<div class="bub"><span class="who">MmannXdream · Super Agent</span>${md("I'm ready. Tell me what to make or do, by typing or with the mic. I pass it to the right agents, start what can run in the app, and tell you what needs you.\n\nYou can talk to one agent with **Send to**, or build new agents with **Agent Forge**.")}</div></div>`; return; }
+  box.innerHTML = thread.map((m, i) => { const me = m.from === "me"; const who = me ? "You → " + (m.to === "core" ? "MmannXdream" : m.to === "all" ? "All teams" : (byId(m.to) || {}).name || "agent") : m.from === "core" || m.from === "all" ? "MmannXdream · Super Agent" : ((byId(m.from) || {}).name || "Agent");
+    return `<div class="msg ${me ? "me" : m.from === "core" || m.from === "all" ? "core" : ""}">${avatar(me ? "me" : m.from)}<div class="bub"><span class="who">${esc(who)}${m.via ? " · " + esc(m.via) : ""}</span>${m.pending ? '<span class="typing">Working <i></i><i></i><i></i></span>' : md(m.text)}
+      ${m.agents && m.agents.length ? `<div class="chips">${m.agents.map((id) => { const a = byId(id); return a ? `<span>${esc(a.name)}</span>` : ""; }).join("")}</div>` : ""}
+      ${m.actions && m.actions.length ? `<div class="acts">${m.actions.map((a, k) => `<button class="btn sm${k ? "" : " pri"}" data-act="${i}:${k}">${esc(a.label)}</button>`).join("")}</div>` : ""}</div></div>`; }).join("");
+  box.scrollTop = box.scrollHeight;
+}
+$("#thread").addEventListener("click", (e) => { const b = e.target.closest("[data-act]"); if (!b) return; const [i, k] = b.dataset.act.split(":").map(Number); const a = thread[i] && thread[i].actions[k]; if (a) runAction(a); });
+$("#clear").onclick = () => { if (thread.length && !confirmNew()) return; thread = []; saveThread(); render(); };
+function confirmNew() { const b = $("#clear"); if (b.dataset.sure) { delete b.dataset.sure; b.textContent = "New"; return true; } b.dataset.sure = "1"; b.textContent = "Tap again to clear"; setTimeout(() => { delete b.dataset.sure; b.textContent = "New"; }, 3000); return false; }
+
+// ---------- understanding a command ----------
+const KINDS = [["kids", /\b(kid|kids|bedtime|toddler|nursery|lullaby|children)\b/i], ["explainer", /\b(explain|explainer|how to|tutorial|guide)\b/i], ["ad", /\b(ad|advert|promo|product)\b/i], ["long", /\b(long|10 ?min|documentary)\b/i], ["short", /\b(short video|youtube short)\b/i]];
+const ROUTE = [ // keywords -> agents who own that work
+  [/\b(post|posting|publish|upload|schedule|calendar)s?\b/i, ["publishing-performance"], ["Social Media Manager", "Instagram Publisher", "YouTube Uploader & SEO"]],
+  [/\b(script|story|stories|write|character)s?\b/i, ["story-characters"], ["Scriptwriter"]],
+  [/\b(trend|research|idea|ideas|topic|niche|competitor)s?\b/i, ["trend-research", "genre-research"], ["Trend Scout"]],
+  [/\b(thumbnail|cover)s?\b/i, ["thumbnail-design"], ["Thumbnail Artist"]],
+  [/\b(title|seo|hashtag|caption|description|tags?)s?\b/i, ["optimization-branding"], ["YouTube Uploader & SEO"]],
+  [/\b(video|render|edit|editing|animation|make)s?\b/i, ["video-production", "media-engineer"], ["Video Editor"]],
+  [/\b(clip|clips|reel|reels|shorts?|highlight)s?\b/i, ["clipping-specialist", "subtitle-typography"], ["Reels Clipper"]],
+  [/\b(subtitle|captions?)s?\b/i, ["subtitle-typography"], []],
+  [/\b(bug|fix|error|crash|test|code|build|deploy)s?\b/i, ["ops-commander", "ci-test-runner", "code-reviewer"], ["Automation Engineer"]],
+  [/\b(report|analytics|results|views|stats|performance)s?\b/i, ["publishing-performance", "performance-cost-analyst"], ["Analytics Analyst"]],
+  [/\b(security|secret|password|key|leak)s?\b/i, ["secrets-guardian"], []],
+  [/\b(comment|reply|community|dm|message)s?\b/i, [], ["Community Manager"]],
+  [/\b(music|song|sound)s?\b/i, [], ["Music Supervisor"]], [/\b(hindi|translate|hinglish)s?\b/i, [], ["Hindi & Localization"]],
+  [/\b(safe|safety|coppa|made for kids)s?\b/i, [], ["Kids Content Safety"]], [/\b(plan|manage|deadline|team|tasks?)s?\b/i, [], ["Project Manager"]]];
+function assignees(text, to) {
+  if (to !== "core" && to !== "all") return [to];
+  const T = team(); const ids = new Set();
+  for (const [rx, base, names] of ROUTE) if (rx.test(text)) { base.forEach((id) => ids.add(id)); names.forEach((n) => { const a = T.find((x) => x.custom && x.name === n); if (a) ids.add(a.id); }); }
+  return [...ids].filter((id) => byId(id)).slice(0, 6);
+}
+function intent(text) {
+  const t = text.trim();
+  if (/\b(create|make|build|add|hire|spawn|multiply|need|new)\b.*\b(agent|agents|bot|assistant|helper)\b|\bagent (for|that|to)\b/i.test(t)) return { kind: "forge" };
+  if (/\b(hooks?|opening lines?)\b/i.test(t)) return { kind: "hooks" };
+  if (/\b(clip|cut|reels?|shorts?)\b.*\b(from|out of)\b.*\b(video|podcast|stream|vlog|movie)\b|\bauto-?clip\b|\blong video\b/i.test(t)) return { kind: "clip" };
+  if (/\b(make|create|generate|produce|render)\b.*\b(video|story|reel|short|explainer|ad|cartoon|animation)\b/i.test(t)) { const k = (KINDS.find(([, rx]) => rx.test(t)) || ["reels"])[0]; return { kind: "video", vkind: k }; }
+  if (/\b(filter|color grade|vintage|vhs)\b/i.test(t)) return { kind: "page", page: "filters.html", label: "Open filters" };
+  if (/\b(upscale|4k|8k|enhance resolution)\b/i.test(t)) return { kind: "page", page: "upscaler.html", label: "Open upscaler" };
+  if (/\b(download|zip|export)\b.*\b(video|videos|reels|files)\b/i.test(t)) return { kind: "page", page: "deck.html#mediaSec", label: "Open batch download" };
+  if (/\b(analytics|stats|report|performance)\b/i.test(t)) return { kind: "page", page: "analytics.html", label: "Open analytics" };
+  return { kind: "ask" };
+}
+
+// ---------- sending ----------
+let busy = false;
+async function send(text, to) {
+  if (busy) return; text = text.trim(); if (!text) return; busy = true; $("#send").disabled = true;
+  thread.push({ from: "me", to, text, at: Date.now() }); const who = assignees(text, to); const it = intent(text);
+  const reply = { from: to === "all" ? "core" : to, text: "", at: Date.now(), agents: who, actions: [] }; thread.push(reply); saveThread(); render();
+  try {
+    if (it.kind === "forge") {
+      const a = A.forge(text); showPreview(a); reply.text = `Here's **${a.name}** (${GROUPN[a.grp] || a.grp}). Check the details in Agent Forge, then press **Add to team**.\n\n${a.role}`; reply.actions = [{ label: "Add to team", kind: "addAgent", agent: a }];
+    } else if (it.kind === "video") {
+      reply.text = `On it. The studio plans the script, then makes the video in the workspace.\n1. **Story & Characters** writes the script and cast\n2. **Video Production** turns it into scenes\n3. **Optimization & Brand** writes the title and hashtags\nIt keeps running in the background while you use other pages.`;
+      reply.actions = [{ label: "Start it now", kind: "autorun", prompt: text, vkind: it.vkind }, { label: "Edit first", kind: "draft", prompt: text, vkind: it.vkind }];
+      if (!who.length) reply.agents = ["story-characters", "video-production", "optimization-branding"];
+    } else if (it.kind === "clip") {
+      reply.text = "Send me the long video in the clip studio and I'll cut it into reels: the best moments, smart framing that keeps the speaker in shot, captions with emoji, and a title on each.\n\nOnly use videos you made or have permission to use.";
+      reply.actions = [{ label: "Open clip studio", kind: "go", page: "workspace.html#autoclip" }]; reply.agents = ["clipping-specialist", "subtitle-typography", "media-engineer"];
+    } else if (it.kind === "page") {
+      reply.text = "That runs in its own tool. Opening it keeps any work here running in the background."; reply.actions = [{ label: it.label, kind: "go", page: it.page }];
+    } else {
+      await think(reply, text, to, who, it.kind === "hooks");
+    }
+    logAssign(who, text);
+  } catch (e) { reply.text = "I couldn't finish that: " + (e.message || e) + "\n\nYour command is saved here; press Retry when ready."; reply.actions = [{ label: "Retry", kind: "retry", text, to }]; }
+  finally { reply.pending = false; saveThread(); render(); busy = false; syncSend(); }
+}
+// an answer from the AI in the agent's role, or a built-in plan with the right agents
+async function think(reply, text, to, who, hooks) {
+  const r = route(); const agent = to === "core" || to === "all" ? A.CORE : byId(to);
+  const roster = team().map((a) => `- ${a.name} (${a.code}): ${a.role}`).join("\n");
+  const sys = `You are ${agent.name}${to === "core" || to === "all" ? ", the Super Agent of the MmannXdream content studio. You coordinate these agents and assign work to them by name" : ", an agent in the MmannXdream content studio. You report to MmannXdream, the Super Agent"}.\nYour role: ${agent.role}\n${agent.owns ? "You own: " + agent.owns + "\n" : ""}\nThe team:\n${roster}\n\nThe owner runs a kids YouTube channel (Little Sunshine Sleep, Made for Kids) and makes reels and videos on a $0 budget. Answer like the best in the world at this job: specific, practical, short. Give a numbered plan with which agent does each step, then what the owner must decide or approve. Never ask for passwords; never suggest reposting other people's content, buying followers, or fake claims. ${hooks ? "For hooks: write 10 hooks under 15 words, 2 each of curiosity question, problem-solution, bold claim, first-person story, identity call-out; honest, and parent-facing for kids content." : ""}`;
+  if (r) {
+    reply.pending = true; render();
+    const task = MXTasks.create({ kind: "core", ref: "core", icon: "🧠", title: "Core: " + text.slice(0, 50), stage: "Thinking" }); task.turn();
+    try { const res = await MXAI.chat(r, sys, [{ role: "user", parts: [{ type: "text", text }] }]); reply.text = res.text || "(no answer)"; reply.via = res.via + " · " + res.model; task.done({ msg: "answered" });
+      const named = team().filter((a) => reply.text.includes(a.name)).map((a) => a.id); if (named.length) reply.agents = [...new Set([...(reply.agents || []), ...named])].slice(0, 8); }
+    catch (e) { task.fail(e); throw e; }
+  } else {
+    const W = (who.length ? who : ["trend-research", "story-characters", "optimization-branding"]).map(byId).filter(Boolean);
+    reply.text = (hooks ? hookList(text) + "\n\n" : "") + `Here's how the team takes this on:\n${W.map((a, i) => `${i + 1}. **${a.name}**: ${a.owns || a.role}`).join("\n")}\n${W.length + 1}. **MmannXdream** reviews it and brings you anything that needs your approval.\n\nFor a full written answer here, connect a free AI model (Gemini or Groq) in Settings. To have the real team do it in Claude Code, copy the brief.`;
+    reply.via = "built-in planner";
+  }
+  reply.actions = [{ label: "Copy brief for Claude Code", kind: "copy", text: `MmannXdream, ${text}\n\nAssign it to: ${(reply.agents || []).map((id) => (byId(id) || {}).name).filter(Boolean).join(", ") || "the right agents"}. Follow the studio rules (approval before posting, rights first, Made-for-Kids safe).` }];
+}
+function hookList(topic) { const s = topic.replace(/^(write|give|make)\s+(me\s+)?(\d+\s+)?(viral\s+)?hooks?\s+(for|about|on)\s+/i, "").trim() || "this video";
+  return ["Hooks (offline drafts, test 2-3 per video):", `1. What makes ${s} work when nothing else does?`, `2. Still struggling with ${s}? Try this tonight.`, `3. Everyone gets ${s} wrong. Here's the fix.`, `4. The night ${s} finally clicked for us.`, `5. Parents, this one's for you: ${s}, made simple.`].join("\n"); }
+function logAssign(ids, text) { if (!ids || !ids.length) return; const L = ls("mx-core-assign", []); L.push({ ids, text: text.slice(0, 200), at: Date.now() }); lsSet("mx-core-assign", L.slice(-200)); }
+function runAction(a) {
+  if (a.kind === "autorun") { lsSet("mx-ws:autorun", { prompt: a.prompt, kind: a.vkind || "reels", at: Date.now() }); toast("Sent to the studio…"); MXTasks.go("workspace.html#" + (a.vkind || "reels")); }
+  else if (a.kind === "draft") { lsSet("mx-ws:draft", a.prompt); lsSet("mx-ws:kind", a.vkind || "reels"); MXTasks.go("workspace.html#" + (a.vkind || "reels")); }
+  else if (a.kind === "go") MXTasks.go(a.page);
+  else if (a.kind === "copy") (navigator.clipboard ? navigator.clipboard.writeText(a.text) : Promise.reject()).then(() => toast("Brief copied. Paste it into Claude Code."), () => toast("Copy didn't work here; select the text instead."));
+  else if (a.kind === "addAgent") { const x = A.add(a.agent); toast(`${x.name} joined the team.`); refreshTeam(); }
+  else if (a.kind === "retry") send(a.text, a.to);
+}
+$("#cmp").addEventListener("submit", (e) => { e.preventDefault(); const t = $("#cmd").value; $("#cmd").value = ""; grow(); send(t, $("#to").value); });
+const grow = () => { const t = $("#cmd"); t.style.height = "auto"; t.style.height = Math.min(200, t.scrollHeight) + "px"; syncSend(); };
+const syncSend = () => { $("#send").disabled = busy || !$("#cmd").value.trim(); };
+$("#cmd").addEventListener("input", grow); $("#cmd").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#cmp").requestSubmit(); } });
+const QUICK = ["Make a 60 s bedtime story about a sleepy moon bunny", "Cut 5 reels from my long video", "Plan this week's posts for all platforms", "Write 10 hooks for our bedtime story reels", "Create an agent that posts our reels on Instagram", "Fix the failing render and tell me why"];
+$("#quick").innerHTML = QUICK.map((q) => `<button type="button" class="chip">${esc(q)}</button>`).join(""); $("#quick").onclick = (e) => { const b = e.target.closest("button"); if (b) { $("#cmd").value = b.textContent; grow(); $("#cmd").focus(); } };
+
+// ---------- voice: the Android app's speech service, or the browser's ----------
+const NATIVE = window.MXNative || null; const SR = /Electron|; wv\)/.test(navigator.userAgent) ? null : (window.SpeechRecognition || window.webkitSpeechRecognition);
+let mic = null;
+function micUI(on, msg) { $("#mic").setAttribute("aria-pressed", String(on)); $("#live").hidden = !on; $("#live").textContent = msg || ""; }
+function stopMic() { if (!mic) return; mic.stopping = true; try { mic.kind === "sr" ? mic.rec.stop() : NATIVE.stopSpeech(); } catch (e) {} mic = null; micUI(false); }
+$("#mic").onclick = () => {
+  if (mic) return stopMic(); const base = $("#cmd").value ? $("#cmd").value.replace(/\s*$/, " ") : ""; let fin = "";
+  if (NATIVE && NATIVE.speechAvailable && NATIVE.speechAvailable()) {
+    mic = { kind: "native" }; window.__mxNative = (type, text) => { if (!mic) return; if (type === "partial") { $("#cmd").value = base + fin + text; grow(); micUI(true, "● " + (text || "Listening…")); }
+      else if (type === "final") { if (text) fin += text + " "; $("#cmd").value = base + fin; grow(); } else if (type === "end" && mic && !mic.stopping) NATIVE.startSpeech(navigator.language || "en-US"); else if (type === "error" && !/no_match|speech_timeout/.test(text)) { stopMic(); toast("Voice: " + text); } };
+    micUI(true, "● Listening… speak your command"); NATIVE.startSpeech(navigator.language || "en-US"); return; }
+  if (!SR) { toast(/Electron/.test(navigator.userAgent) ? "Use your computer's dictation here (Mac: press Fn twice)." : "Voice typing isn't available in this browser. Try Chrome, Edge or the Android app."); return; }
+  const rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = navigator.language || "en-US"; mic = { kind: "sr", rec };
+  rec.onresult = (e) => { let interim = ""; for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) fin += r[0].transcript + " "; else interim += r[0].transcript; } $("#cmd").value = base + fin + interim; grow(); micUI(true, "● " + (interim || "Listening…")); };
+  rec.onerror = (e) => { if (e.error === "not-allowed" || e.error === "service-not-allowed") toast("Allow the microphone for this site to speak commands."); stopMic(); };
+  rec.onend = () => { if (mic && !mic.stopping) try { rec.start(); } catch (e) { stopMic(); } };
+  try { rec.start(); micUI(true, "● Listening… speak your command"); } catch (e) { stopMic(); }
+};
+
+// ---------- Agent Forge ----------
+let draft = null;
+function showPreview(a) { draft = a; const box = $("#prev");
+  box.innerHTML = `<div class="prev" role="group" aria-label="New agent"><label>Name<input class="field" id="pvName" value="${esc(a.name)}" maxlength="40"></label>
+    <label>Group<select class="field" id="pvGrp">${Object.entries(GROUPN).map(([g, n]) => `<option value="${g}" ${a.grp === g ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+    <label>Role<textarea class="field" id="pvRole" rows="3">${esc(a.role)}</textarea></label>
+    <label>Rules (one per line)<textarea class="field" id="pvRules" rows="3">${esc((a.rules || []).join("\n"))}</textarea></label>
+    <div style="display:flex;gap:8px"><button class="btn pri sm" id="pvAdd" style="flex:1">Add to team</button><button class="btn sm" id="pvX">Cancel</button></div></div>`;
+  $("#pvAdd").onclick = () => { const n = $("#pvName").value.trim() || a.name; const ws = n.split(/\s+/); const x = A.add({ ...a, name: n, code: a.name === n ? a.code : (ws.length > 1 ? ws[0][0] + ws[1][0] : n.slice(0, 2)).toUpperCase(), grp: $("#pvGrp").value, role: $("#pvRole").value.trim(), rules: $("#pvRules").value.split("\n").map((s) => s.trim()).filter(Boolean) });
+    box.innerHTML = ""; draft = null; refreshTeam(); toast(`${x.name} joined the team. Pick it in “Send to” to give it a command.`); };
+  $("#pvX").onclick = () => { box.innerHTML = ""; draft = null; }; box.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+$("#fgGo").onclick = () => { const d = $("#fgText").value.trim(); if (!d) { $("#fgText").focus(); return toast("Describe the agent you need."); } showPreview(A.forge(d)); };
+$("#tpls").innerHTML = A.TEMPLATES.map((t) => `<button type="button" data-tpl="${t.key}"><b>${esc(t.name)}</b><small>${esc(GROUPN[t.grp])}</small></button>`).join("");
+$("#tpls").onclick = (e) => { const b = e.target.closest("[data-tpl]"); if (!b) return; const t = A.TEMPLATES.find((x) => x.key === b.dataset.tpl); showPreview(A.forge(t.name)); };
+function mine() { const L = A.custom(); $("#myN").textContent = L.length ? L.length + " created" : "";
+  $("#mine").innerHTML = L.length ? L.map((a) => { const col = a.g === "studio" ? "#ff74c4" : "#3fd6f0"; return `<div class="ag"><span class="c" style="border-color:${col};color:${col}">${esc(a.code)}</span><div><b>${esc(a.name)}</b><small>${esc(GROUPN[a.grp] || "")} · reports to MmannXdream</small></div>
+      <div class="x"><button class="btn sm" data-talk="${a.id}" aria-label="Command ${esc(a.name)}">Command</button><button class="btn sm" data-md="${a.id}" aria-label="Download ${esc(a.name)} as a Claude Code agent">.md</button><button class="btn sm" data-rm="${a.id}" aria-label="Remove ${esc(a.name)}">✕</button></div></div>`; }).join("")
+    : '<div class="empty">No new agents yet. Create one with Agent Forge: it joins the network and you can command it here.</div>';
+  $("#expAll").disabled = !L.length; }
+$("#mine").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; const id = b.dataset.talk || b.dataset.md || b.dataset.rm; const a = A.custom().find((x) => x.id === id); if (!a) return;
+  if (b.dataset.talk) { $("#to").value = a.id; $("#cmd").focus(); toast(`Talking to ${a.name}.`); }
+  else if (b.dataset.md) MXLib.saveToDevice(new Blob([A.toClaudeMd(a)], { type: "text/markdown" }), A.slug(a.name) + ".md", { from: "core" }, toast).catch((er) => toast("Couldn't save: " + er.message));
+  else if (b.dataset.rm) { if (b.dataset.sure) { A.remove(a.id); refreshTeam(); toast(a.name + " removed."); } else { b.dataset.sure = "1"; b.textContent = "Sure?"; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = "✕"; } }, 3000); } } };
+$("#expAll").onclick = async () => { const L = A.custom(); if (!L.length) return; const files = L.map((a) => ({ name: A.slug(a.name) + ".md", blob: new Blob([A.toClaudeMd(a)], { type: "text/markdown" }) }));
+  const z = await MXExport.zip(files); MXLib.saveToDevice(z, "mmannxdream-agents.zip", { from: "core" }, toast).catch((er) => toast("Couldn't save: " + er.message)); };
+function refreshTeam() { fillTo(); mine(); badges(); }
+
+refreshTeam(); render(); grow();
+addEventListener("storage", (e) => { if (e.key === "mx-agents-custom") refreshTeam(); });
+})();
+</script>
+
+</html>

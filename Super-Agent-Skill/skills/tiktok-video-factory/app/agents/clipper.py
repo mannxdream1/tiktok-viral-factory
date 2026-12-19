@@ -56,6 +56,10 @@ class ClipPick(BaseModel):
     score: float = Field(default=0.5, description="0-1 virality estimate")
     cold_open: list[float] | None = Field(default=None, description="optional [start,end] of a 1-3 s teaser line "
                                           "inside the clip to show first")
+    layout: str | None = Field(default=None, description="smart | crop | movie | blur (default: the run's layout)")
+    pan: str | float | None = Field(default=None, description="crop position: auto | left | center | right | 0..1")
+    caption: str | None = Field(default=None, description="bold | boxed | cinema | neon")
+    emoji: bool | None = Field(default=None, description="colour emoji with the captions")
 
     @property
     def duration(self) -> float:

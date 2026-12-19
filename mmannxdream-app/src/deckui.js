@@ -91,13 +91,14 @@
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
     home: '<path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>',
+    core: '<circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.8 2.8M16.2 16.2 19 19M19 5l-2.8 2.8M7.8 16.2 5 19"/>',
     net: '<circle cx="12" cy="12" r="3"/><circle cx="4" cy="5" r="2"/><circle cx="20" cy="5" r="2"/><circle cx="4" cy="19" r="2"/><circle cx="20" cy="19" r="2"/><path d="M6 6.5l3.6 3.6M18 6.5l-3.6 3.6M6 17.5l3.6-3.6M18 17.5l-3.6-3.6"/>',
     bell: '<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
     spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>',
   };
   const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n] || ""}</svg>`;
-  const NAV = [["Command", [["deck.html", "Dashboard", "deck"], ["command.html", "Agent command", "net"], ["workspace.html#reels", "Video generation", "video"], ["filters.html", "Image tools", "image"], ["workspace.html#autoclip", "AI clipping", "clip"]]],
+  const NAV = [["Command", [["deck.html", "Dashboard", "deck"], ["core.html", "Super AI core", "core"], ["command.html", "Agent command", "net"], ["workspace.html#reels", "Video generation", "video"], ["filters.html", "Image tools", "image"], ["workspace.html#autoclip", "AI clipping", "clip"]]],
     ["Library", [["library.html", "Projects", "folder"], ["downloads.html", "Downloads", "download"], ["analytics.html", "Analytics", "chart"]]],
     ["You", [["index.html#profile", "Profile", "user"], ["connectors.html", "Settings & AI keys", "gear"], ["index.html", "Shadow Command", "home"]]]];
   const TABS = [["deck.html", "Deck", "deck"], ["workspace.html#reels", "Create", "video"], ["analytics.html", "Stats", "chart"], ["downloads.html", "Files", "download"], ["index.html", "Home", "home"]];

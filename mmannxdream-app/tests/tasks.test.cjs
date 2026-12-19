@@ -23,6 +23,26 @@ const APP = { args: ["--autoplay-policy=no-user-gesture-required"] };   // like 
 (async () => {
   await new Promise((r) => srv.listen(PORT, r));
   try {
+    // Super AI Core Task: commands to the super agent and any agent; Agent Forge makes new agents that join the network
+    { const b = await chromium.launch(APP); const pg = await (await b.newContext({ viewport: { width: 1280, height: 860 }, acceptDownloads: true })).newPage(); watch(pg, "core");
+      await pg.goto(U("core.html")); await pg.waitForTimeout(600);
+      const say = async (t) => { await pg.fill("#cmd", t); await pg.keyboard.press("Enter"); await pg.waitForTimeout(400); };
+      ok(await pg.locator("#mic").isVisible() && await pg.locator("#to option").count() >= 28, "core: voice button and every agent to send to");
+      await say("Create an agent that handles sponsorship emails and brand deals");
+      ok(await pg.locator("#pvName").inputValue() === "Sponsorship Manager", "core: Agent Forge names the new agent from plain words");
+      await pg.click("#pvAdd"); await pg.waitForTimeout(300);
+      ok(await pg.locator("#mine .ag").count() === 1 && await pg.locator('#to option:has-text("Sponsorship Manager")').count() === 1, "core: the new agent joins the team and can be commanded");
+      const [dm] = await Promise.all([pg.waitForEvent("download", { timeout: 10000 }), pg.click("#mine [data-md]")]);
+      const md = fs.readFileSync(await dm.path(), "utf8"); ok(/^---\nname: sponsorship-manager\ndescription: /.test(md) && /MmannXdream/.test(md), "core: exports a Claude Code agent file");
+      await say("Plan this week's posts for all platforms");
+      const plan = await pg.locator(".msg").last().innerText(); ok(/Publishing/.test(plan) && /MmannXdream/.test(plan), "core: the built-in planner assigns the work to the right agents");
+      await say("Make a 60 s bedtime story about a sleepy moon bunny");
+      await pg.locator(".msg").last().locator("button", { hasText: "Start it now" }).click(); await pg.waitForTimeout(1500);
+      ok(/workspace\.html/.test(pg.url()) || await pg.locator("#mx-bg").isVisible(), "core: a video command starts in the studio");
+      await pg.goto(U("command.html")); await pg.waitForTimeout(800);
+      ok(await pg.evaluate(() => document.body.innerHTML.includes("Sponsorship Manager") && document.querySelector("#nAgents").textContent === "28"), "core: new agents show on the agent network");
+      await pg.goto(U("core.html")); await pg.waitForTimeout(500); ok(await pg.locator(".msg").count() >= 6, "core: the conversation is kept");
+      await b.close(); }
     // 1. desktop: a video keeps making while Home is open; double click; pause/resume from the dock; open when done
     { const b = await chromium.launch(APP); const pg = await (await b.newContext({ viewport: { width: 1280, height: 860 }, acceptDownloads: true })).newPage(); watch(pg, "desktop");
       await pg.goto(U("workspace.html")); await plan(pg, "A bedtime story about Bunny and Moon", 10);

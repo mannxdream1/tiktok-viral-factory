@@ -4,7 +4,12 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; REPO="$(cd "$HERE/.." && pwd)"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
-OUT="$HERE/skills"; rm -rf "$OUT"; mkdir -p "$OUT"
+OUT="$HERE/skills"
+# animation skills vendored from iart-ai at the commits pinned in registry/SKILLS.md: kept as reviewed, not re-fetched
+VENDORED="javascript-animation soundtrack threejs-animation shader-glsl particle-system caption-animation short-form-video lower-thirds countdown-video kinetic-typography"
+mkdir -p "$TMP/keep"; for v in $VENDORED; do [ -d "$OUT/$v" ] && cp -R "$OUT/$v" "$TMP/keep/"; done
+rm -rf "$OUT"; mkdir -p "$OUT"
+for v in $VENDORED; do [ -d "$TMP/keep/$v" ] && cp -R "$TMP/keep/$v" "$OUT/" && echo "  ✓ $v (vendored)"; done
 fetch() { git init -q "$TMP/$3"; git -C "$TMP/$3" fetch -q --depth 1 "https://github.com/$1" "$2"; git -C "$TMP/$3" checkout -q FETCH_HEAD; }
 put() { cp -R "$1" "$OUT/$2"; rm -rf "$OUT/$2/.git" "$OUT/$2/.github"; echo "  ✓ $2"; }
 

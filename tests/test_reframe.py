@@ -57,3 +57,11 @@ def test_render_reel_layouts(wide, tmp_path, layout, style):
     w, h = (int(x) for x in subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
                                             "-of", "csv=p=0", str(out)], capture_output=True, text=True).stdout.strip().split(","))
     assert (w, h) == (1080, 1920) and ffmpeg_tools.probe_duration(out) == pytest.approx(6.0, abs=0.3)
+
+
+def test_emoji_spacing(tmp_path):
+    caps = [(i * 0.8, i * 0.8 + 0.7, t) for i, t in enumerate(["make money", "so funny lol", "big money", "love it", "wow amazing", "money money"])]
+    out = reelstyle.emoji_overlays(caps, "crop", tmp_path, dur=10.0)
+    if not out:
+        pytest.skip("no colour emoji font on this machine")
+    assert all(b[1] - a[2] >= 3.0 for a, b in zip(out, out[1:]))   # one emoji at most every 3 s

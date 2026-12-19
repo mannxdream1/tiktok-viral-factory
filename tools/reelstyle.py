@@ -184,8 +184,9 @@ def emoji_png(emoji: str, size: int, out_dir: str) -> str | None:
 
 
 def emoji_overlays(caps: list[tuple[float, float, str]], layout: str, out_dir: Path, size: int = 150,
-                   every: int = 1, dur: float | None = None) -> list[tuple[str, float, float, int, int]]:
-    """(png, start, end, x, y) for caption lines with a matching emoji; never the same emoji twice in a row."""
+                   every: int = 1, dur: float | None = None, gap: float = 3.0) -> list[tuple[str, float, float, int, int]]:
+    """(png, start, end, x, y) for caption lines with a matching emoji; never the same emoji twice in a row,
+    and at most one every `gap` seconds so emoji stay an accent, not noise."""
     s = get_settings()
     w, h = s.video_width, s.video_height
     if layout == "movie":
@@ -199,7 +200,7 @@ def emoji_overlays(caps: list[tuple[float, float, str]], layout: str, out_dir: P
                 break
             b = min(b, dur)
         e = emoji_for(txt)
-        if not e or e == last or b - a < 0.35:
+        if not e or e == last or b - a < 0.35 or (out and a - out[-1][2] < gap):
             last = e or last
             continue
         n += 1

@@ -56,7 +56,7 @@ const FAST = "## MISSION BRIEF\nb\n## STORY & SCRIPT\ns\n## VIDEO PROMPT ENGINEE
   ok(await page.locator(".mx-fab").isHidden(), "home: no floating menu (panel instead)");
   await page.click("#summon"); await page.waitForTimeout(400);
   ok(await page.locator("#drawer").isVisible(), "summon opens the panel");
-  ok(await page.locator("#drawer .di").count() === 17, "panel lists 17 features");
+  ok(await page.locator("#drawer .di").count() === 18, "panel lists 18 features");
   for (const t of ["AI video workspace", "Auto-clip reels", "Video factory progress", "Global Ops globe", "Command center", "HUD and downloads"]) ok((await page.locator("#drawer").innerText()).includes(t), "panel has " + t);
   await page.screenshot({ path: OUT + "/h1-drawer.png" });
   await page.keyboard.press("Escape"); ok(await page.locator("#drawer").isHidden(), "Escape closes the panel");

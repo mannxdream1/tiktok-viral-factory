@@ -213,3 +213,39 @@ def cut_ranges_vertical(src: str | Path, dst: str | Path, ranges: list[tuple[flo
          "-map", "[vout]", "-map", "[ca]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
          "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(dst)])
     return Path(dst)
+
+
+def render_reel(src: str | Path, dst: str | Path, ranges: list[tuple[float, float]], frame_vf: str,
+                ass_subs: Path | None = None, emojis: list[tuple[str, float, float, int, int]] | None = None) -> Path:
+    """Join [start, end] ranges of a source (jump cuts), frame them for 9:16 with `frame_vf` (see tools.reframe),
+    burn the subtitles, and pop colour emoji PNGs in at their times: (png, start, end, x, y) on the reel's timeline."""
+    if not ranges:
+        raise FFmpegError("no ranges to cut")
+    t0 = max(0.0, min(a for a, _ in ranges) - 1.0)
+    t1 = max(b for _, b in ranges) + 1.0
+    parts, labels = [], []
+    for i, (a, b) in enumerate(ranges):
+        a, b = a - t0, b - t0
+        parts.append(f"[0:v]trim=start={a:.3f}:end={b:.3f},setpts=PTS-STARTPTS[v{i}];"
+                     f"[0:a]atrim=start={a:.3f}:end={b:.3f},asetpts=PTS-STARTPTS,"
+                     f"afade=t=in:d=0.02,afade=t=out:st={max(0.0, b - a - 0.02):.3f}:d=0.02[a{i}]")
+        labels.append(f"[v{i}][a{i}]")
+    vf = frame_vf
+    if ass_subs:
+        vf += f",ass='{_escape_filter_path(ass_subs)}'"
+        if font_path():
+            vf += f":fontsdir='{_escape_filter_path(Path(font_path()).parent)}'"
+    graph = ";".join(parts) + f";{''.join(labels)}concat=n={len(ranges)}:v=1:a=1[cv][ca];[cv]{vf}[f0]"
+    inputs: list[str] = []
+    last = "f0"
+    for k, (png, a, b, x, y) in enumerate(emojis or []):
+        n = k + 1
+        inputs += ["-loop", "1", "-t", f"{b + 0.2:.3f}", "-i", str(png)]
+        fo = max(a, b - 0.12)
+        graph += (f";[{n}:v]format=rgba,fade=t=in:st={a:.3f}:d=0.12:alpha=1,fade=t=out:st={fo:.3f}:d=0.12:alpha=1[e{n}]"
+                  f";[{last}][e{n}]overlay=x={x}:y={y}:enable='between(t,{a:.3f},{b:.3f})':eof_action=pass[f{n}]")
+        last = f"f{n}"
+    run(["-ss", f"{t0:.3f}", "-t", f"{t1 - t0:.3f}", "-i", str(src), *inputs, "-filter_complex", graph,
+         "-map", f"[{last}]", "-map", "[ca]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+         "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", "-shortest", str(dst)])
+    return Path(dst)

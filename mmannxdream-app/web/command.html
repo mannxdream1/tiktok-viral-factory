@@ -13,6 +13,7 @@
 <script src="library.js"></script>
 <script src="ai.js"></script>
 <script src="deckui.js"></script>
+<script src="agents.js"></script>
 <style>
 .hd{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--s2) var(--s3);margin-bottom:var(--s3)}
 .hd h1{margin:0;flex:1 1 320px;font:700 clamp(28px,4vw,48px)/1.05 var(--display);letter-spacing:-.01em}
@@ -99,7 +100,7 @@ dialog.cf .row{display:flex;justify-content:flex-end;gap:var(--s1);margin-top:va
 </style>
 <main id="main" data-inline-nav>
   <div class="hd">
-    <h1><span class="a">MmannXdream</span> Command<small>SUPER AGENT · 27 SPECIALISTS · LIVE NETWORK</small></h1>
+    <h1><span class="a">MmannXdream</span> Command<small>SUPER AGENT · <span id="nAgents">27</span> SPECIALISTS · LIVE NETWORK</small></h1>
     <div class="ctrls" style="position:relative">
       <label class="sr" for="wsSel">Workspace</label><select class="field" id="wsSel" aria-label="Workspace"><option value="all">All work</option><option value="video">Videos</option><option value="clips">Clips</option><option value="media">Filters &amp; upscales</option></select>
       <div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><label class="sr" for="q">Search agents</label><input class="field" id="q" type="search" placeholder="Search agents and roles…"></div>
@@ -158,42 +159,7 @@ dialog.cf .row{display:flex;justify-content:flex-end;gap:var(--s1);margin-top:va
 "use strict";
 MXDeck.shell({ title: "MMANNXDREAM COMMAND" });
 const $ = (q) => document.querySelector(q); const { esc, fmtDur, ago, KIND } = MXDeck; const NS = "http://www.w3.org/2000/svg";
-const CORE = {id:"core", name:"MmannXdream", group:"core", code:"MX",
-  role:"Super agent. Plans every project, briefs the teams, scores concepts, runs the review gate, and makes the final call.",
-  owns:"The 10-step studio workflow, the review gate before anything ships, and the ops rules for the tech team.",
-  works:"Briefs a team, checks what comes back, and sends it on or back with a fix list.",
-  where:"mmannxdream-studio (CLAUDE.md) and ops/OPS.md"};
-const AGENTS = [
-  // Content studio
-  {id:"trend-research",g:"studio",code:"TR",name:"Trends & Audience",role:"Finds what's trending and why it works: formats, hooks, competitors, audience behavior.",owns:"Research with a source and date for every claim, plus 10 original hooks.",step:"Step 1 · Research"},
-  {id:"genre-research",g:"studio",code:"GR",name:"Genre & Topics",role:"Picks age-appropriate topics and genres, from babies to adults, and finds gaps in the niche.",owns:"Audience profile, topic map, age-fit rules.",step:"Step 1 · Research"},
-  {id:"story-characters",g:"studio",code:"SC",name:"Story & Characters",role:"Writes original scripts and stories, and designs characters and the show world.",owns:"Concepts, timestamped scripts, character bible.",step:"Steps 2 & 4 · Ideas, script"},
-  {id:"video-production",g:"studio",code:"VP",name:"Video Production",role:"Turns the approved script into a shot list and a rendered video, then checks the edit.",owns:"Production brief, renders via the tiktok-video-factory skill, edit check.",step:"Step 5 · Produce"},
-  {id:"thumbnail-design",g:"studio",code:"TH",name:"Thumbnail Design",role:"Designs 3 thumbnail concepts per video and checks they read at phone size.",owns:"YouTube, Shorts and Instagram thumbnails in 4 styles, Hindi supported.",step:"Step 6 · Thumbnails"},
-  {id:"optimization-branding",g:"studio",code:"OB",name:"Optimization & Brand",role:"Writes titles, descriptions, tags, hashtags and calls to action, and keeps the brand voice.",owns:"Metadata for each platform, honest titles, kid-safe calls to action.",step:"Step 6 · Metadata"},
-  {id:"publishing-performance",g:"studio",code:"PP",name:"Publishing & Results",role:"Builds upload packages, plans the schedule, logs stats and writes improvement reports.",owns:"Platform packages, stats.csv, performance reports.",step:"Steps 8-10 · Publish, track, improve"},
-  // Tech team
-  {id:"ops-commander",g:"tech",lead:true,code:"OC",name:"Ops Commander",role:"Leads the tech team: runs each health check, assigns problems, sets severity, and writes the alert you receive.",owns:"The 6-hourly health check and every fix PR."},
-  {id:"ci-test-runner",g:"tech",code:"CI",name:"Test Runner",role:"Runs every test suite and build and reports exact failures.",owns:"pytest, vitest, builds, skill zip build."},
-  {id:"python-pipeline-engineer",g:"tech",code:"PY",name:"Python Pipeline",role:"Fixes the Python video pipeline: agents, workflows, schemas, CLI.",owns:"agents/, workflows/, models/"},
-  {id:"media-engineer",g:"tech",code:"FF",name:"Media Engineer",role:"Fixes FFmpeg rendering: size, codecs, sync, filter errors.",owns:"tools/ffmpeg_tools.py, producer"},
-  {id:"clipping-specialist",g:"tech",code:"CL",name:"Clipping",role:"Keeps reels hook-first, within content-type lengths, with clean jump cuts.",owns:"clipper, clipping workflow"},
-  {id:"subtitle-typography",g:"tech",code:"TY",name:"Subtitles & Type",role:"Fixes caption timing, stacked lines, cut-off text and missing glyphs.",owns:"tools/subtitles.py, fonts"},
-  {id:"llm-integration-engineer",g:"tech",code:"AI",name:"AI Integration",role:"Keeps prompts and structured output working, with template fallbacks.",owns:"utils/llm.py, agent prompts"},
-  {id:"node-ts-engineer",g:"tech",code:"TS",name:"TypeScript",role:"Fixes the TypeScript project's build and tests.",owns:"video-content-agent"},
-  {id:"dependency-auditor",g:"tech",code:"DA",name:"Dependency Auditor",role:"Finds vulnerable or breaking packages and upgrades them one at a time.",owns:"pip and npm audits"},
-  {id:"secrets-guardian",g:"tech",code:"SG",name:"Secrets Guardian",role:"Scans for leaked keys and tokens. A leak is P1, and you'll be told to rotate it.",owns:"Secret scanning"},
-  {id:"api-integrations-engineer",g:"tech",code:"API",name:"API Integrations",role:"Watches ElevenLabs, Kling, Pixabay, Pexels and Composio for API changes.",owns:"External API clients"},
-  {id:"mcp-bridge-engineer",g:"tech",code:"MCP",name:"MCP Bridge",role:"Keeps the MCP server and client working with the SDK.",owns:"mcp_bridge/"},
-  {id:"skill-packager",g:"tech",code:"SK",name:"Skill Packager",role:"Rebuilds the shareable skill zip and test-installs it fresh.",owns:"skill/, dist zip"},
-  {id:"docs-writer",g:"tech",code:"DW",name:"Docs Writer",role:"Keeps README, SKILL.md and plan status accurate.",owns:"Documentation"},
-  {id:"code-reviewer",g:"tech",code:"CR",name:"Code Reviewer",role:"Reviews every fix before a PR is opened and rejects symptom patches.",owns:"Review gate"},
-  {id:"qa-visual-verifier",g:"tech",code:"QA",name:"Visual QA",role:"Renders a sample video and looks at the frames for defects.",owns:"Contact sheets, visual checks"},
-  {id:"performance-cost-analyst",g:"tech",code:"PC",name:"Performance & Cost",role:"Tracks render time and API spend, and flags regressions over 25%.",owns:"Timing and cost reports"},
-  {id:"release-manager",g:"tech",code:"RM",name:"Release Manager",role:"One fix per PR, clear descriptions, no stale branches.",owns:"PRs and branches"},
-  {id:"incident-reporter",g:"tech",code:"IR",name:"Incident Reporter",role:"Writes the run report and the alert that reaches your phone.",owns:"ops/reports/, notifications"},
-  {id:"upstream-watcher",g:"tech",code:"UW",name:"Upstream Watcher",role:"Tracks the original repos, yt-dlp, FFmpeg and faster-whisper for changes that affect you.",owns:"Upstream changes"},
-];
+const { CORE } = MXAgents; const AGENTS = MXAgents.all();   // 27 specialists + the agents you created in Super AI Core Task
 
 // six groups around the Super Agent (ids from the team files above)
 const GROUPS = [
@@ -203,6 +169,7 @@ const GROUPS = [
   { id: "auto", name: "Automation", col: "#3fd6f0", ids: ["skill-packager", "docs-writer", "dependency-auditor", "upstream-watcher"] },
   { id: "qa", name: "Quality assurance", col: "#3fd6f0", ids: ["ci-test-runner", "code-reviewer", "qa-visual-verifier", "performance-cost-analyst"] },
   { id: "ops", name: "Operations", col: "#3fd6f0", ids: ["ops-commander", "release-manager", "incident-reporter", "secrets-guardian"] }];
+for (const a of AGENTS) if (a.custom) { const g = GROUPS.find((x) => x.id === a.grp) || GROUPS[0]; g.ids.push(a.id); }
 const byId = Object.fromEntries(AGENTS.map((a) => [a.id, a])); GROUPS.forEach((g) => g.ids.forEach((id) => (byId[id].grp = g)));
 const colOf = (a) => (a.g === "studio" ? "#ff74c4" : "#3fd6f0");
 // which app tasks each agent's work shows up in (live status comes from these)
@@ -212,7 +179,7 @@ const NEEDS_NET = new Set(["llm-integration-engineer", "api-integrations-enginee
 const STATE = { busy: ["#3fd6f0", "Busy"], active: ["#3ee08f", "Active"], idle: ["#3ee08f", "Online"], error: ["#ff6b7f", "Needs attention"], offline: ["#9187b8", "Offline"] };
 function status(a) {
   if (a.id === "core") return MXTasks.all().some((t) => MXTasks.ACTIVE.has(t.state)) ? "busy" : "idle";
-  const k = WORK[a.id] || []; const T = MXTasks.all();
+  const k = WORK[a.id] || a.work || []; const T = MXTasks.all();
   if (NEEDS_NET.has(a.id) && !navigator.onLine) return "offline";
   if (T.some((t) => k.includes(t.kind) && (t.state === "running" || t.state === "waiting"))) return "busy";
   if (T.some((t) => k.includes(t.kind) && (t.state === "failed" || t.state === "attention") && Date.now() - (t.ended || t.updated || 0) < 864e5)) return "error";
@@ -290,7 +257,7 @@ function cards() { $("#cards").innerHTML = GROUPS.map((g) => { const L = g.ids.m
 
 // ---------- details panel ----------
 function openDet(id) { sel = id; highlight(id); svg.querySelectorAll(".nd").forEach((n) => n.classList.toggle("sel", n.dataset.id === id));
-  const a = id === "core" ? CORE : byId[id]; const st = status(id === "core" ? { id: "core" } : a); const col = id === "core" ? "#ffb347" : colOf(a); const k = id === "core" ? null : (WORK[id] || []);
+  const a = id === "core" ? CORE : byId[id]; const st = status(id === "core" ? { id: "core" } : a); const col = id === "core" ? "#ffb347" : colOf(a); const k = id === "core" ? null : (WORK[id] || a.work || []);
   const T = MXTasks.all().filter((t) => !k || k.includes(t.kind)); const L = MXTasks.log().filter((x) => !k || k.includes(x.k)); const ok = L.filter((x) => x.s === "done"), bad = L.filter((x) => x.s === "failed");
   $("#detAv").textContent = id === "core" ? "MX" : a.code; $("#detAv").style.cssText = id === "core" ? "background:radial-gradient(circle at 38% 32%,#fff3d6,#ffc45c 35%,#ff8a2a 75%);border-color:#ffb347;color:#2a1300" : `border-color:${col};color:${col}`;
   $("#detName").textContent = a.name; $("#detSub").innerHTML = `${id === "core" ? "Super Agent" : esc(a.grp.name) + " · " + (a.g === "studio" ? "Content studio" : "Tech team")} · <span class="stt"><i style="background:${STATE[st][0]}"></i>${STATE[st][1]}</span>`;
@@ -331,10 +298,10 @@ function altView() { const box = $("#altView"); const K = ws();
 // ---------- metrics, rings, queue, performance, activity, alerts ----------
 function metrics() { const T = MXTasks.all(); const L = MXTasks.log(); const on = AGENTS.filter((a) => status(a) !== "offline").length + 1; const act = T.filter((t) => MXTasks.ACTIVE.has(t.state)).length;
   const wk = L.filter((x) => Date.now() - x.t < 7 * 864e5); const ok = wk.filter((x) => x.s === "done").length, bad = wk.filter((x) => x.s === "failed").length; const health = ok + bad ? Math.round(ok / (ok + bad) * 100) : 100;
-  $("#metrics").innerHTML = [[`${on}/28`, "agents online"], ["7", "studio teams"], ["20", "tech team agents"], [act, "ongoing tasks"], [L.filter((x) => x.s === "done").length, "tasks completed"], [health + "%", "system health"], [MXDeck.hm(MXDeck.nextSweep()), "until next tech check"]].map(([v, l]) => `<div><b>${esc(v)}</b><span>${l}</span></div>`).join("");
+  $("#metrics").innerHTML = [[`${on}/${AGENTS.length + 1}`, "agents online"], ["7", "studio teams"], ["20", "tech team agents"], [act, "ongoing tasks"], [L.filter((x) => x.s === "done").length, "tasks completed"], [health + "%", "system health"], [MXDeck.hm(MXDeck.nextSweep()), "until next tech check"]].map(([v, l]) => `<div><b>${esc(v)}</b><span>${l}</span></div>`).join("");
   const hb = $("#health"); hb.classList.toggle("warn", health < 80 || !navigator.onLine); $("#healthT").textContent = !navigator.onLine ? "Offline · local only" : health >= 80 ? `Healthy · ${health}%` : `Check failures · ${health}%`;
   const rr = (v, c, n) => { const r = 28, C2 = 2 * Math.PI * r; return `<div><svg viewBox="0 0 72 72" role="img" aria-label="${n} ${Math.round(v)}%"><circle cx="36" cy="36" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6"/><circle cx="36" cy="36" r="${r}" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C2 * v / 100).toFixed(1)} ${C2}" transform="rotate(-90 36 36)" style="transition:stroke-dasharray .6s"/><text x="36" y="41" text-anchor="middle" fill="var(--ink)" font-size="14" font-weight="600">${Math.round(v)}%</text></svg><span>${n}</span></div>`; };
-  const run = T.find((t) => t.state === "running"); $("#rings").innerHTML = rr(run ? run.progress * 100 : 0, "#ffb347", run ? "Current task" : "Idle") + rr(health, "#22b874", "Success · 7 d") + rr((on / 28) * 100, "#16abc9", "Agents online");
+  const run = T.find((t) => t.state === "running"); $("#rings").innerHTML = rr(run ? run.progress * 100 : 0, "#ffb347", run ? "Current task" : "Idle") + rr(health, "#22b874", "Success · 7 d") + rr((on / (AGENTS.length + 1)) * 100, "#16abc9", "Agents online");
   $("#coreSub").textContent = run ? `${run.title} · ${run.stage || ""}` : act ? `${act} task${act === 1 ? "" : "s"} waiting` : "Ready for the next project"; }
 let qv = "processing"; const QS = { processing: ["running", "paused", "attention", "waiting"], queued: ["queued"], done: ["done"], failed: ["failed", "cancelled"] };
 function tasks() { const K = ws(); const all = MXTasks.all().filter((t) => !K || K.includes(t.kind)).reverse(); const rows = all.filter((t) => QS[qv].includes(t.state));
@@ -366,7 +333,7 @@ $("#qa").innerHTML = QA.map(([u, ic, b, s]) => u ? `<a href="${u}">${MXDeck.svg(
 // soft parallax on the map grid
 $("#mapSec").addEventListener("pointermove", (e) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty("--px", ((e.clientX - r.left) / r.width - 0.5).toFixed(3)); e.currentTarget.style.setProperty("--py", ((e.clientY - r.top) / r.height - 0.5).toFixed(3)); });
 
-buildMap(); const all = () => { metrics(); tasks(); perf(); activity(); alerts(); refreshStatus(); };
+$("#nAgents").textContent = AGENTS.length; buildMap(); const all = () => { metrics(); tasks(); perf(); activity(); alerts(); refreshStatus(); };
 all(); MXTasks.on(() => { clearTimeout(all.t); all.t = setTimeout(all, 200); }); setInterval(metrics, 30000); addEventListener("online", all); addEventListener("offline", all);
 })();
 </script>
