@@ -1,0 +1,355 @@
+<title>MmannXdream HUD</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=Share+Tech+Mono&display=swap">
+<style>
+/* Layout: a holographic heads-up display. Systems on the left, the core reactor and command bar in the middle,
+   the downloads bay on the right, install sequence along the bottom. Deliberately one dark look. */
+:root{
+  color-scheme:dark;
+  --void:#03070d;        /* background */
+  --glass:#07131d;       /* panel fill */
+  --edge:#123446;        /* panel edges, grid */
+  --holo:#4fe3ff;        /* primary hologram cyan */
+  --holo-dim:#2a8aa3;
+  --amber:#ffb84d;       /* the MmannXdream core, warnings */
+  --ink:#d9f6ff;         /* text */
+  --mute:#7fa7b8;        /* secondary text */
+  --ok:#5dffa9;
+  --display:"Chakra Petch",ui-sans-serif,system-ui,sans-serif;
+  --body:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
+  --mono:"Share Tech Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{background:var(--void);color:var(--ink);font-family:var(--body);font-size:14.5px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 32px;
+  background-image:linear-gradient(rgba(79,227,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(79,227,255,.035) 1px,transparent 1px),radial-gradient(ellipse 70% 55% at 50% 38%,#0a2a3a 0%,transparent 70%);
+  background-size:36px 36px,36px 36px,auto}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px);z-index:50}
+.hud{max-width:1320px;margin:0 auto;display:grid;gap:14px}
+
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 18px;font-family:var(--mono);font-size:12.5px;color:var(--mute);letter-spacing:.06em;border-bottom:1px solid var(--edge);padding-bottom:10px}
+.top b{color:var(--holo);font-weight:400}
+.top .live{display:inline-flex;align-items:center;gap:8px;color:var(--ok)}
+.top .live i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+@media (prefers-reduced-motion:no-preference){.top .live i{animation:blink 1.4s steps(2) infinite}}
+@keyframes blink{50%{opacity:.25}}
+
+.grid{display:grid;grid-template-columns:300px minmax(0,1fr) 340px;gap:14px;align-items:start}
+@media (max-width:1100px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.center{grid-column:1/-1;order:-1}}
+@media (max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}}
+
+.panel{position:relative;background:linear-gradient(180deg,rgba(7,19,29,.92),rgba(5,13,20,.92));border:1px solid var(--edge);padding:16px;
+  clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+.panel::before{content:"";position:absolute;left:0;top:0;width:40px;height:2px;background:var(--holo);box-shadow:0 0 10px var(--holo)}
+.ph{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px}
+.ph h2{margin:0;font:600 13px var(--display);letter-spacing:.18em;text-transform:uppercase;color:var(--holo)}
+.ph span{font:12px var(--mono);color:var(--mute)}
+
+.sys{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.row .k{font-size:13px;color:var(--ink)}
+.row .v{font:13px var(--mono);color:var(--holo);font-variant-numeric:tabular-nums}
+.row .v.ok{color:var(--ok)} .row .v.warn{color:var(--amber)}
+.bar{grid-column:1/-1;height:4px;background:#0e2633;position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--holo-dim),var(--holo));box-shadow:0 0 8px var(--holo)}
+
+.teams{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.teams button{font:12px var(--mono);color:var(--mute);background:transparent;border:1px solid var(--edge);padding:4px 8px;cursor:pointer}
+.teams button.studio{border-color:#5a3b25;color:#ffcf8a}
+.teams button:hover,.teams button.on{color:var(--void);background:var(--holo);border-color:var(--holo)}
+.teams button.studio:hover,.teams button.studio.on{background:var(--amber);border-color:var(--amber)}
+.detail{margin-top:12px;font-size:13px;color:var(--mute);min-height:58px;border-left:2px solid var(--holo);padding-left:10px}
+.detail b{color:var(--ink);font-family:var(--display);font-weight:600;letter-spacing:.04em}
+
+.center{display:grid;gap:12px;justify-items:center}
+.reactor{position:relative;width:min(100%,560px);aspect-ratio:1}
+.reactor canvas{position:absolute;inset:0;width:100%;height:100%}
+.core-label{position:absolute;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none}
+.core-label div{display:grid;gap:4px}
+.core-label small{font:11px var(--mono);letter-spacing:.3em;color:var(--amber)}
+.core-label b{font:700 clamp(20px,3.4vw,34px) var(--display);letter-spacing:.06em;color:#fff;text-shadow:0 0 18px rgba(255,184,77,.7)}
+.core-label span{font:11px var(--mono);letter-spacing:.22em;color:var(--mute)}
+
+.cmd{width:min(100%,640px);display:grid;gap:8px}
+.cmd form{display:flex;align-items:center;gap:10px;border:1px solid var(--holo-dim);background:rgba(4,16,24,.9);padding:10px 14px;box-shadow:0 0 0 1px rgba(79,227,255,.08),0 0 30px rgba(79,227,255,.08) inset}
+.cmd label{font:13px var(--mono);color:var(--amber);white-space:nowrap}
+.cmd input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--ink);font:15px var(--body)}
+.cmd input::placeholder{color:#4f7787}
+.cmd form:focus-within{border-color:var(--holo)}
+.results{display:grid;gap:6px;max-height:260px;overflow:auto}
+.res{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding:8px 10px;border:1px solid var(--edge);background:rgba(7,19,29,.7);font-size:13px}
+.res .t{font:11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--holo);grid-row:span 2;align-self:center;min-width:64px}
+.res .t.studio{color:var(--amber)} .res .t.tool{color:var(--ok)}
+.res b{font-family:var(--display);font-weight:600;letter-spacing:.03em}
+.res p{margin:0;color:var(--mute);min-width:0}
+.hint{font:12px var(--mono);color:#4f7787;text-align:center}
+
+.dl{display:grid;gap:10px}
+.card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px;border:1px solid var(--edge);background:rgba(3,10,16,.6)}
+.card h3{margin:0;font:600 15px var(--display);letter-spacing:.03em}
+.card p{margin:0;grid-column:1/2;color:var(--mute);font-size:12.5px}
+.card .meta{font:11.5px var(--mono);color:var(--holo-dim)}
+.card a.get{grid-row:1/4;grid-column:2;align-self:center;font:600 12.5px var(--display);letter-spacing:.14em;text-transform:uppercase;text-decoration:none;color:var(--void);background:var(--holo);padding:9px 14px;box-shadow:0 0 16px rgba(79,227,255,.45);clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.card a.get:hover{background:#fff}
+.card.primary{border-color:var(--amber);background:rgba(40,24,6,.35)}
+.card.primary a.get{background:var(--amber);box-shadow:0 0 18px rgba(255,184,77,.5)}
+.req{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px}
+.req a{display:grid;gap:1px;padding:9px 10px;border:1px solid var(--edge);text-decoration:none;color:var(--ink);font-size:13px;background:rgba(3,10,16,.5)}
+.req a span{font:11px var(--mono);color:var(--mute)}
+.req a:hover{border-color:var(--ok)}
+.sub{font:600 11.5px var(--display);letter-spacing:.18em;text-transform:uppercase;color:var(--mute);margin:14px 0 2px}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+
+.install{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:900px){.install{grid-template-columns:minmax(0,1fr)}}
+.step{display:grid;gap:8px;min-width:0}
+.step .n{font:12px var(--mono);color:var(--amber);letter-spacing:.14em}
+.step p{margin:0;color:var(--mute);font-size:13px}
+.term{display:flex;align-items:flex-start;gap:8px;background:#010407;border:1px solid var(--edge);padding:10px 12px;min-width:0}
+.term code{flex:1;min-width:0;font:13px var(--mono);color:var(--ok);white-space:pre-wrap;word-break:break-all}
+.term button{font:11px var(--mono);color:var(--holo);background:transparent;border:1px solid var(--edge);padding:3px 8px;cursor:pointer;white-space:nowrap}
+.term button:hover{border-color:var(--holo)}
+footer{font:12px var(--mono);color:#4f7787;display:flex;flex-wrap:wrap;gap:6px 20px;border-top:1px solid var(--edge);padding-top:10px}
+footer a{color:var(--holo-dim)}
+</style>
+
+<div class="hud">
+  <div class="top">
+    <span class="live"><i></i>MMANNXDREAM // ONLINE</span>
+    <span>UTC <b id="clock">--:--:--</b></span>
+    <span>NEXT TECH SWEEP <b id="next">--</b></span>
+    <span>AGENTS <b>27</b> · SKILLS <b>8</b> · LESSONS <b>8</b></span>
+  </div>
+
+  <div class="grid">
+    <!-- Systems -->
+    <section class="panel" aria-labelledby="sys-h">
+      <div class="ph"><h2 id="sys-h">Systems</h2><span>status</span></div>
+      <div class="sys">
+        <div class="row"><span class="k">Content studio</span><span class="v ok">7 / 7 READY</span><div class="bar"><i style="width:100%"></i></div></div>
+        <div class="row"><span class="k">Tech team</span><span class="v ok">20 / 20 ON CALL</span><div class="bar"><i style="width:100%"></i></div></div>
+        <div class="row"><span class="k">Skills loaded</span><span class="v">8</span><div class="bar"><i style="width:100%"></i></div></div>
+        <div class="row"><span class="k">Lessons learned</span><span class="v">8 rules</span><div class="bar"><i style="width:40%"></i></div></div>
+        <div class="row"><span class="k">Health sweep</span><span class="v">every 6 h</span><div class="bar"><i id="sweepbar" style="width:0%"></i></div></div>
+        <div class="row"><span class="k">PR #1 (all of this)</span><span class="v warn">AWAITING YOU</span></div>
+      </div>
+      <div class="ph" style="margin-top:16px"><h2>Agents</h2><span>tap one</span></div>
+      <div class="teams" id="teams"></div>
+      <div class="detail" id="detail"><b>MmannXdream</b><br>The super agent. Plans every project, briefs the teams, runs the review gate, and makes the final call.</div>
+    </section>
+
+    <!-- Core -->
+    <section class="center" aria-label="MmannXdream core">
+      <div class="reactor">
+        <canvas id="reactor" aria-hidden="true"></canvas>
+        <div class="core-label"><div><small>SUPER AGENT</small><b>MMANNXDREAM</b><span>27 AGENTS · 8 SKILLS</span></div></div>
+      </div>
+      <div class="cmd">
+        <form id="cmdform" role="search">
+          <label for="q">&gt; ASK</label>
+          <input id="q" type="search" autocomplete="off" placeholder="Find an agent, skill or download: thumbnail, clip, slides…">
+        </form>
+        <div class="results" id="results" aria-live="polite"></div>
+        <div class="hint" id="hint">Searches the 27 agents, 8 skills and the downloads on this page.</div>
+      </div>
+    </section>
+
+    <!-- Downloads -->
+    <section class="panel" aria-labelledby="dl-h">
+      <div class="ph"><h2 id="dl-h">Downloads bay</h2><span>GitHub</span></div>
+      <div class="dl">
+        <div class="card primary">
+          <h3>Super-Agent-Skill</h3>
+          <p>Everything: the super agent, 7 studio teams, 20 tech agents, all skills, and the installer.</p>
+          <span class="meta">ZIP · 16 MB</span>
+          <a class="get" href="https://github.com/mannxdream1/tiktok-viral-factory/raw/claude/fix-and-build/dist/Super-Agent-Skill.zip" target="_blank" rel="noopener">Get</a>
+        </div>
+        <div class="card">
+          <h3>TikTok Video Factory</h3>
+          <p>Just the video skill: product videos, faceless TikToks, reels from long videos.</p>
+          <span class="meta">ZIP · 93 KB</span>
+          <a class="get" href="https://github.com/mannxdream1/tiktok-viral-factory/raw/claude/fix-and-build/dist/tiktok-video-factory.zip" target="_blank" rel="noopener">Get</a>
+        </div>
+        <div class="card">
+          <h3>Full source</h3>
+          <p>The repository with the pipeline, the tech team and its lessons.</p>
+          <span class="meta">GITHUB · PR #1</span>
+          <a class="get" href="https://github.com/mannxdream1/tiktok-viral-factory/pull/1" target="_blank" rel="noopener">Open</a>
+        </div>
+      </div>
+      <div class="sub">Required tools (free)</div>
+      <div class="req">
+        <a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code<span>runs the agents</span></a>
+        <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">Python 3.10+<span>video pipeline</span></a>
+        <a href="https://ffmpeg.org/download.html" target="_blank" rel="noopener">FFmpeg<span>rendering</span></a>
+        <a href="https://nodejs.org/en/download" target="_blank" rel="noopener">Node.js 18+<span>thumbnails</span></a>
+        <a href="https://git-scm.com/downloads" target="_blank" rel="noopener">Git<span>installer</span></a>
+        <a href="https://github.com/mannxdream1/tiktok-viral-factory/blob/claude/fix-and-build/Super-Agent-Skill/registry/SKILLS.md" target="_blank" rel="noopener">Skill list<span>versions + credits</span></a>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="ins-h">
+    <div class="ph"><h2 id="ins-h">Install sequence</h2><span>macOS · Linux · WSL</span></div>
+    <div class="install">
+      <div class="step"><span class="n">01 · UNPACK</span><p>Unzip the Super-Agent-Skill download, then open a terminal in that folder.</p>
+        <div class="term"><code>unzip Super-Agent-Skill.zip</code><button type="button" data-copy>Copy</button></div></div>
+      <div class="step"><span class="n">02 · INSTALL</span><p>Installs the super agent and all 8 skills into Claude Code.</p>
+        <div class="term"><code>bash Super-Agent-Skill/install.sh</code><button type="button" data-copy>Copy</button></div></div>
+      <div class="step"><span class="n">03 · ACTIVATE</span><p>One-time video setup, then restart Claude Code and say "MmannXdream, start a project".</p>
+        <div class="term"><code>bash ~/.claude/skills/tiktok-video-factory/scripts/setup.sh</code><button type="button" data-copy>Copy</button></div></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Links point to the claude/fix-and-build branch until PR #1 is merged.</span>
+    <span>Bundled skills keep their MIT licenses and credits. wtf and better-codex are fetched from their author.</span>
+  </footer>
+</div>
+
+<script>
+const AGENTS = [
+  ["MmannXdream","core","The super agent. Plans every project, briefs the teams, runs the review gate, and makes the final call."],
+  ["Trends & Audience","studio","Finds what's trending and why it works, with a source for every claim."],
+  ["Genre & Topics","studio","Picks age-appropriate topics and finds gaps in the niche."],
+  ["Story & Characters","studio","Writes original scripts and stories, and designs characters."],
+  ["Video Production","studio","Turns scripts into rendered videos and checks the edit."],
+  ["Thumbnail Design","studio","Renders 3 thumbnail concepts per video and checks them at phone size."],
+  ["Optimization & Brand","studio","Titles, descriptions, tags, hashtags and brand voice."],
+  ["Publishing & Results","studio","Upload packages, schedule, stats and improvement reports."],
+  ["Ops Commander","tech","Leads the tech team and writes the alert that reaches your phone."],
+  ["Test Runner","tech","Runs every test suite and build."],
+  ["Python Pipeline","tech","Fixes the Python video pipeline."],
+  ["Media Engineer","tech","Fixes FFmpeg rendering."],
+  ["Clipping","tech","Keeps reels hook-first and within content-type lengths."],
+  ["Subtitles & Type","tech","Fixes caption timing and text layout."],
+  ["AI Integration","tech","Keeps prompts and structured output working."],
+  ["TypeScript","tech","Fixes the TypeScript project."],
+  ["Dependency Auditor","tech","Finds vulnerable or breaking packages."],
+  ["Secrets Guardian","tech","Scans for leaked keys and tokens."],
+  ["API Integrations","tech","Watches ElevenLabs, Kling, Pixabay, Pexels and Composio for changes."],
+  ["MCP Bridge","tech","Keeps the MCP server and client working."],
+  ["Skill Packager","tech","Rebuilds and test-installs the skill bundles."],
+  ["Docs Writer","tech","Keeps the documentation accurate."],
+  ["Code Reviewer","tech","Reviews every fix before a PR is opened."],
+  ["Visual QA","tech","Renders a sample and looks at the frames."],
+  ["Performance & Cost","tech","Tracks render time and API spend."],
+  ["Release Manager","tech","One fix per PR, no stale branches."],
+  ["Incident Reporter","tech","Writes the run report and your phone alert."],
+  ["Upstream Watcher","tech","Tracks original repos and skill updates."],
+];
+const SKILLS = [
+  ["super-agent","MmannXdream itself: routes every job to the right team or skill."],
+  ["tiktok-video-factory","Product videos, faceless TikToks, clipping long videos into reels."],
+  ["social-post","Facebook, Instagram, Threads, YouTube and X posts and comment replies."],
+  ["create-viral-content","Hooks, titles, platform rules and AI-tell removal."],
+  ["frontend-slides","Animated HTML slide decks and PowerPoint conversion."],
+  ["anatomy","Interactive isometric explainer diagrams."],
+  ["wtf","Pre-launch and pre-commit project audit."],
+  ["better-codex","Good-practice rules for coding work."],
+];
+const TOOLS = [
+  ["Super-Agent-Skill.zip","Everything in one download (Downloads bay)."],
+  ["tiktok-video-factory.zip","The video skill on its own (Downloads bay)."],
+  ["Claude Code","Runs the agents (Required tools)."],["Python","Video pipeline (Required tools)."],
+  ["FFmpeg","Rendering (Required tools)."],["Node.js","Thumbnails (Required tools)."],["Git","Installer (Required tools)."],
+];
+
+// Clock + next sweep (minute 21 of every 6th hour, UTC)
+function nextRun(now){ for (let a = 0; a <= 7; a++){ const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), now.getUTCHours() + a, 21)); if (d.getUTCHours() % 6 === 0 && d > now) return d; } }
+function tick(){
+  const now = new Date(), ms = nextRun(now) - now, h = Math.floor(ms / 3.6e6), m = Math.floor(ms % 3.6e6 / 6e4), s = Math.floor(ms % 6e4 / 1e3);
+  document.getElementById("clock").textContent = now.toISOString().slice(11, 19);
+  document.getElementById("next").textContent = `${h}h ${String(m).padStart(2,"0")}m ${String(s).padStart(2,"0")}s`;
+  document.getElementById("sweepbar").style.width = `${100 - ms / 216e5 * 100}%`;
+}
+tick(); setInterval(tick, 1000);
+
+// Agent chips
+const teams = document.getElementById("teams"), detail = document.getElementById("detail");
+AGENTS.forEach(([name, g, role], i) => {
+  const b = document.createElement("button"); b.type = "button"; b.className = g === "studio" ? "studio" : ""; b.textContent = name;
+  if (i === 0) b.classList.add("on");
+  b.addEventListener("click", () => {
+    teams.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    detail.innerHTML = `<b>${name}</b> · ${g === "studio" ? "Content studio" : g === "tech" ? "Tech team" : "Super agent"}<br>${role}`;
+  });
+  teams.appendChild(b);
+});
+
+// Command search
+const q = document.getElementById("q"), results = document.getElementById("results"), hint = document.getElementById("hint");
+const ALL = [...AGENTS.map(([n, g, r]) => ({n, r, t: g === "studio" ? "studio" : "agent"})), ...SKILLS.map(([n, r]) => ({n, r, t: "skill"})), ...TOOLS.map(([n, r]) => ({n, r, t: "tool"}))];
+function search(){
+  const term = q.value.trim().toLowerCase();
+  results.innerHTML = "";
+  if (!term){ hint.hidden = false; return; }
+  const hits = ALL.filter(x => (x.n + " " + x.r).toLowerCase().includes(term)).slice(0, 8);
+  hint.hidden = hits.length > 0;
+  if (!hits.length){ hint.hidden = false; hint.textContent = `Nothing matches "${q.value}". Try clip, thumbnail, slides, audit or video.`; return; }
+  hint.textContent = "Searches the 27 agents, 8 skills and the downloads on this page.";
+  for (const h of hits){
+    const d = document.createElement("div"); d.className = "res";
+    d.innerHTML = `<span class="t ${h.t === "studio" ? "studio" : h.t === "tool" ? "tool" : ""}">${h.t}</span><b></b><p></p>`;
+    d.querySelector("b").textContent = h.n; d.querySelector("p").textContent = h.r;
+    results.appendChild(d);
+  }
+}
+q.addEventListener("input", search);
+document.getElementById("cmdform").addEventListener("submit", e => { e.preventDefault(); search(); });
+
+// Copy buttons
+document.querySelectorAll("[data-copy]").forEach(btn => btn.addEventListener("click", () => {
+  const code = btn.parentElement.querySelector("code"), text = code.textContent;
+  const done = () => { btn.textContent = "Copied"; setTimeout(() => btn.textContent = "Copy", 1500); };
+  navigator.clipboard?.writeText(text).then(done).catch(() => {
+    const r = document.createRange(); r.selectNodeContents(code); const s = getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = "Selected";
+  }) ?? (() => { const r = document.createRange(); r.selectNodeContents(code); getSelection().removeAllRanges(); getSelection().addRange(r); })();
+}));
+
+// Reactor: segmented rotating rings drawn on canvas
+const cv = document.getElementById("reactor"), ctx = cv.getContext("2d");
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const RINGS = [
+  {r:.47, w:2, segs:72, gap:.35, speed:.05, col:"79,227,255", a:.35},
+  {r:.43, w:7, segs:6, gap:.18, speed:-.18, col:"79,227,255", a:.85},
+  {r:.385, w:1.5, segs:120, gap:.6, speed:.1, col:"79,227,255", a:.5},
+  {r:.34, w:12, segs:3, gap:.55, speed:.32, col:"79,227,255", a:.55},
+  {r:.30, w:3, segs:24, gap:.3, speed:-.4, col:"255,184,77", a:.7},
+];
+function size(){ const s = cv.clientWidth * Math.min(devicePixelRatio || 1, 2); cv.width = cv.height = s; }
+function draw(t){
+  const S = cv.width, c = S / 2; ctx.clearRect(0, 0, S, S);
+  const g = ctx.createRadialGradient(c, c, 0, c, c, S * .27);
+  g.addColorStop(0, "rgba(255,214,140,.55)"); g.addColorStop(.45, "rgba(255,160,60,.18)"); g.addColorStop(1, "rgba(255,160,60,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c, c, S * .27, 0, Math.PI * 2); ctx.fill();
+  for (const R of RINGS){
+    const step = Math.PI * 2 / R.segs, rot = calm ? 0 : t / 1000 * R.speed;
+    ctx.strokeStyle = `rgba(${R.col},${R.a})`; ctx.lineWidth = R.w * S / 560; ctx.shadowColor = `rgba(${R.col},.8)`; ctx.shadowBlur = 8;
+    for (let i = 0; i < R.segs; i++){
+      const a0 = rot + i * step, a1 = a0 + step * (1 - R.gap);
+      ctx.beginPath(); ctx.arc(c, c, R.r * S, a0, a1); ctx.stroke();
+    }
+  }
+  ctx.shadowBlur = 0;
+  // ticks + sweep line
+  ctx.strokeStyle = "rgba(79,227,255,.35)"; ctx.lineWidth = S / 560;
+  for (let i = 0; i < 60; i++){ const a = i * Math.PI / 30, r1 = S * .495, r2 = S * (i % 5 ? .485 : .475);
+    ctx.beginPath(); ctx.moveTo(c + Math.cos(a) * r1, c + Math.sin(a) * r1); ctx.lineTo(c + Math.cos(a) * r2, c + Math.sin(a) * r2); ctx.stroke(); }
+  if (!calm){
+    const a = t / 1000 * .9, sw = ctx.createConicGradient ? ctx.createConicGradient(a - .6, c, c) : null;
+    if (sw){ sw.addColorStop(0, "rgba(79,227,255,0)"); sw.addColorStop(.09, "rgba(79,227,255,.16)"); sw.addColorStop(.1, "rgba(79,227,255,0)");
+      ctx.fillStyle = sw; ctx.beginPath(); ctx.arc(c, c, S * .47, 0, Math.PI * 2); ctx.fill(); }
+  }
+  // agent markers on the outer orbit: 7 amber (studio), 20 cyan (tech)
+  for (let i = 0; i < 27; i++){
+    const a = -Math.PI / 2 + i * Math.PI * 2 / 27 + (calm ? 0 : t / 1000 * .03), r = S * .455, studio = i < 7;
+    ctx.fillStyle = studio ? "rgba(255,184,77,.95)" : "rgba(79,227,255,.95)";
+    ctx.beginPath(); ctx.arc(c + Math.cos(a) * r, c + Math.sin(a) * r, S * (studio ? .009 : .006), 0, Math.PI * 2); ctx.fill();
+  }
+  if (!calm) requestAnimationFrame(draw);
+}
+size(); new ResizeObserver(() => { size(); if (calm) draw(0); }).observe(cv);
+requestAnimationFrame(draw);
+</script>

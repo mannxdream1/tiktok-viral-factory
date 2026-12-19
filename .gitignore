@@ -4,6 +4,10 @@
 .env
 
 # Output files
+output/runs/
+output/clips/
+output/cache/
+output/state/
 output/videos/*
 output/scripts/*
 output/reports/*
@@ -42,3 +46,5 @@ Thumbs.db
 
 # Playwright
 .playwright-mcp/
+
+.pytest_cache/

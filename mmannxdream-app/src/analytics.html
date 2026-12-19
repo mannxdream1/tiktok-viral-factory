@@ -1,0 +1,224 @@
+<title>Analytics · MmannXdream</title>
+<meta name="description" content="MmannXdream analytics: task history, success rate, storage, device capability and live performance, from data on this device.">
+<script src="library.js"></script>
+<script src="ai.js"></script>
+<script src="exporter.js"></script>
+<script src="deckui.js"></script>
+<style>
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--s3)}
+.c8{grid-column:span 8}.c4{grid-column:span 4}.c6{grid-column:span 6}.c12{grid-column:1/-1}
+.tool{display:flex;flex-wrap:wrap;gap:var(--s1);align-items:center;padding:var(--s2)}
+.tool .sp{flex:1}.tool .field{width:auto}.tool #q{min-width:220px;flex:1 1 220px;max-width:360px}
+.seg{display:flex;border:1px solid var(--line2);border-radius:12px;overflow:hidden}.seg button{min-height:38px;padding:0 14px;border:0;background:none;color:var(--ink2);cursor:pointer;font:500 13px var(--body)}
+.seg button[aria-pressed=true]{background:rgba(63,214,240,.16);color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--s3)}
+.kpi{padding:var(--s3);border-color:rgba(63,214,240,.22)}.kpi span{font:12px var(--mono);letter-spacing:.16em;color:var(--ink3);text-transform:uppercase}
+.kpi b{display:block;margin-top:var(--s1);font:600 28px/1.1 var(--display);font-variant-numeric:tabular-nums}.kpi small{color:var(--ink3);font-size:12.5px}
+.corner{position:relative}.corner::after{content:"";position:absolute;top:10px;right:10px;width:14px;height:14px;border-top:2px solid rgba(46,230,192,.7);border-right:2px solid rgba(46,230,192,.7);border-radius:0 6px 0 0;pointer-events:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:var(--s2) 0 0;font-size:13px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:8px}.legend i{width:12px;height:12px;border-radius:4px}
+.chart{width:100%;margin-top:var(--s2)}.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.ax{font:11px var(--mono);fill:var(--ink3)}.gl{stroke:rgba(168,148,255,.1);stroke-width:1}.bl{stroke:rgba(168,148,255,.3);stroke-width:1}
+.rings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2);margin-top:var(--s2)}
+.ring{display:flex;flex-direction:column;align-items:center;gap:var(--s1);text-align:center}.ring svg{width:100%;max-width:140px;height:auto}
+.ring b{font:600 13px var(--body)}.ring small{color:var(--ink3);font-size:12px}
+.today{display:grid;grid-template-columns:1fr 1fr;gap:var(--s1);margin-top:var(--s2)}.today div{padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.025)}.today span{display:block;font-size:12px;color:var(--ink3)}.today b{font:600 18px var(--display);font-variant-numeric:tabular-nums}
+.live{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
+.live .now{font:600 22px var(--display);font-variant-numeric:tabular-nums}.live .now small{font:12px var(--body);color:var(--ink3);margin-left:6px}
+.tbl{width:100%;border-collapse:collapse;margin-top:var(--s2);font-size:13.5px}
+.tbl th{text-align:left;font:11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);padding:8px 12px;border-bottom:1px solid var(--line2)}
+.tbl td{padding:10px 12px;border-bottom:1px solid rgba(168,148,255,.08);white-space:nowrap}.tbl td.n{max-width:320px;overflow:hidden;text-overflow:ellipsis}
+.tbl tr:hover td{background:rgba(63,214,240,.04)}.tbl td.num{font-variant-numeric:tabular-nums;text-align:right}.tbl th.num{text-align:right}
+.scroll{overflow:auto;max-height:420px}
+.recs{display:flex;flex-direction:column;gap:var(--s1);margin-top:var(--s2)}
+.rec{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:var(--s2);border-radius:14px;border:1px solid rgba(46,230,192,.3);background:linear-gradient(135deg,rgba(46,230,192,.07),rgba(165,133,255,.05))}
+.rec .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:rgba(46,230,192,.12)}.rec b{font-size:14px}.rec p{margin:4px 0 var(--s1);color:var(--ink2);font-size:13px}
+.al{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border-radius:12px;border:1px solid var(--line);margin-top:var(--s1)}
+.al.bad{border-color:rgba(255,107,127,.4);background:rgba(255,107,127,.05)}.al.warn{border-color:rgba(242,177,74,.4);background:rgba(242,177,74,.05)}
+.al b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.al small{color:var(--ink3);font-size:12px}
+@media (max-width:1280px){.c8,.c4,.c6{grid-column:1/-1}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:860px){.grid,.kpis{gap:var(--s2)}.card{padding:var(--s2)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi{padding:var(--s2)}.kpi b{font-size:22px}.live{grid-template-columns:1fr}.tool #q{max-width:none}}
+</style>
+<main id="main" data-inline-nav>
+  <div class="grid">
+    <div class="glass tool c12" role="search" aria-label="Filter analytics">
+      <label class="sr" for="q">Search tasks</label><input class="field" id="q" type="search" placeholder="Search tasks by name…">
+      <label class="sr" for="kind">Task type</label><select class="field" id="kind"><option value="">All task types</option></select>
+      <div class="seg" role="group" aria-label="Date range" id="range"><button type="button" data-d="7" aria-pressed="false">7 days</button><button type="button" data-d="14" aria-pressed="true">14 days</button><button type="button" data-d="30" aria-pressed="false">30 days</button></div>
+      <span class="sp"></span><button class="btn sm" id="csv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Export CSV</button>
+    </div>
+    <div class="kpis c12" id="kpis" aria-label="Key numbers"></div>
+
+    <section class="glass card corner c8" aria-labelledby="perfT">
+      <h3 id="perfT">Finished tasks per day <span class="ct" id="perfSum"></span></h3>
+      <p class="sub">Every task that finished on this device, by type. Hover a day for the breakdown.</p>
+      <div class="legend" id="legend"></div>
+      <div class="chart" id="perf"></div>
+    </section>
+
+    <section class="glass card corner c4" aria-labelledby="utT">
+      <h3 id="utT">Utilization</h3>
+      <div class="rings" id="rings"></div>
+      <h3 style="margin-top:var(--s4)">Today</h3><div class="today" id="today"></div>
+    </section>
+
+    <section class="glass card corner c6" aria-labelledby="lvT">
+      <h3 id="lvT">Live system pulse <span class="ct">last 60 seconds</span></h3>
+      <p class="sub">Measured in this window right now: smooth drawing and a quick main thread keep recordings clean.</p>
+      <div class="live"><div><div class="now" id="fpsNow">--<small>frames / s</small></div><div class="chart" id="fps"></div></div><div><div class="now" id="lagNow">--<small>ms delay</small></div><div class="chart" id="lag"></div></div></div>
+    </section>
+
+    <section class="glass card corner c6" aria-labelledby="capT">
+      <h3 id="capT">Device capability</h3>
+      <p class="sub">What this device can do. Hover a point for details.</p>
+      <div class="chart" id="radar" style="max-width:420px;margin-inline:auto"></div>
+    </section>
+
+    <section class="glass card corner c8" aria-labelledby="tbT">
+      <h3 id="tbT">Task history <span class="ct" id="tbSum"></span></h3>
+      <div class="scroll"><table class="tbl" id="tbl"><caption class="sr">Tasks in the selected range</caption><thead><tr><th scope="col">Task</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col" class="num">Time</th><th scope="col">Finished</th></tr></thead><tbody></tbody></table></div>
+    </section>
+
+    <section class="glass card corner c4" aria-labelledby="rcT">
+      <h3 id="rcT">Recommendations</h3><div class="recs" id="recs"></div>
+      <h3 style="margin-top:var(--s4)" id="alT">Alerts</h3><div id="alerts" aria-live="polite"></div>
+    </section>
+  </div>
+</main>
+<script>
+(() => {
+  "use strict";
+  MXDeck.shell({ title: "ANALYTICS" });
+  const $ = (q) => document.querySelector(q); const { esc, fmtBytes, fmtDur, ago, KIND, tip } = MXDeck; const NS = "http://www.w3.org/2000/svg";
+  // chart categories: fixed order, validated colours (clip finding counts with clips)
+  const CATS = ["make", "plan", "clips", "export", "filter", "upscale"]; const cat = (k) => (k === "find" ? "clips" : k);
+  const COL = Object.fromEntries(CATS.map((c) => [c, KIND[c][2]])); const NAME = Object.fromEntries(CATS.map((c) => [c, KIND[c][0]]));
+  let days = 14, q = "", kind = "", est = null, caps = null, voices = 0;
+  $("#kind").innerHTML += CATS.map((c) => `<option value="${c}">${NAME[c]}</option>`).join("");
+  const inRange = () => { const from = Date.now() - days * 864e5; return MXTasks.log().filter((x) => x.t >= from && (!kind || cat(x.k) === kind) && (!q || x.n.toLowerCase().includes(q))); };
+
+  // ---------- KPIs ----------
+  function kpis(L) { const done = L.filter((x) => x.s === "done"), bad = L.filter((x) => x.s === "failed"); const rate = done.length + bad.length ? Math.round((done.length / (done.length + bad.length)) * 100) : null;
+    const avg = done.length ? done.reduce((a, x) => a + x.ms, 0) / done.length : 0; const act = MXTasks.all().filter((t) => MXTasks.ACTIVE.has(t.state)).length;
+    $("#kpis").innerHTML = [["Tasks finished", done.length, `in the last ${days} days`], ["Success rate", rate == null ? "–" : rate + "%", bad.length ? `${bad.length} failed` : "no failures"],
+      ["Storage used", est ? fmtBytes(est.usage || 0) : "…", est && est.quota ? `of ${fmtBytes(est.quota)}` : "not reported here"], ["Avg processing", done.length ? fmtDur(avg) : "–", "per finished task"], ["Active now", act, act ? "running in the background" : "idle"]]
+      .map(([k, v, s]) => `<div class="glass kpi corner"><span>${k}</span><b>${esc(v)}</b><small>${esc(s)}</small></div>`).join(""); }
+
+  // ---------- stacked bars per day ----------
+  function perf(L) {
+    const box = $("#perf"); const W = Math.max(300, box.clientWidth || 600), H = Math.round(Math.min(320, Math.max(220, W * 0.42))); const pad = { l: 36, r: 8, t: 12, b: 28 };
+    const day0 = new Date(); day0.setHours(0, 0, 0, 0); const D = Array.from({ length: days }, (_, i) => { const s = day0.getTime() - (days - 1 - i) * 864e5; return { s, c: Object.fromEntries(CATS.map((c) => [c, 0])) }; });
+    for (const x of L) if (x.s === "done") { const i = Math.floor((x.t - D[0].s) / 864e5); if (D[i]) D[i].c[cat(x.k)]++; }
+    const max = Math.max(1, ...D.map((d) => CATS.reduce((a, c) => a + d.c[c], 0))); const nice = max <= 4 ? 4 : Math.ceil(max / 4) * 4;
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b, bw = Math.max(4, Math.min(28, pw / days * 0.62)); const y = (v) => pad.t + ph - (v / nice) * ph;
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Finished tasks per day, stacked by type. The table below lists every task.">`;
+    for (let i = 0; i <= 4; i++) { const v = (nice / 4) * i; s += `<line class="gl" x1="${pad.l}" x2="${W - pad.r}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${pad.l - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`; }
+    s += `<line class="bl" x1="${pad.l}" x2="${W - pad.r}" y1="${y(0)}" y2="${y(0)}"/>`;
+    const total = D.reduce((a, d) => a + CATS.reduce((b, c) => b + d.c[c], 0), 0);
+    D.forEach((d, i) => { const cx = pad.l + (i + 0.5) * (pw / days); let acc = 0; const segs = CATS.filter((c) => d.c[c]);
+      segs.forEach((c, j) => { const v = d.c[c]; const top = y(acc + v), bot = y(acc); const h = Math.max(1, bot - top - (j ? 2 : 0)); const last = j === segs.length - 1; const yy = top;
+        s += last ? `<path d="M${cx - bw / 2},${yy + h} V${yy + Math.min(4, h)} Q${cx - bw / 2},${yy} ${cx - bw / 2 + Math.min(4, bw / 2)},${yy} H${cx + bw / 2 - Math.min(4, bw / 2)} Q${cx + bw / 2},${yy} ${cx + bw / 2},${yy + Math.min(4, h)} V${yy + h} Z" fill="${COL[c]}"/>` : `<rect x="${cx - bw / 2}" y="${yy}" width="${bw}" height="${h}" fill="${COL[c]}"/>`;
+        acc += v; });
+      const step = Math.max(1, Math.ceil((days * 46) / pw)); const lab = (days - 1 - i) % step === 0; if (lab) s += `<text class="ax" x="${cx}" y="${H - 8}" text-anchor="middle">${new Date(d.s).toLocaleDateString(undefined, { day: "numeric", month: days > 14 ? "numeric" : "short" }).replace(/\s/g, " ")}</text>`;
+      s += `<rect data-i="${i}" x="${cx - pw / days / 2}" y="${pad.t}" width="${pw / days}" height="${ph}" fill="transparent"/>`; });
+    if (!total) s += `<text x="${W / 2}" y="${pad.t + ph / 2}" text-anchor="middle" fill="var(--ink3)" font-size="14">No finished tasks in this range yet.</text>`;
+    box.innerHTML = s + "</svg>"; $("#perfSum").textContent = `${total} finished`;
+    $("#legend").innerHTML = CATS.map((c) => `<span><i style="background:${COL[c]}" aria-hidden="true"></i>${NAME[c]}</span>`).join("");
+    box.querySelectorAll("rect[data-i]").forEach((r) => { const d = D[+r.dataset.i]; r.addEventListener("pointermove", (e) => { const n = CATS.reduce((a, c) => a + d.c[c], 0);
+      tip(`<b>${new Date(d.s).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })} · ${n} task${n === 1 ? "" : "s"}</b>` + CATS.filter((c) => d.c[c]).map((c) => `<div class="row"><i class="sw" style="background:${COL[c]}"></i>${NAME[c]}: ${d.c[c]}</div>`).join(""), e.clientX, e.clientY); });
+      r.addEventListener("pointerleave", () => tip(null)); });
+  }
+
+  // ---------- rings ----------
+  function rings(L) {
+    const done = L.filter((x) => x.s === "done").length, bad = L.filter((x) => x.s === "failed").length;
+    const capScore = caps ? Math.round((radarVals().reduce((a, v) => a + v.v, 0) / 6) * 100) : null;
+    const R = [["Storage used", est && est.quota ? (est.usage / est.quota) * 100 : null, est && est.quota ? `${fmtBytes(est.usage)} of ${fmtBytes(est.quota)}` : "not reported", "#16abc9"],
+      ["Success rate", done + bad ? (done / (done + bad)) * 100 : null, `${done} ok · ${bad} failed`, "#22b874"], ["Device readiness", capScore, "of 6 capabilities", "#9a72ff"]];
+    $("#rings").innerHTML = R.map(([n, v, s, c]) => { const r = 52, C = 2 * Math.PI * r, f = v == null ? 0 : Math.max(0, Math.min(100, v)) / 100;
+      return `<div class="ring"><svg viewBox="0 0 140 140" role="img" aria-label="${esc(n)}: ${v == null ? "no data" : Math.round(v) + "%"}"><circle cx="70" cy="70" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="10"/>
+        <circle cx="70" cy="70" r="${r}" fill="none" stroke="${c}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(C * f).toFixed(1)} ${C}" transform="rotate(-90 70 70)"/>
+        ${Array.from({ length: 36 }, (_, i) => { const a = (i / 36) * Math.PI * 2; return `<line x1="${70 + Math.cos(a) * 62}" y1="${70 + Math.sin(a) * 62}" x2="${70 + Math.cos(a) * 66}" y2="${70 + Math.sin(a) * 66}" stroke="rgba(168,148,255,.25)" stroke-width="1"/>`; }).join("")}
+        <text x="70" y="76" text-anchor="middle" fill="var(--ink)" font-size="22" font-family="Chakra Petch, system-ui" font-weight="600">${v == null ? "–" : Math.round(v) + "%"}</text></svg><b>${esc(n)}</b><small>${esc(s)}</small></div>`; }).join("");
+  }
+
+  // ---------- live lines (two charts, one measure each; no dual axis) ----------
+  const fpsS = [], lagS = []; let frames = 0, lastT = performance.now();
+  (function count() { frames++; requestAnimationFrame(count); })();
+  setInterval(() => { const now = performance.now(); fpsS.push({ t: Date.now(), v: Math.round((frames * 1000) / (now - lastT)) }); frames = 0; lastT = now; if (fpsS.length > 60) fpsS.shift(); }, 1000);
+  const born = performance.now();
+  (function lagLoop() { const a = performance.now(); setTimeout(() => { if (performance.now() - born > 4000) lagS.push({ t: Date.now(), v: Math.max(0, Math.round(performance.now() - a - 250)) }); if (lagS.length > 60) lagS.shift(); lagLoop(); }, 250); })();
+  function line(el, S, color, unit, maxHint) {
+    const W = Math.max(240, el.clientWidth || 300), H = 200, pad = { l: 34, r: 8, t: 10, b: 20 }; const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+    const max = Math.max(maxHint, ...S.map((p) => p.v)); const x = (i) => pad.l + (i / 59) * pw; const y = (v) => pad.t + ph - (v / max) * ph; const off = 60 - S.length;
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${unit} over the last minute, now ${S.length ? S[S.length - 1].v : "unknown"}">`;
+    for (let i = 0; i <= 2; i++) { const v = Math.round((max / 2) * i); s += `<line class="gl" x1="${pad.l}" x2="${W - pad.r}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${pad.l - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`; }
+    s += `<text class="ax" x="${pad.l}" y="${H - 4}">-60 s</text><text class="ax" x="${W - pad.r}" y="${H - 4}" text-anchor="end">now</text>`;
+    if (S.length > 1) { const d = S.map((p, i) => `${i ? "L" : "M"}${x(i + off).toFixed(1)},${y(p.v).toFixed(1)}`).join(""); s += `<path d="${d} L${x(59)},${y(0)} L${x(off)},${y(0)}Z" fill="${color}" opacity=".12"/><path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>`;
+      const lp = S[S.length - 1]; s += `<circle cx="${x(59)}" cy="${y(lp.v)}" r="4" fill="${color}" stroke="var(--bg1)" stroke-width="2"/>`; }
+    s += `<line class="xh" x1="0" x2="0" y1="${pad.t}" y2="${pad.t + ph}" stroke="rgba(238,234,255,.4)" stroke-dasharray="3 3" visibility="hidden"/><rect class="hit" x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}" fill="transparent"/>`;
+    const vs = S.map((p) => p.v); const st = vs.length ? `<div class="sub" style="display:flex;gap:16px;margin-top:8px"><span>min <b style="color:var(--ink)">${Math.min(...vs)}</b></span><span>avg <b style="color:var(--ink)">${Math.round(vs.reduce((a, b) => a + b, 0) / vs.length)}</b></span><span>max <b style="color:var(--ink)">${Math.max(...vs)}</b></span></div>` : "";
+    el.innerHTML = s + "</svg>" + st; const svgEl = el.firstChild, hit = svgEl.querySelector(".hit"), xh = svgEl.querySelector(".xh");
+    hit.addEventListener("pointermove", (e) => { const r = svgEl.getBoundingClientRect(); const px = ((e.clientX - r.left) / r.width) * W; const i = Math.round(((px - pad.l) / pw) * 59) - off; const p = S[Math.max(0, Math.min(S.length - 1, i))]; if (!p) return;
+      xh.setAttribute("x1", x(S.indexOf(p) + off)); xh.setAttribute("x2", x(S.indexOf(p) + off)); xh.setAttribute("visibility", "visible"); tip(`<b>${p.v} ${unit}</b><div class="row">${Math.round((Date.now() - p.t) / 1000)} s ago</div>`, e.clientX, e.clientY); });
+    hit.addEventListener("pointerleave", () => { xh.setAttribute("visibility", "hidden"); tip(null); });
+  }
+  setInterval(() => { if (document.hidden) return; line($("#fps"), fpsS, "#16abc9", "frames/s", 60); line($("#lag"), lagS, "#9a72ff", "ms", 20);
+    const f = fpsS[fpsS.length - 1], l = lagS[lagS.length - 1]; if (f) $("#fpsNow").innerHTML = `${f.v}<small>frames / s</small>`; if (l) $("#lagNow").innerHTML = `${l.v}<small>ms delay</small>`; }, 1000);
+
+  // ---------- radar ----------
+  function radarVals() { const ready = window.MXAI ? MXAI.list().filter((r) => r.ready && r.id !== "builtin").length : 0; const free = est && est.quota ? 1 - est.usage / est.quota : null;
+    const rec = !!(window.MediaRecorder && HTMLCanvasElement.prototype.captureStream);
+    return [{ n: "Video recording", v: rec ? 1 : 0, s: rec ? "Can record videos here" : "This browser can't record video" }, { n: "4K encoding", v: caps && caps["4k"] ? 1 : 0, s: caps && caps["4k"] ? "4K downloads work" : (caps && caps.why["4k"]) || "Checking…" },
+      { n: "8K encoding", v: caps && caps["8k"] ? 1 : 0, s: caps && caps["8k"] ? "8K downloads work" : (caps && caps.why["8k"]) || "Checking…" }, { n: "Voices", v: Math.min(1, voices / 10), s: voices ? `${voices} voices found` : "No voices found yet: set up voices in the workspace" },
+      { n: "AI models", v: Math.min(1, ready / 2), s: ready ? `${ready} free AI model${ready === 1 ? "" : "s"} connected` : "Built-in planner only: add a free key" }, { n: "Free storage", v: free == null ? 0.5 : Math.max(0, free), s: free == null ? "Not reported here" : `${Math.round(free * 100)}% free` }]; }
+  function radar() {
+    const el = $("#radar"); const V = radarVals(); const S = 320, c = S / 2, R = 112; const pt = (i, r) => { const a = -Math.PI / 2 + (i / 6) * Math.PI * 2; return [c + Math.cos(a) * r, c + Math.sin(a) * r]; };
+    let s = `<svg viewBox="0 0 ${S} ${S}" role="img" aria-label="Device capability: ${V.map((v) => `${v.n} ${Math.round(v.v * 100)}%`).join(", ")}">`;
+    for (let k = 1; k <= 4; k++) s += `<polygon points="${[0, 1, 2, 3, 4, 5].map((i) => pt(i, (R * k) / 4).join(",")).join(" ")}" fill="${k === 4 ? "rgba(46,230,192,.03)" : "none"}" stroke="rgba(168,148,255,${k === 4 ? 0.3 : 0.12})"/>`;
+    for (let i = 0; i < 6; i++) { const [x, y] = pt(i, R); s += `<line x1="${c}" y1="${c}" x2="${x}" y2="${y}" stroke="rgba(168,148,255,.12)"/>`; const [lx, ly] = pt(i, R + 26); s += `<text class="ax" x="${lx}" y="${ly + 4}" text-anchor="middle" style="font-size:11.5px;fill:var(--ink2)">${V[i].n}</text>`; }
+    const poly = V.map((v, i) => pt(i, Math.max(0.04, v.v) * R).join(",")).join(" ");
+    s += `<polygon points="${poly}" fill="rgba(46,230,192,.16)" stroke="#22b874" stroke-width="2" stroke-linejoin="round"/>`;
+    V.forEach((v, i) => { const [x, y] = pt(i, Math.max(0.04, v.v) * R); s += `<circle cx="${x}" cy="${y}" r="5" fill="#22b874" stroke="var(--bg1)" stroke-width="2"/><circle data-i="${i}" cx="${x}" cy="${y}" r="16" fill="transparent" tabindex="0" aria-label="${esc(v.n)}: ${esc(v.s)}"/>`; });
+    el.innerHTML = s + "</svg>";
+    el.querySelectorAll("circle[data-i]").forEach((h) => { const v = V[+h.dataset.i]; const show = (e) => { const r = h.getBoundingClientRect(); tip(`<b>${esc(v.n)} · ${Math.round(v.v * 100)}%</b><div class="row">${esc(v.s)}</div>`, e.clientX || r.left, e.clientY || r.top); };
+      h.addEventListener("pointermove", show); h.addEventListener("focus", show); h.addEventListener("pointerleave", () => tip(null)); h.addEventListener("blur", () => tip(null)); });
+  }
+
+  // ---------- table, recommendations, alerts ----------
+  const STAT = { done: ["good", "✓ Done"], failed: ["bad", "✕ Failed"], cancelled: ["", "■ Cancelled"] };
+  function table(L) { const rows = L.slice().reverse(); $("#tbSum").textContent = `${rows.length} in range`;
+    $("#tbl tbody").innerHTML = rows.length ? rows.slice(0, 200).map((x) => { const [c, l] = STAT[x.s] || ["", x.s]; return `<tr><td class="n" title="${esc(x.n)}">${esc(x.n)}</td><td>${esc((KIND[x.k] || [x.k])[0])}</td><td><span class="badge ${c}">${l}</span></td><td class="num">${x.ms ? fmtDur(x.ms) : "–"}</td><td><time datetime="${new Date(x.t).toISOString()}">${new Date(x.t).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</time></td></tr>`; }).join("")
+      : `<tr><td colspan="5" style="text-align:center;color:var(--ink3);padding:24px">No tasks match. Tasks you run from now on are listed here.</td></tr>`; }
+  function recs() { const R = []; const V = radarVals();
+    if (caps && !caps.native && !caps["8k"]) R.push(["⚡", "Unlock 8K and faster downloads", "Install ffmpeg on your computer and use the MmannXdream desktop app: batch downloads then run as a native job.", "install.html", "How to install"]);
+    if (V[4].v === 0) R.push(["🧠", "Write better scripts with a free AI model", "Add a free Gemini, Groq or OpenRouter key. It stays on this device.", "connectors.html", "Add a free key"]);
+    if (!voices) R.push(["🎙", "Give your videos a voice", "Set up the free HD voices (54 voices, Hindi too) or use your device's voices.", "workspace.html", "Set up voices"]);
+    if (est && est.quota && est.usage / est.quota > 0.8) R.push(["💾", "Storage is almost full", "Download your finished videos, then clear old downloads to make room.", "downloads.html", "Open downloads"]);
+    if (!R.length) R.push(["✨", "Everything is set up", "Your device can record, convert and download. Try a 3D kids story or an editorial explainer next.", "workspace.html#kids", "Create a video"]);
+    $("#recs").innerHTML = R.map(([ic, b, p, u, a]) => `<div class="rec"><span class="ic" aria-hidden="true">${ic}</span><div><b>${esc(b)}</b><p>${esc(p)}</p><a class="btn sm" href="${u}">${esc(a)} →</a></div></div>`).join(""); }
+  function alerts() { const now = MXTasks.all(); const A = [...now.filter((t) => t.state === "attention").map((t) => ["warn", "⚠️", t.title, t.msg, t.id, "resume", t.action || "Continue"]),
+      ...now.filter((t) => t.state === "failed" && Date.now() - (t.ended || 0) < 3 * 864e5).map((t) => ["bad", "✕", t.title, t.error || "Failed", t.id, "retry", "Retry"])];
+    $("#alerts").innerHTML = A.length ? A.map(([c, ic, b, s, id, cmd, lab]) => `<div class="al ${c}"><span aria-hidden="true">${ic}</span><div><b>${esc(b)}</b><small>${esc(s)}</small></div><button class="btn sm" data-c="${cmd}" data-id="${id}">${esc(lab)}</button></div>`).join("") : '<div class="empty" style="margin-top:8px">No alerts. Failed tasks and tasks that need you show here.</div>'; }
+  $("#alerts").onclick = (e) => { const b = e.target.closest("button[data-c]"); if (b) MXTasks.control(b.dataset.id, b.dataset.c); };
+
+  // ---------- filters + export ----------
+  $("#q").oninput = () => { q = $("#q").value.trim().toLowerCase(); draw(); };
+  $("#kind").onchange = () => { kind = $("#kind").value; draw(); };
+  $("#range").onclick = (e) => { const b = e.target.closest("[data-d]"); if (!b) return; days = +b.dataset.d; document.querySelectorAll("#range button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); draw(); };
+  $("#csv").onclick = () => { const L = inRange(); const cell = (v) => `"${String(v).replace(/"/g, '""')}"`;
+    const csv = ["task,type,status,seconds,finished"].concat(L.map((x) => [x.n, (KIND[x.k] || [x.k])[0], x.s, Math.round(x.ms / 1000), new Date(x.t).toISOString()].map(cell).join(","))).join("\n");
+    MXLib.saveToDevice(new Blob([csv], { type: "text/csv" }), `mmannxdream-tasks_${days}d_${new Date().toISOString().slice(0, 10)}.csv`, { from: "analytics" }, MXTasks.toast).catch((e) => MXTasks.toast("Couldn't export: " + e.message)); };
+  async function today() { const d0 = new Date(); d0.setHours(0, 0, 0, 0); const T = MXTasks.log().filter((x) => x.t >= d0.getTime()); let dl = []; try { dl = (await MXLib.downloads()).filter((x) => x.created >= d0.getTime()); } catch (e) {}
+    const q = MXTasks.all().filter((t) => t.state === "queued").length;
+    $("#today").innerHTML = [["Tasks finished", T.filter((x) => x.s === "done").length], ["Processing time", fmtDur(T.reduce((a, x) => a + x.ms, 0))], ["Downloaded", fmtBytes(dl.reduce((a, x) => a + x.size, 0))], ["Waiting in queue", q]].map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join(""); }
+  function draw() { const L = inRange(); kpis(L); perf(L); rings(L); table(L); alerts(); today(); }
+  draw(); radar(); recs();
+  (navigator.storage && navigator.storage.estimate ? navigator.storage.estimate() : Promise.resolve(null)).then((e) => { est = e; draw(); radar(); recs(); }).catch(() => {});
+  MXExport.caps().then((c) => { caps = c; rings(inRange()); radar(); recs(); });
+  fetch(((() => { try { return localStorage.getItem("mx-voice-server"); } catch (e) { return ""; } })() || "http://127.0.0.1:8787").replace(/\/+$/, "") + "/voices").then((r) => r.json()).then((v) => { voices = (v.voices || v || []).length; radar(); recs(); rings(inRange()); })
+    .catch(() => { try { if (window.speechSynthesis) { const n = speechSynthesis.getVoices().length; if (n) { voices = n; radar(); recs(); } } } catch (e) {} });
+  MXTasks.on(() => { clearTimeout(draw.t); draw.t = setTimeout(draw, 300); });
+  let rw = 0; new ResizeObserver(() => { const w = $("#perf").clientWidth; if (Math.abs(w - rw) > 20) { rw = w; perf(inRange()); } }).observe($("#perf"));
+})();
+</script>

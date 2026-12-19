@@ -1,0 +1,30 @@
+{
+  "brand": "MmannXdream",
+  "tagline": "Your AI shadow army for videos: plan, make, clip and edit in one place.",
+  "short_description": "MmannXdream is a free AI content studio. Turn an idea or a YouTube link into reels, shorts and long videos with characters, captions and music, all in one app on phone, Mac and web.",
+  "call_to_action": { "primary": "Open the app", "secondary": "Download for Android / Mac" },
+  "features": [
+    { "title": "AI video workspace", "text": "Type one prompt and choose reels, shorts, long videos, kids stories, podcasts, ads or explainers. Set how many and how long: reels from 35 s to 2 min, long videos any length." },
+    { "title": "Auto-clip reels", "text": "Give a long video you own and get viral-moment reels with captions, zoom and hooks, cut by an editing team of AI agents." },
+    { "title": "2D and 3D animation", "text": "Videos come with characters, backgrounds and dialogue-only captions with emoji." },
+    { "title": "Music", "text": "13 built-in genres, upload your own track, or search free music with automatic credit." },
+    { "title": "Upscaler", "text": "Upscale images and videos to 1080p, 4K or 8K." },
+    { "title": "File library and downloads", "text": "Folders for your files, plus a downloads list with the newest first." },
+    { "title": "Preview anywhere", "text": "Watch results in full screen or a picture-in-picture window." },
+    { "title": "Works everywhere", "text": "Web app, Android app and Mac app. Your files and profile stay on your device." }
+  ],
+  "pages": ["Home", "Features", "How it works", "Download", "FAQ", "Contact"],
+  "how_it_works": ["Write your idea or paste a link", "Pick the video type, count and length", "Press Generate and watch the agents work", "Preview, edit and download"],
+  "faq": [
+    { "q": "Is it free?", "a": "Yes. The built-in tools are free. Some optional AI models need your own key." },
+    { "q": "Can I clip any YouTube video?", "a": "Only videos you own or have permission to use." },
+    { "q": "Where are my files stored?", "a": "On your own device." }
+  ],
+  "colors": { "background": "#06070d", "primary": "#7fe7ff", "accent": "#ff8fd0", "text": "#e9ecff" },
+  "fonts": { "headings": "Orbitron", "body": "Inter" },
+  "seo": {
+    "title": "MmannXdream: AI video studio for reels, shorts and long videos",
+    "description": "Make reels, shorts and long videos with AI: auto-clipping, 2D/3D animation, captions with emoji, music and 4K upscaling. Free on web, Android and Mac.",
+    "keywords": ["AI video maker", "auto clip reels", "YouTube shorts maker", "AI animation", "video upscaler"]
+  }
+}

@@ -1,0 +1,115 @@
+<title>MmannXdream Library</title>
+<script src="library.js"></script>
+<style>
+/* Layout: a file manager. Toolbar with breadcrumbs, then folders and files as a card grid; storage meter at the bottom. */
+:root{color-scheme:dark;--bg:#05020c;--panel:rgba(16,9,34,.82);--line:rgba(170,140,255,.26);--line2:rgba(170,140,255,.5);--txt:#ece6ff;--dim:#a99bc9;--vio:#9b6bff;--vio2:#d6c2ff;--cyan:#3fe0ff;--ok:#5ef0a8;--bad:#ff6b8b}
+*{box-sizing:border-box}
+body{background:radial-gradient(60vmax 40vmax at 50% 110%,rgba(110,60,255,.2),transparent 60%),var(--bg);color:var(--txt);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+button,input{font:inherit;color:inherit}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));background:rgba(5,2,12,.9);backdrop-filter:blur(8px);border-bottom:1px solid rgba(170,140,255,.14)}
+header h1{margin:0;font-size:17px;flex:1;min-width:120px}
+.btn{border:1px solid var(--line);background:rgba(40,20,80,.55);border-radius:999px;padding:7px 14px;color:var(--txt);text-decoration:none;font-size:13px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--line2)}.btn.pri{background:linear-gradient(135deg,rgba(155,107,255,.65),rgba(63,224,255,.4));border-color:transparent}.btn.bad{border-color:rgba(255,107,139,.5);color:#ffc2cf}
+.btn:focus-visible,.card:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+main{width:min(1100px,100%);margin:0 auto;padding:14px max(16px,env(safe-area-inset-right)) 90px max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:14px}
+.crumbs{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:14px}.crumbs button{background:none;border:0;color:var(--cyan);cursor:pointer;padding:2px 4px;border-radius:6px}.crumbs span{color:var(--dim)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.card{position:relative;border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card .th{aspect-ratio:16/10;background:#0b0618;display:grid;place-items:center;font-size:40px;cursor:pointer;overflow:hidden}
+.card .th img,.card .th video{width:100%;height:100%;object-fit:cover}
+.card .nm{padding:8px 10px 2px;font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .mt{padding:0 10px 8px;color:var(--dim);font-size:12px}
+.card .acts{display:flex;flex-wrap:wrap;gap:4px;padding:0 8px 10px}.card .acts .btn{padding:4px 9px;font-size:12px}
+.card.folder .th{font-size:52px;background:linear-gradient(135deg,rgba(155,107,255,.18),rgba(63,224,255,.08))}
+.drop{border:2px dashed var(--line2);border-radius:16px;padding:22px;text-align:center;color:var(--dim)}
+body.dragging .drop{border-color:var(--cyan);color:var(--cyan);background:rgba(63,224,255,.06)}
+.meter{font-size:12.5px;color:var(--dim)}.meter .bar{height:6px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:4px}.meter .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--vio),var(--cyan))}
+.empty{border:1px dashed var(--line);border-radius:16px;padding:26px;text-align:center;color:var(--dim)}
+dialog{border:1px solid var(--line2);border-radius:18px;background:#0c0620;color:var(--txt);padding:16px;width:min(900px,calc(100vw - 24px));max-height:calc(100vh - 24px)}
+dialog::backdrop{background:rgba(3,1,8,.75)}
+dialog.small{width:min(420px,calc(100vw - 32px))}
+dialog h2{margin:0 0 10px;font-size:17px}.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px}
+dialog input[type=text]{width:100%;border-radius:10px;border:1px solid var(--line);background:#120a28;padding:9px 12px}
+.pv{display:grid;place-items:center;background:#000;border-radius:12px;overflow:hidden}.pv img,.pv video{max-width:100%;max-height:70vh;display:block}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);z-index:60;background:#170c33;border:1px solid var(--line2);border-radius:999px;padding:10px 18px;font-size:13.5px;max-width:calc(100vw - 32px)}
+.err{color:#ffc2cf}
+.prog{height:5px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--vio),var(--cyan))}
+@media (max-width:560px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}header h1{font-size:15px}}
+</style>
+<body>
+<header>
+  <a class="btn" href="index.html" aria-label="Back to Shadow Command">←</a><h1>File library</h1><a class="btn" href="downloads.html">My downloads</a>
+  <button class="btn" id="newFolder" type="button">＋ New folder</button>
+  <button class="btn pri" id="uploadBtn" type="button">Upload files</button><input type="file" id="upIn" multiple hidden>
+</header>
+<main>
+  <nav class="crumbs" id="crumbs" aria-label="Folder path"></nav>
+  <div class="drop" id="drop">Drop files here to add them to this folder, or use <b>Upload files</b>. Files stay on this device.<div class="prog" id="upProg" hidden style="margin-top:10px"><i></i></div></div>
+  <section class="grid" id="grid" aria-live="polite"></section>
+  <div class="meter" id="meter"></div>
+</main>
+<dialog id="dlgName" class="small"><h2 id="dlgNameT">New folder</h2><label class="sr" for="nameIn" style="display:none">Name</label><input type="text" id="nameIn" maxlength="80" placeholder="Folder name"><p class="err" id="nameErr" hidden></p>
+  <div class="row"><button class="btn" type="button" id="nameCancel">Cancel</button><button class="btn pri" type="button" id="nameOk">Create</button></div></dialog>
+<dialog id="dlgConfirm" class="small"><h2 id="cfT">Delete?</h2><p id="cfP" style="color:var(--dim)"></p><div class="row"><button class="btn" type="button" id="cfNo">Cancel</button><button class="btn bad" type="button" id="cfYes">Delete</button></div></dialog>
+<dialog id="dlgPrev"><div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><h2 id="pvT" style="flex:1;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></h2><button class="btn" type="button" id="pvDl">Download</button><button class="btn" type="button" id="pvClose" aria-label="Close">✕</button></div><div class="pv" id="pvBox"></div></dialog>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s); const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const human = (n) => n >= 1e9 ? (n / 1e9).toFixed(2) + " GB" : n >= 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1e3)) + " KB";
+  let toastT; const toast = (t) => { let el = $(".toast"); if (!el) { el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); document.body.append(el); } el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (el.hidden = true), 3000); };
+  const MAX = 2e9; let cur = new URLSearchParams(location.hash.slice(1)).get("f") || ""; const urls = [];
+  const NATIVE = window.MXNative || null;
+  async function save(blob, name) { try { await MXLib.saveToDevice(blob, name, { from: "library" }, toast); } catch (e) { toast("Couldn't save: " + e.message); } }
+  function askName(title, ok, value = "") { return new Promise((resolve) => { const d = $("#dlgName"); $("#dlgNameT").textContent = title; $("#nameOk").textContent = ok; $("#nameIn").value = value; $("#nameErr").hidden = true; d.showModal(); $("#nameIn").select();
+    const fin = (v) => { d.close(); $("#nameOk").onclick = $("#nameCancel").onclick = null; resolve(v); };
+    $("#nameOk").onclick = () => fin($("#nameIn").value.trim()); $("#nameCancel").onclick = () => fin(null); $("#nameIn").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("#nameOk").click(); } }; d.oncancel = (e) => { e.preventDefault(); fin(null); }; }); }
+  function confirmDel(title, text) { return new Promise((resolve) => { const d = $("#dlgConfirm"); $("#cfT").textContent = title; $("#cfP").textContent = text; d.showModal(); const fin = (v) => { d.close(); resolve(v); }; $("#cfYes").onclick = () => fin(true); $("#cfNo").onclick = () => fin(false); d.oncancel = (e) => { e.preventDefault(); fin(false); }; }); }
+  async function render() {
+    urls.splice(0).forEach((u) => URL.revokeObjectURL(u));
+    const crumbs = await MXLib.path(cur);
+    $("#crumbs").innerHTML = `<button type="button" data-go="">🏠 Library</button>` + crumbs.map((f) => `<span>/</span><button type="button" data-go="${f.id}">${esc(f.name)}</button>`).join("");
+    const [fs, xs] = await Promise.all([MXLib.folders(cur), MXLib.files(cur)]);
+    if (!fs.length && !xs.length) { $("#grid").innerHTML = `<div class="empty" style="grid-column:1/-1">This folder is empty. Create a folder or upload files.</div>`; }
+    else $("#grid").innerHTML = fs.map((f) => `<div class="card folder"><div class="th" data-open="${f.id}" role="button" tabindex="0" aria-label="Open folder ${esc(f.name)}">📁</div><div class="nm" title="${esc(f.name)}">${esc(f.name)}</div><div class="mt">Folder</div>
+        <div class="acts"><button class="btn" type="button" data-open="${f.id}">Open</button><button class="btn" type="button" data-rnf="${f.id}">Rename</button><button class="btn bad" type="button" data-delf="${f.id}">Delete</button></div></div>`).join("") +
+      xs.map((x) => { const u = URL.createObjectURL(x.blob); urls.push(u); const kind = x.type.startsWith("image/") ? "img" : x.type.startsWith("video/") ? "vid" : "doc";
+        const th = kind === "img" ? `<img src="${u}" alt="" loading="lazy">` : kind === "vid" ? `<video src="${u}#t=0.1" muted preload="metadata"></video>` : x.type.startsWith("audio/") ? "🎵" : "📄";
+        return `<div class="card"><div class="th" data-pv="${x.id}" role="button" tabindex="0" aria-label="Preview ${esc(x.name)}">${th}</div><div class="nm" title="${esc(x.name)}">${esc(x.name)}</div>
+          <div class="mt">${human(x.size)}${x.meta && x.meta.w ? ` · ${x.meta.w}×${x.meta.h}` : ""} · ${new Date(x.created).toLocaleDateString()}</div>
+          <div class="acts"><button class="btn" type="button" data-dl="${x.id}">Download</button><button class="btn" type="button" data-mv="${x.id}">Move</button><button class="btn" type="button" data-rn="${x.id}">Rename</button><button class="btn bad" type="button" data-del="${x.id}">Delete</button></div></div>`; }).join("");
+    const u = await MXLib.usage(); $("#meter").innerHTML = u.quota ? `Storage on this device: ${human(u.used)} of ${human(u.quota)} available to this app<div class="bar"><i style="width:${Math.min(100, u.used / u.quota * 100).toFixed(1)}%"></i></div>` : "";
+    try { history.replaceState(null, "", cur ? "#f=" + cur : location.pathname); } catch (e) {}
+  }
+  async function upload(list) {
+    const items = [...list]; if (!items.length) return; const bar = $("#upProg"); bar.hidden = false; let done = 0, failed = [];
+    for (const f of items) { if (f.size > MAX) { failed.push(`${f.name} (over 2 GB)`); continue; }
+      try { await MXLib.addFile(f, f.name, cur, {}); } catch (e) { failed.push(`${f.name} (${e.message})`); }
+      done++; bar.firstElementChild.style.width = (done / items.length * 100) + "%"; }
+    bar.hidden = true; bar.firstElementChild.style.width = "0"; MXLib.persist(); render();
+    toast(failed.length ? `Added ${done - failed.length}; couldn't add: ${failed.join(", ")}` : `Added ${done} file${done === 1 ? "" : "s"}.`);
+  }
+  $("#uploadBtn").onclick = () => $("#upIn").click(); $("#upIn").onchange = (e) => { upload(e.target.files); e.target.value = ""; };
+  let dd = 0; addEventListener("dragenter", (e) => { if ([...(e.dataTransfer?.types || [])].includes("Files")) { dd++; document.body.classList.add("dragging"); } });
+  addEventListener("dragleave", () => { if (--dd <= 0) { dd = 0; document.body.classList.remove("dragging"); } }); addEventListener("dragover", (e) => e.preventDefault());
+  addEventListener("drop", (e) => { e.preventDefault(); dd = 0; document.body.classList.remove("dragging"); if (e.dataTransfer?.files?.length) upload(e.dataTransfer.files); });
+  $("#newFolder").onclick = async () => { const n = await askName("New folder", "Create"); if (!n) return; try { await MXLib.createFolder(n, cur); render(); toast(`Folder "${n}" created.`); } catch (e) { toast(e.message); } };
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-go],[data-open],[data-rnf],[data-delf],[data-pv],[data-dl],[data-mv],[data-rn],[data-del]"); if (!b) return; const d = b.dataset;
+    if (d.go !== undefined) { cur = d.go; render(); }
+    else if (d.open) { cur = d.open; render(); }
+    else if (d.rnf) { const f = await MXLib.folder(d.rnf); const n = await askName("Rename folder", "Rename", f.name); if (n) try { await MXLib.renameFolder(d.rnf, n); render(); } catch (err) { toast(err.message); } }
+    else if (d.delf) { const f = await MXLib.folder(d.delf); if (await confirmDel(`Delete "${f.name}"?`, "The folder, its sub-folders and every file inside are removed from this device.")) { await MXLib.deleteFolder(d.delf); render(); toast("Folder deleted."); } }
+    else if (d.pv) { const x = await MXLib.file(d.pv); const u = URL.createObjectURL(x.blob); $("#pvT").textContent = x.name;
+      $("#pvBox").innerHTML = x.type.startsWith("image/") ? `<img src="${u}" alt="${esc(x.name)}">` : x.type.startsWith("video/") ? `<video src="${u}" controls autoplay playsinline></video>` : x.type.startsWith("audio/") ? `<audio src="${u}" controls autoplay></audio>` : `<p style="padding:20px">No preview for this file type. Use Download.</p>`;
+      $("#pvDl").onclick = () => save(x.blob, x.name); $("#dlgPrev").showModal(); $("#dlgPrev").onclose = () => { $("#pvBox").innerHTML = ""; URL.revokeObjectURL(u); }; }
+    else if (d.dl) { const x = await MXLib.file(d.dl); save(x.blob, x.name); }
+    else if (d.mv) { const to = await MXLib.pickFolder("Move to…"); if (to !== null) { await MXLib.updateFile(d.mv, { folder: to }); render(); toast("Moved."); } }
+    else if (d.rn) { const x = await MXLib.file(d.rn); const n = await askName("Rename file", "Rename", x.name); if (n) { await MXLib.updateFile(d.rn, { name: n }); render(); } }
+    else if (d.del) { const x = await MXLib.file(d.del); if (await confirmDel(`Delete "${x.name}"?`, "It is removed from this device.")) { await MXLib.deleteFile(d.del); render(); } }
+  });
+  document.addEventListener("keydown", (e) => { const t = e.target.closest && e.target.closest("[data-open],[data-pv]"); if (t && t.classList.contains("th") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); t.click(); } });
+  $("#pvClose").onclick = () => $("#dlgPrev").close();
+  render().catch((e) => { $("#grid").innerHTML = `<div class="empty err" style="grid-column:1/-1">${esc(e.message)}</div>`; });
+})();
+</script>
+</body>

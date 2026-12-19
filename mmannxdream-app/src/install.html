@@ -1,0 +1,47 @@
+<title>Install MmannXdream</title>
+<style>
+:root{color-scheme:dark;--bg:#07040f;--panel:#110a24;--edge:#3a2a6a;--ink:#ece6ff;--mute:#a99bc9;--accent:#d6c2ff;--violet:#9b6bff}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 90px}
+.wrap{max-width:900px;margin:0 auto;display:grid;gap:18px}
+h1{margin:0;font:700 clamp(24px,4vw,34px) Georgia,serif;letter-spacing:.12em;color:var(--accent)}
+h2{margin:0 0 8px;font:600 17px system-ui;letter-spacing:.04em}
+p{margin:0;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--edge);padding:16px 18px;display:grid;gap:8px;align-content:start}
+.card ol{margin:0;padding-left:20px;display:grid;gap:6px}
+.card .tag{font:12px ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--violet)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center}
+.qr{background:#fff;padding:10px;width:150px;height:150px}
+.qr svg{width:100%;height:100%}
+@media (max-width:560px){.top{grid-template-columns:minmax(0,1fr)}.qr{width:130px;height:130px}}
+code{font:13px ui-monospace,monospace;background:#05020c;border:1px solid var(--edge);padding:1px 6px;word-break:break-all}
+a{color:var(--accent)}
+</style>
+<div class="wrap">
+  <div class="top">
+    <div style="display:grid;gap:8px">
+      <h1>INSTALL MMANNXDREAM</h1>
+      <p>One app for every device. It runs full-screen with its own icon, works offline after the first visit, and needs no app store or account.</p>
+      <p>App address: <code>__SITE__</code></p>
+    </div>
+    <div class="qr" role="img" aria-label="QR code for the app address">__QR__</div>
+  </div>
+  <div class="grid">
+    <section class="card"><span class="tag">iPhone · iPad</span><h2>iOS</h2>
+      <ol><li>Open the app address in <b>Safari</b> (scan the QR code with the Camera app).</li><li>Tap <b>Share</b> (the square with an arrow).</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>MmannXdream</b> from your home screen.</li></ol>
+      <p>Must be Safari on older iOS versions; on iOS 16.4+ Chrome and Edge work too.</p></section>
+    <section class="card"><span class="tag">Phones · tablets</span><h2>Android</h2>
+      <ol><li>Open the app address in <b>Chrome</b>.</li><li>Tap <b>Install app</b> in the banner, or <b>⋮ → Install app</b> (older Chrome: "Add to Home screen").</li><li>Confirm <b>Install</b>. It appears in your app drawer like any app.</li></ol>
+      <p>Chrome installs it as a real Android app (WebAPK); you can uninstall it from Settings like any other app.</p></section>
+    <section class="card"><span class="tag">macOS</span><h2>Mac</h2>
+      <ol><li><b>Desktop app:</b> unzip <code>MmannXdream-mac-arm64.zip</code> (Apple silicon: M1 to M4) or <code>MmannXdream-mac-x64.zip</code> (Intel), move <b>MmannXdream.app</b> to Applications.</li>
+        <li>The first time, right-click it → <b>Open</b> → <b>Open</b>. If macOS says it is "damaged", run in Terminal: <code>xattr -cr /Applications/MmannXdream.app</code></li>
+        <li><b>Or without downloading:</b> open the app address in Safari 17+ → <b>File → Add to Dock</b>, or in Chrome → <b>⋮ → Cast, save and share → Install page as app</b>.</li></ol></section>
+    <section class="card"><span class="tag">Windows 10 · 11</span><h2>Windows</h2>
+      <ol><li><b>Desktop app:</b> unzip <code>MmannXdream-win-x64.zip</code> anywhere (e.g. Documents) and run <b>MmannXdream.exe</b>.</li>
+        <li>If Windows SmartScreen appears: <b>More info → Run anyway</b> (the app isn't code-signed, which costs money).</li>
+        <li><b>Or without downloading:</b> open the app address in Edge → <b>⋯ → Apps → Install this site as an app</b>.</li></ol></section>
+  </div>
+  <p>The desktop apps contain the whole app and work fully offline. Your own hero image (menu → Choose hero image) is stored only on that device.</p>
+</div>

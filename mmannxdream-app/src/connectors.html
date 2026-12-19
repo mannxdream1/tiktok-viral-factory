@@ -1,0 +1,309 @@
+<title>AI Connectors</title>
+<style>
+/* Layout: connector cards on the left (one per free AI service), the conversation with MmannXdream and its agents on the right.
+   Same violet night palette as Shadow Command. */
+:root{color-scheme:dark;--bg:#07040f;--panel:#100a22;--panel2:#160e2e;--edge:#33255f;--ink:#ece6ff;--mute:#a99bc9;--accent:#d6c2ff;--violet:#9b6bff;
+  --ok:#6ff0a8;--warn:#ffcf6b;--bad:#ff7d8f;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 90px}
+.wrap{max-width:1280px;margin:0 auto;display:grid;gap:16px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px}
+h1{margin:0;font:700 clamp(22px,3vw,30px) Georgia,serif;letter-spacing:.14em;color:var(--accent)}
+header p{margin:4px 0 0;color:var(--mute);max-width:70ch}
+.grid{display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.cards{display:grid;gap:10px}
+.card{background:var(--panel);border:1px solid var(--edge);padding:12px 14px;display:grid;gap:8px}
+.card.sel{border-color:var(--violet);box-shadow:0 0 0 1px var(--violet) inset}
+.ch{display:flex;align-items:center;gap:10px}
+.ch h2{margin:0;font:600 15px var(--sans);flex:1;min-width:0}
+.ch h2 small{display:block;font:12px var(--sans);color:var(--mute)}
+.badge{font:11px var(--mono);letter-spacing:.06em;padding:3px 7px;border:1px solid currentColor;white-space:nowrap}
+.badge.ok{color:var(--ok)} .badge.off{color:var(--mute)} .badge.err{color:var(--bad)} .badge.hand{color:var(--warn)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+input[type=password],input[type=text],input[type=url],select,textarea{background:#06030d;color:var(--ink);border:1px solid var(--edge);padding:8px 10px;font:14px var(--sans);min-width:0}
+input:not([type=checkbox]),select{flex:1}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--violet);margin:0}
+textarea{width:100%;resize:vertical}
+button{font:600 13px var(--sans);color:var(--ink);background:var(--panel2);border:1px solid var(--edge);padding:8px 12px;cursor:pointer;min-height:36px}
+button:hover{border-color:var(--violet)}
+button.primary{background:var(--violet);border-color:var(--violet);color:#0b0618}
+button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.note{font-size:12.5px;color:var(--mute);margin:0}
+.note a{color:var(--accent)}
+details summary{cursor:pointer;color:var(--mute);font-size:13px}
+details[open] summary{margin-bottom:8px}
+
+.chat{background:var(--panel);border:1px solid var(--edge);display:grid;grid-template-rows:auto minmax(260px,1fr) auto;min-height:70vh;position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}
+@media (max-width:900px){.chat{position:static;order:-1}}
+.chat .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--edge)}
+.chat .bar label{font:12px var(--mono);color:var(--mute);letter-spacing:.06em}
+.chat .bar select{flex:0 1 220px}
+.log{padding:14px;display:flex;flex-direction:column;gap:10px;overflow:auto;max-height:62vh}
+.msg{max-width:min(760px,92%);padding:10px 12px;border:1px solid var(--edge);white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:#2a1a55;border-color:#4d3596}
+.msg.ai{align-self:flex-start;background:var(--panel2)}
+.msg.sys{align-self:center;background:transparent;border-style:dashed;color:var(--mute);font-size:13px}
+.msg .who{display:block;font:11px var(--mono);letter-spacing:.08em;color:var(--mute);margin-bottom:4px;text-transform:uppercase}
+.msg .tools{display:flex;gap:6px;margin-top:8px}
+.msg .tools button{min-height:28px;padding:4px 8px;font-size:12px}
+.compose{border-top:1px solid var(--edge);padding:10px 12px;display:grid;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font-weight:500;font-size:12.5px;min-height:30px;padding:4px 10px;border-radius:999px}
+.send{display:flex;gap:8px;align-items:stretch}
+.send textarea{min-height:52px;max-height:200px;flex:1}
+.handoff{display:grid;gap:8px;padding:10px;border:1px dashed var(--warn);background:rgba(255,207,107,.06)}
+.handoff b{color:var(--warn)}
+.empty{color:var(--mute);text-align:center;margin:auto;max-width:46ch}
+</style>
+
+<div class="wrap">
+  <header>
+    <div><h1>AI CONNECTORS</h1>
+      <p>Talk to MmannXdream and its agents through free AI services. API keys stay on this device and go only to the service you pick, never to MmannXdream or anyone else.</p></div>
+    <button type="button" id="clear">Clear conversation</button>
+  </header>
+  <div class="grid">
+    <section class="cards" id="cards" aria-label="Connectors"></section>
+    <section class="chat" aria-label="Conversation">
+      <div class="bar">
+        <label for="provider">AI</label><select id="provider"></select>
+        <label for="agent">AGENT</label><select id="agent"></select>
+      </div>
+      <div class="log" id="log" aria-live="polite"></div>
+      <div class="compose">
+        <div class="chips" id="chips" aria-label="Quick tasks"></div>
+        <form class="send" id="form">
+          <label for="input" class="note" style="position:absolute;left:-9999px">Message</label>
+          <textarea id="input" placeholder="Ask MmannXdream… e.g. write a 30-second bedtime story script about a sleepy cloud"></textarea>
+          <button type="submit" class="primary" id="sendBtn">Send</button>
+        </form>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("mx-conn:" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("mx-conn:" + k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem("mx-conn:" + k); } catch (e) {} },
+};
+const session = {};                                     // keys the user chose not to remember
+
+// ---------- providers ----------
+const P = {
+  chatgpt: { name: "ChatGPT", sub: "Your free ChatGPT account", kind: "handoff", url: q => "https://chatgpt.com/?q=" + encodeURIComponent(q),
+    note: 'Opens chatgpt.com with your prompt filled in, signed in as you. Paste the answer back here. No key and no password needed.' },
+  claude: { name: "Claude", sub: "Your free Claude account", kind: "handoff", url: q => "https://claude.ai/new?q=" + encodeURIComponent(q),
+    note: 'Opens claude.ai with your prompt filled in. Paste the answer back here. No key and no password needed.' },
+  gemini: { name: "Google Gemini", sub: "Free API key", kind: "api", keyUrl: "https://aistudio.google.com/apikey", defModel: "gemini-2.0-flash",
+    note: 'Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> (Google account, no card). The free tier has rate limits, and Google may use free-tier prompts to improve its products.',
+    async models(key) { const r = await jget("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { "x-goog-api-key": key });
+      return (r.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent")).map(m => m.name.replace(/^models\//, "")).filter(n => /gemini/.test(n)); },
+    async chat(key, model, sys, msgs) {
+      const r = await jpost(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { "x-goog-api-key": key }, {
+        systemInstruction: { parts: [{ text: sys }] },
+        contents: msgs.map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })) });
+      const c = r.candidates && r.candidates[0];
+      if (!c || !c.content) throw new Error(r.promptFeedback && r.promptFeedback.blockReason ? "Gemini blocked this prompt: " + r.promptFeedback.blockReason : "Gemini returned no answer.");
+      return c.content.parts.map(p => p.text || "").join("");
+    } },
+  openrouter: { name: "OpenRouter", sub: "Free models, free API key", kind: "api", defModel: "",
+    note: 'Free key at <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>. Only models ending in <code>:free</code> cost nothing; press "Load free models". Free models have daily limits.',
+    async models() { const r = await jget("https://openrouter.ai/api/v1/models"); return (r.data || []).map(m => m.id).filter(id => id.endsWith(":free")).sort(); },
+    chat: (key, model, sys, msgs) => openai("https://openrouter.ai/api/v1/chat/completions", key, model, sys, msgs, { "X-Title": "MmannXdream" }) },
+  groq: { name: "Groq", sub: "Free API key · very fast", kind: "api", defModel: "llama-3.3-70b-versatile",
+    note: 'Free key at <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>. If your browser blocks it, use the desktop app or another connector.',
+    async models(key) { const r = await jget("https://api.groq.com/openai/v1/models", { Authorization: "Bearer " + key }); return (r.data || []).map(m => m.id).sort(); },
+    chat: (key, model, sys, msgs) => openai("https://api.groq.com/openai/v1/chat/completions", key, model, sys, msgs) },
+  github: { name: "GitHub Models", sub: "Free with your GitHub account", kind: "api", defModel: "openai/gpt-4o-mini",
+    note: 'Create a fine-grained token with the <b>Models: read</b> permission at <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens</a>. Free, with rate limits. Includes OpenAI GPT models.',
+    async models(key) { const r = await jget("https://models.github.ai/catalog/models", { Authorization: "Bearer " + key }); return (Array.isArray(r) ? r : []).map(m => m.id).sort(); },
+    chat: (key, model, sys, msgs) => openai("https://models.github.ai/inference/chat/completions", key, model, sys, msgs) },
+  ollama: { name: "Ollama", sub: "Free, runs on your computer", kind: "local", defModel: "llama3.2", defUrl: "http://localhost:11434",
+    note: 'Install from <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com</a>, run <code>ollama pull llama3.2</code>. For this page to reach it, start Ollama with <code>OLLAMA_ORIGINS=*</code>. Works offline.',
+    async models(_, base) { const r = await jget(base.replace(/\/$/, "") + "/api/tags"); return (r.models || []).map(m => m.name); },
+    async chat(_, model, sys, msgs, base) { const r = await jpost(base.replace(/\/$/, "") + "/api/chat", {}, { model, stream: false, messages: [{ role: "system", content: sys }, ...msgs] });
+      return (r.message && r.message.content) || ""; } },
+};
+async function jget(url, headers = {}) { return handle(await fetch(url, { headers })); }
+async function jpost(url, headers, body) { return handle(await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) })); }
+async function handle(res) {
+  let data = null; try { data = await res.json(); } catch (e) {}
+  if (!res.ok) {
+    const msg = data && (data.error && (data.error.message || data.error) || data.message) || res.statusText;
+    if (res.status === 401 || res.status === 403) throw new Error("The service rejected the key (" + res.status + "). Check that it's correct and has the right permission.");
+    if (res.status === 429) throw new Error("Free limit reached for now (429). Wait a bit, or switch connector.");
+    throw new Error(`Error ${res.status}: ${typeof msg === "string" ? msg : JSON.stringify(msg)}`);
+  }
+  return data || {};
+}
+async function openai(url, key, model, sys, msgs, extra = {}) {
+  const r = await jpost(url, { Authorization: "Bearer " + key, ...extra }, { model, messages: [{ role: "system", content: sys }, ...msgs] });
+  const c = r.choices && r.choices[0]; if (!c) throw new Error("No answer returned.");
+  return c.message && c.message.content || "";
+}
+function friendly(e) {
+  if (e instanceof TypeError) return "Couldn't reach the service. You may be offline, or this browser blocks direct requests to it (CORS). Try the desktop app, or another connector.";
+  return e.message || String(e);
+}
+
+// ---------- agents ----------
+const AGENTS = [["MmannXdream","the super agent: plans, routes work to the right team, reviews and gives clear next steps"],
+  ["Trends & Audience","finds what's trending and why it works, and says when something can't be verified"],["Genre & Topics","picks age-appropriate topics and gaps in the niche"],
+  ["Story & Characters","writes original scripts, stories and characters"],["Video Production","turns scripts into shot lists and edit plans"],
+  ["Thumbnail Design","proposes 3 thumbnail concepts with 2-5 word headlines"],["Optimization & Brand","writes titles, descriptions, tags and hashtags"],
+  ["Publishing & Results","plans posting schedules and reads performance numbers"],["Ops Commander","leads the tech team and explains technical problems simply"],
+  ["Code Reviewer","reviews code for bugs and explains fixes"]];
+const RULES = "Rules: original work only, never copy other creators; kids' content stays calm and Made-for-Kids compliant; never invent facts, statistics or health claims (say you're unsure); never ask for passwords; nothing is published without the owner's approval. Be concise and practical.";
+const sysPrompt = a => `You are ${a[0]}, ${a[1]}, part of the MmannXdream content studio. ${RULES}`;
+const TASKS = [["Video script", "Write a 30-second vertical video script with a 2-second hook, timestamps, on-screen text and a call to action about: "],
+  ["5 titles", "Give 5 honest, curiosity-driven YouTube titles (under 60 characters) for a video about: "],
+  ["Hashtags", "Give 5 hashtags (2 broad, 2 niche, 1 specific) and a 150-character caption for: "],
+  ["Thumbnail text", "Give 3 thumbnail concepts, each with 2-5 headline words and the visual idea, for: "],
+  ["Bedtime story", "Write a calm 3-minute bedtime story for ages 3-6 with an original character about: "],
+  ["Content ideas", "Give 10 original Shorts ideas for a kids' bedtime channel, each with a one-line hook."]];
+
+// ---------- state ----------
+let current = store.get("provider", "chatgpt"), agentIx = store.get("agent", 0);
+let history = store.get("history", []);
+const statusOf = {};
+
+const cards = document.getElementById("cards"), provSel = document.getElementById("provider"), agentSel = document.getElementById("agent");
+const log = document.getElementById("log"), input = document.getElementById("input"), sendBtn = document.getElementById("sendBtn");
+function keyOf(id) { return session[id] ?? store.get("key:" + id, ""); }
+function modelOf(id) { return store.get("model:" + id, P[id].defModel || ""); }
+function baseOf(id) { return store.get("base:" + id, P[id].defUrl || ""); }
+function connected(id) { const p = P[id]; return p.kind === "handoff" || (p.kind === "local" ? !!baseOf(id) && statusOf[id] === "ok" : !!keyOf(id)); }
+
+function renderCards() {
+  cards.innerHTML = "";
+  for (const [id, p] of Object.entries(P)) {
+    const st = statusOf[id];
+    const badge = p.kind === "handoff" ? '<span class="badge hand">OPENS IN APP</span>' : st === "ok" ? '<span class="badge ok">CONNECTED ✓</span>' :
+      st && st !== "ok" ? '<span class="badge err">ERROR</span>' : connected(id) ? '<span class="badge off">KEY SAVED</span>' : '<span class="badge off">NOT CONNECTED</span>';
+    const c = document.createElement("article"); c.className = "card" + (id === current ? " sel" : ""); c.dataset.id = id;
+    c.innerHTML = `<div class="ch"><h2>${p.name}<small>${p.sub}</small></h2>${badge}</div>
+      <p class="note">${p.note}</p>
+      ${p.kind === "api" ? `<div class="row"><input type="password" id="k-${id}" autocomplete="off" spellcheck="false" placeholder="Paste your free key" value="${keyOf(id) ? "••••••••" : ""}" aria-label="${p.name} key">
+        <button type="button" data-act="save">Save</button></div>
+        <label class="note" style="display:flex;gap:8px;align-items:center;justify-content:flex-start"><input type="checkbox" id="r-${id}" ${store.get("remember:" + id, true) ? "checked" : ""}> Remember on this device</label>` : ""}
+      ${p.kind === "local" ? `<div class="row"><input type="url" id="b-${id}" value="${baseOf(id)}" aria-label="Ollama address"><button type="button" data-act="save">Save</button></div>` : ""}
+      ${p.kind !== "handoff" ? `<div class="row"><input type="text" id="m-${id}" list="ml-${id}" value="${modelOf(id)}" placeholder="model" aria-label="${p.name} model"><datalist id="ml-${id}"></datalist>
+        <button type="button" data-act="models">${id === "openrouter" ? "Load free models" : "Load models"}</button></div>
+        <div class="row"><button type="button" data-act="test">Test connection</button>${p.kind === "api" ? '<button type="button" data-act="forget">Forget key</button>' : ""}<span class="note" id="s-${id}">${st && st !== "ok" ? st : ""}</span></div>` : ""}
+      <div class="row"><button type="button" data-act="use" ${id === current ? "disabled" : ""}>${id === current ? "In use" : "Use for chat"}</button></div>`;
+    cards.appendChild(c);
+  }
+}
+cards.addEventListener("click", async e => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const id = b.closest(".card").dataset.id, p = P[id], act = b.dataset.act, st = document.getElementById("s-" + id);
+  const say = t => { if (st) st.textContent = t; };
+  if (act === "use") { current = id; store.set("provider", id); renderAll(); return; }
+  if (act === "save" || act === "test" || act === "models") {
+    const kIn = document.getElementById("k-" + id), mIn = document.getElementById("m-" + id), bIn = document.getElementById("b-" + id), rIn = document.getElementById("r-" + id);
+    if (kIn && kIn.value && kIn.value !== "••••••••") {
+      const k = kIn.value.trim(); const remember = rIn ? rIn.checked : true; store.set("remember:" + id, remember);
+      if (remember) { store.set("key:" + id, k); delete session[id]; } else { session[id] = k; store.del("key:" + id); }
+    }
+    if (mIn) store.set("model:" + id, mIn.value.trim());
+    if (bIn) store.set("base:" + id, bIn.value.trim());
+  }
+  if (act === "save") { statusOf[id] = undefined; renderCards(); renderBar(); return; }
+  if (act === "forget") { store.del("key:" + id); delete session[id]; statusOf[id] = undefined; renderAll(); return; }
+  if (act === "models") {
+    b.disabled = true; say("Loading…");
+    try { const list = await p.models(keyOf(id), baseOf(id)); const dl = document.getElementById("ml-" + id); dl.innerHTML = list.map(x => `<option value="${x}">`).join("");
+      if (list.length && !modelOf(id)) { store.set("model:" + id, list[0]); document.getElementById("m-" + id).value = list[0]; }
+      say(list.length ? `${list.length} models, pick one from the box` : "No models found"); }
+    catch (err) { say(friendly(err)); } finally { b.disabled = false; }
+    return;
+  }
+  if (act === "test") {
+    if (p.kind === "api" && !keyOf(id)) { say("Paste a key first."); return; }
+    if (!modelOf(id)) { say("Pick a model first (Load models)."); return; }
+    b.disabled = true; say("Testing…");
+    try { const out = await p.chat(keyOf(id), modelOf(id), "Reply with exactly: OK", [{ role: "user", content: "Say OK" }], baseOf(id));
+      statusOf[id] = "ok"; renderCards(); renderBar(); const s2 = document.getElementById("s-" + id); if (s2) s2.textContent = "Answered: " + out.trim().slice(0, 40); }
+    catch (err) { statusOf[id] = friendly(err); renderCards(); }
+  }
+});
+
+function renderBar() {
+  provSel.innerHTML = Object.entries(P).map(([id, p]) => `<option value="${id}" ${id === current ? "selected" : ""}>${p.name}${p.kind === "handoff" ? " (opens app)" : connected(id) ? "" : " · not connected"}</option>`).join("");
+  agentSel.innerHTML = AGENTS.map((a, i) => `<option value="${i}" ${i === agentIx ? "selected" : ""}>${a[0]}</option>`).join("");
+}
+provSel.onchange = () => { current = provSel.value; store.set("provider", current); renderAll(); };
+agentSel.onchange = () => { agentIx = +agentSel.value; store.set("agent", agentIx); };
+
+document.getElementById("chips").innerHTML = TASKS.map((t, i) => `<button type="button" data-t="${i}">${t[0]}</button>`).join("");
+document.getElementById("chips").onclick = e => { const b = e.target.closest("button"); if (!b) return; input.value = TASKS[+b.dataset.t][1]; input.focus(); };
+
+function renderLog() {
+  log.innerHTML = "";
+  if (!history.length) { log.innerHTML = '<p class="empty">Pick a connector, choose an agent, and ask anything. Quick tasks below fill in a ready-made prompt.</p>'; return; }
+  history.forEach((m, i) => {
+    const d = document.createElement("div"); d.className = "msg " + (m.role === "user" ? "me" : m.role === "assistant" ? "ai" : "sys");
+    const who = m.role === "user" ? "You" : m.role === "assistant" ? `${m.agent || "MmannXdream"} · ${m.via || ""}` : "Note";
+    d.innerHTML = `<span class="who"></span><span class="txt"></span>`; d.querySelector(".who").textContent = who; d.querySelector(".txt").textContent = m.content;
+    if (m.role === "assistant") { const t = document.createElement("div"); t.className = "tools"; t.innerHTML = '<button type="button">Copy</button>';
+      t.firstChild.onclick = () => copy(m.content, t.firstChild); d.appendChild(t); }
+    if (m.role === "handoff") {
+      d.className = "msg handoff";
+      d.innerHTML = `<b>Continue in ${m.via}</b><span class="note">Your prompt is open in ${m.via}. When it answers, copy the reply and paste it here.</span>
+        <textarea rows="4" placeholder="Paste ${m.via}'s answer"></textarea><div class="row"><button type="button" class="primary">Add answer</button><button type="button">Copy prompt again</button><a class="note" target="_blank" rel="noopener"></a></div>`;
+      const a = d.querySelector("a"); a.href = m.url; a.textContent = "Open " + m.via + " again";
+      const [add, again] = d.querySelectorAll("button");
+      add.onclick = () => { const v = d.querySelector("textarea").value.trim(); if (!v) return; history.splice(i, 1, { role: "assistant", content: v, agent: m.agent, via: m.via + " (free)" }); save(); renderLog(); };
+      again.onclick = () => copy(m.prompt, again);
+    }
+    log.appendChild(d);
+  });
+  log.scrollTop = log.scrollHeight;
+}
+function copy(text, btn) {
+  const done = () => { const o = btn.textContent; btn.textContent = "Copied"; setTimeout(() => btn.textContent = o, 1200); };
+  const fail = () => { btn.textContent = "Copy blocked: select the text"; };
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, fail); else fail();
+}
+function save() { store.set("history", history.slice(-60)); }
+
+document.getElementById("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const text = input.value.trim(); if (!text) return;
+  const p = P[current], agent = AGENTS[agentIx];
+  history.push({ role: "user", content: text }); input.value = ""; save(); renderLog();
+  if (p.kind === "handoff") {
+    const recent = history.filter(m => m.role === "user" || m.role === "assistant").slice(-6).map(m => `${m.role === "user" ? "Me" : "You"}: ${m.content}`).join("\n\n");
+    let full = `${sysPrompt(agent)}\n\n${history.length > 1 ? "Conversation so far:\n" + recent : text}`;
+    if (full.length > 6000) full = full.slice(full.length - 6000);
+    const url = p.url(full);
+    history.push({ role: "handoff", via: p.name, url, prompt: full, agent: agent[0] }); save(); renderLog();
+    // window.open with "noopener" always returns null, so detach the opener manually instead.
+    const w = window.open(url, "_blank");
+    if (w) { try { w.opener = null; } catch (err) {} }
+    else location.href = url;                            // popups blocked, or the desktop/Android app: it opens in the system browser
+    return;
+  }
+  if (p.kind === "api" && !keyOf(current)) { history.push({ role: "sys", content: `${p.name} isn't connected yet. Paste a free key in its card on the left, or pick ChatGPT or Claude (no key needed).` }); save(); renderLog(); return; }
+  if (!modelOf(current)) { history.push({ role: "sys", content: `Pick a ${p.name} model first (Load models in its card).` }); save(); renderLog(); return; }
+  sendBtn.disabled = true; sendBtn.textContent = "Thinking…";
+  try {
+    const msgs = history.filter(m => m.role === "user" || m.role === "assistant").slice(-12).map(m => ({ role: m.role, content: m.content }));
+    const out = await p.chat(keyOf(current), modelOf(current), sysPrompt(agent), msgs, baseOf(current));
+    history.push({ role: "assistant", content: out.trim() || "(empty answer)", agent: agent[0], via: p.name });
+    statusOf[current] = "ok";
+  } catch (err) { history.push({ role: "sys", content: friendly(err) }); }
+  finally { sendBtn.disabled = false; sendBtn.textContent = "Send"; save(); renderLog(); renderCards(); }
+});
+input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); document.getElementById("form").requestSubmit(); } });
+document.getElementById("clear").onclick = () => { history = []; save(); renderLog(); };
+
+function renderAll() { renderCards(); renderBar(); renderLog(); }
+renderAll();
+})();
+</script>

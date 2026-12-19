@@ -1,0 +1,363 @@
+<title>Command Deck · MmannXdream</title>
+<meta name="description" content="MmannXdream Command Deck: create, follow background tasks, your team, media and downloads in one place.">
+<script src="library.js"></script>
+<script src="ai.js"></script>
+<script src="exporter.js"></script>
+<script src="deckui.js"></script>
+<style>
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--s3)}
+.c8{grid-column:span 8}.c4{grid-column:span 4}.c6{grid-column:span 6}.c12{grid-column:1/-1}.c3{grid-column:span 3}
+/* hero */
+.hero{min-height:440px;overflow:hidden;padding:0;display:flex;flex-direction:column;justify-content:space-between}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit}
+.hero .hd{position:relative;padding:var(--s3);display:flex;flex-wrap:wrap;gap:var(--s1) var(--s2);align-items:flex-start}
+.hero .hd h1{margin:0;flex:1 1 260px;font:700 clamp(22px,2.6vw,32px)/1.15 var(--title);letter-spacing:.14em;text-shadow:0 0 24px rgba(165,133,255,.6)}
+.hero .hd h1 small{display:block;margin-top:var(--s1);font:12px var(--mono);letter-spacing:.24em;color:var(--ink2);text-shadow:none}
+.hero .chips{display:flex;flex-wrap:wrap;gap:var(--s1)}
+.hero .chips .badge{background:rgba(8,6,22,.7);border:1px solid var(--line);color:var(--ink2);backdrop-filter:blur(8px)}
+.proj{position:relative;margin:var(--s3);display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:var(--s2);align-items:center;padding:var(--s2);border-radius:var(--r2);
+  background:rgba(8,6,22,.62);border:1px solid var(--line2);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);max-width:640px}
+.proj .th{width:120px;aspect-ratio:16/9;border-radius:12px;background:linear-gradient(135deg,#2a1858,#0c2a3a) center/cover;display:grid;place-items:center;font-size:28px;overflow:hidden}
+.proj .th img{width:100%;height:100%;object-fit:cover}
+.proj b{display:block;font:600 16px var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.proj small{color:var(--ink3);font-size:12.5px}
+.proj .bar{margin-top:var(--s1)}
+/* composer */
+.comp textarea{width:100%;min-height:128px;resize:vertical;border-radius:var(--r2);border:1px solid var(--line2);background:rgba(4,3,14,.62);padding:var(--s2);line-height:1.5}
+.comp textarea:focus{outline:0;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(63,214,240,.18)}
+.kinds{display:flex;flex-wrap:wrap;gap:var(--s1);margin:var(--s2) 0}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:var(--s1);margin-bottom:var(--s2)}
+.ctl label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink3);letter-spacing:.04em}
+.seg{display:flex;border:1px solid var(--line2);border-radius:12px;overflow:hidden}.seg button{flex:1;min-height:38px;border:0;background:none;color:var(--ink2);cursor:pointer;font:500 13px var(--body)}
+.seg button[aria-pressed=true]{background:rgba(165,133,255,.22);color:var(--ink)}
+.go{display:flex;align-items:center;gap:var(--s2)}.go .btn{flex:1}.go small{color:var(--ink3);font-size:12px;white-space:nowrap}
+/* tasks */
+.tabs{display:flex;gap:4px;margin:var(--s2) 0;padding:4px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.tabs button{flex:1;min-height:34px;border:0;border-radius:9px;background:none;color:var(--ink2);font:500 13px var(--body);cursor:pointer}.tabs button[aria-selected=true]{background:rgba(165,133,255,.2);color:var(--ink)}
+.tabs button span{font:12px var(--mono);color:var(--ink3);margin-left:4px}
+.tq{display:flex;flex-direction:column;gap:var(--s1);max-height:360px;overflow:auto}
+.ti{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.025);transition:border-color .2s,background .2s}
+.ti:hover{border-color:var(--line2);background:rgba(255,255,255,.045)}
+.ti .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:rgba(165,133,255,.14);font-size:18px}
+.ti b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ti small{display:block;color:var(--ink3);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ti .bar{margin-top:6px}.ti .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+/* team */
+.team{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--s1);margin-top:var(--s2)}
+.ag{padding:12px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.025);display:flex;flex-direction:column;gap:6px;transition:transform .2s,border-color .2s}
+.ag:hover{transform:translateY(-2px);border-color:var(--line2)}
+.ag .face{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:17px;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.25),rgba(165,133,255,.25) 40%,rgba(10,8,32,.9));border:1px solid var(--line2)}
+.ag.on{border-color:rgba(63,214,240,.6);box-shadow:0 0 0 1px rgba(63,214,240,.25),0 0 24px rgba(63,214,240,.18)}
+.ag b{font-size:13.5px}.ag small{color:var(--ink3);font-size:12px}
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s3)}
+.kpi{padding:var(--s3)}.kpi span{font:12px var(--mono);letter-spacing:.16em;color:var(--ink3);text-transform:uppercase}
+.kpi b{display:block;margin-top:var(--s1);font:600 30px/1.1 var(--display);font-variant-numeric:tabular-nums}.kpi small{color:var(--ink3);font-size:12.5px}.kpi .bar{margin-top:var(--s1)}
+/* media */
+.mtool{display:flex;flex-wrap:wrap;gap:var(--s1);align-items:center;margin:var(--s2) 0}
+.mtool .sp{flex:1}.mtool label.all{display:inline-flex;gap:8px;align-items:center;font-size:13.5px;font-weight:600;cursor:pointer}
+.mtool input[type=checkbox],.mi input[type=checkbox]{width:18px;height:18px;accent-color:#3fd6f0}
+.media{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:var(--s2)}
+.mi{position:relative;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.025);overflow:hidden;transition:border-color .2s,transform .2s}
+.mi:hover{transform:translateY(-2px);border-color:var(--line2)}.mi.sel{border-color:rgba(63,214,240,.7);box-shadow:0 0 0 1px rgba(63,214,240,.3)}
+.mi .th{aspect-ratio:16/10;background:#0a0720 center/cover;display:grid;place-items:center;font-size:26px}
+.mi .th img{width:100%;height:100%;object-fit:cover}
+.mi input{position:absolute;top:8px;left:8px}
+.mi .kind{position:absolute;top:8px;right:8px;font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(4,3,14,.75);color:var(--ink2)}
+.mi .meta{padding:8px 12px 12px}.mi .meta b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mi .meta small{color:var(--ink3);font-size:12px}
+.zprog{margin-top:var(--s2);padding:12px var(--s2);border-radius:14px;border:1px solid rgba(63,214,240,.35);background:rgba(63,214,240,.05);display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+/* activity */
+.act{display:flex;flex-direction:column;gap:2px;margin-top:var(--s2);max-height:420px;overflow:auto}
+.ac{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid rgba(168,148,255,.08)}
+.ac:last-child{border-bottom:0}.ac .ic{font-size:16px;text-align:center}.ac b{display:block;font-size:13.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ac small{color:var(--ink3);font-size:12px}
+.ac time{font:11px var(--mono);color:var(--ink3);white-space:nowrap}
+/* quick actions + projects */
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:var(--s1);margin-top:var(--s2)}
+.qa a{display:flex;flex-direction:column;gap:6px;padding:var(--s2);border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.025);text-decoration:none;transition:border-color .2s,background .2s,transform .2s}
+.qa a:hover{border-color:rgba(63,214,240,.55);background:rgba(63,214,240,.06);transform:translateY(-2px)}
+.qa a svg{width:22px;height:22px;fill:none;stroke:var(--cyan);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.qa a b{font-size:14px}.qa a small{color:var(--ink3);font-size:12px}
+.projs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:var(--s2);margin-top:var(--s2)}
+.pj{display:flex;flex-direction:column;border-radius:14px;border:1px solid var(--line);overflow:hidden;text-decoration:none;background:rgba(255,255,255,.025);transition:border-color .2s,transform .2s}
+.pj:hover{border-color:var(--line2);transform:translateY(-2px)}
+.pj .th{aspect-ratio:16/9;display:grid;place-items:center;font-size:30px;background:linear-gradient(135deg,#251552,#0b2738) center/cover}.pj .th img{width:100%;height:100%;object-fit:cover}
+.pj .meta{padding:12px}.pj b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pj small{color:var(--ink3);font-size:12px}
+@media (max-width:1280px){.c8,.c4,.c6{grid-column:1/-1}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:860px){.grid,.kpis{gap:var(--s2)}.card{padding:var(--s2)}.hero{min-height:420px}.proj{grid-template-columns:88px minmax(0,1fr);margin:var(--s2)}.proj .th{width:88px}.proj .btn{grid-column:1/-1}
+  .kpi{padding:var(--s2)}.kpi b{font-size:24px}.ctl{grid-template-columns:1fr}.ti{grid-template-columns:32px minmax(0,1fr)}.ti .acts{grid-column:1/-1;justify-content:flex-start}.media{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){.ag,.mi,.qa a,.pj,.ti{transition:none}}
+</style>
+<main id="main" data-inline-nav>
+  <div class="grid">
+    <section class="glass lit hero c8" aria-labelledby="heroT">
+      <canvas id="guardian" aria-hidden="true"></canvas>
+      <div class="hd"><h1 id="heroT">MmannXdream<small>AI GUARDIAN · <span id="heroState">STANDING BY</span></small></h1>
+        <div class="chips" aria-label="Live status"><span class="badge" id="chipTasks">0 tasks running</span><span class="badge" id="chipModel">Model: …</span><span class="badge" id="chipStore">Storage: …</span></div></div>
+      <div class="proj" id="proj" aria-live="polite"><div class="th skel"></div><div><b class="skel" style="height:18px;width:60%"></b></div></div>
+    </section>
+
+    <section class="glass card comp c4" aria-labelledby="compT">
+      <h3 id="compT">AI command</h3><p class="sub">Tell the team what to make. It opens in the workspace and starts right away.</p>
+      <form id="cmd" style="margin-top:16px">
+        <label class="sr" for="cmdText">Your idea</label>
+        <textarea id="cmdText" maxlength="4000" placeholder="e.g. A calm 60 s bedtime story about a sleepy moon bunny"></textarea>
+        <div class="kinds" role="group" aria-label="What to make" id="kinds"></div>
+        <div class="ctl"><label>AI model<select class="field" id="model"></select></label>
+          <label>Team mode<div class="seg" role="group" aria-label="Team mode"><button type="button" data-mode="team">Full team</button><button type="button" data-mode="fast">Fast</button></div></label></div>
+        <div class="go"><button class="btn pri" type="submit" id="goBtn" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Generate</button><small id="cnt">0 / 4000</small></div>
+      </form>
+    </section>
+
+    <div class="kpis c12" id="kpis" aria-label="Key numbers"></div>
+
+    <section class="glass card c6" aria-labelledby="tqT">
+      <h3 id="tqT">Task queue <span class="ct" id="tqSum"></span></h3>
+      <div class="tabs" role="tablist" aria-label="Task filter" id="tqTabs"></div>
+      <div class="tq" id="tq" role="list"></div>
+    </section>
+
+    <section class="glass card c6" aria-labelledby="tmT">
+      <h3 id="tmT">Studio team <span class="ct">7 studio · 20 tech companions</span></h3>
+      <p class="sub">The agents who write every plan. A glowing card is working on a task right now.</p>
+      <div class="team" id="team"></div>
+    </section>
+
+    <section class="glass card c8" aria-labelledby="mdT" id="mediaSec">
+      <h3 id="mdT">Media library <span class="ct" id="mdSum"></span></h3>
+      <div class="mtool">
+        <label class="all"><input type="checkbox" id="mAll"> Select all</label><span class="sub" id="mCnt" style="margin:0">0 selected</span><span class="sp"></span>
+        <div class="seg" role="group" aria-label="Show" id="mFilter" style="min-width:220px"><button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="video" aria-pressed="false">Videos</button><button type="button" data-f="image" aria-pressed="false">Images</button></div>
+        <button class="btn pri sm" id="mZip" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download selected</button>
+      </div>
+      <div class="media" id="media" role="list"></div>
+      <div class="zprog" id="zprog" hidden></div>
+      <p class="sub" style="margin-top:16px">Downloads here are in original quality. To pick 1080p, 4K or 8K, use Download in the video's project in the workspace.</p>
+    </section>
+
+    <section class="glass card c4" aria-labelledby="acT">
+      <h3 id="acT">Activity &amp; alerts</h3>
+      <div class="act" id="act" aria-live="polite"></div>
+    </section>
+
+    <section class="glass card c8" aria-labelledby="pjT">
+      <h3 id="pjT">Recent projects <span class="ct"><a href="workspace.html" style="color:var(--cyan)">Open workspace →</a></span></h3>
+      <div class="projs" id="projs"></div>
+    </section>
+
+    <section class="glass card c4" aria-labelledby="qaT">
+      <h3 id="qaT">Quick actions</h3>
+      <div class="qa" id="qa"></div>
+    </section>
+  </div>
+</main>
+<script>
+(() => {
+  "use strict";
+  MXDeck.shell({ title: "COMMAND DECK" });
+  const $ = (q) => document.querySelector(q); const { esc, fmtBytes, fmtDur, ago, KIND, svg } = MXDeck;
+  const ws = (k, d) => MXDeck.ls("mx-ws:" + k, d); const wsSet = (k, v) => { try { localStorage.setItem("mx-ws:" + k, JSON.stringify(v)); } catch (e) {} };
+  const runs = () => (ws("runs", []) || []).slice();
+  const toast = (t) => MXTasks.toast(t);
+
+  // ---------- hero: an original AI guardian (orbital rings, runes, particles, parallax) ----------
+  (function guardian() {
+    const cv = $("#guardian"), g = cv.getContext("2d"); const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let W = 0, H = 0, dpr = 1, mx = 0, my = 0, tx = 0, ty = 0, on = true;
+    const stars = Array.from({ length: 140 }, () => ({ x: Math.random(), y: Math.random(), z: Math.random(), s: Math.random() * 1.4 + 0.3 }));
+    const runes = Array.from({ length: 16 }, (_, i) => ({ a: (i / 16) * Math.PI * 2, r: 0.5 + Math.random() * 0.25, k: i % 6, s: 0.6 + Math.random() * 0.6 }));
+    function size() { const r = cv.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    function rune(x, y, k, s, a) { g.save(); g.translate(x, y); g.scale(s, s); g.strokeStyle = `rgba(190,170,255,${a})`; g.lineWidth = 2; g.lineCap = "round"; g.beginPath();
+      [[() => { g.moveTo(-6, -8); g.lineTo(0, 8); g.lineTo(6, -8); }], [() => { g.arc(0, 0, 7, 0.4, 5.2); g.moveTo(0, -9); g.lineTo(0, 9); }], [() => { g.moveTo(-7, 0); g.lineTo(7, 0); g.moveTo(-4, -7); g.lineTo(4, 7); }],
+       [() => { g.moveTo(-6, 8); g.lineTo(-6, -8); g.lineTo(6, -2); g.lineTo(-6, 2); }], [() => { g.arc(0, -3, 4, 0, 6.3); g.moveTo(-6, 8); g.lineTo(6, 8); }], [() => { g.moveTo(0, -9); g.lineTo(7, 0); g.lineTo(0, 9); g.lineTo(-7, 0); g.closePath(); }]][k][0]();
+      g.stroke(); g.restore(); }
+    function frame(t) {
+      t = t / 1000; tx += (mx - tx) * 0.05; ty += (my - ty) * 0.05; g.clearRect(0, 0, W, H);
+      const cx = W * 0.66 + tx * 18, cy = H * 0.46 + ty * 12, R = Math.min(W, H) * 0.42;
+      // depth glow
+      let gr = g.createRadialGradient(cx, cy, 0, cx, cy, R * 1.6); gr.addColorStop(0, "rgba(140,100,255,.38)"); gr.addColorStop(0.45, "rgba(60,40,160,.14)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      // stars (far layer moves least)
+      for (const s of stars) { const x = ((s.x * W + tx * 30 * s.z) % W + W) % W, y = ((s.y * H - (still ? 0 : t * 6 * s.z) + ty * 20 * s.z) % H + H) % H; g.fillStyle = `rgba(220,210,255,${0.25 + s.z * 0.6})`; g.fillRect(x, y, s.s, s.s); }
+      // orbital rings
+      for (let i = 0; i < 3; i++) { g.save(); g.translate(cx, cy); g.rotate(-0.35 + i * 0.32 + (still ? 0 : Math.sin(t * 0.2 + i) * 0.04)); g.scale(1, 0.32 + i * 0.08);
+        g.strokeStyle = i === 1 ? "rgba(63,214,240,.55)" : "rgba(165,133,255,.45)"; g.lineWidth = 1.4; g.setLineDash(i === 2 ? [3, 9] : []); g.lineDashOffset = still ? 0 : -t * 30;
+        g.beginPath(); g.arc(0, 0, R * (0.95 + i * 0.22), 0, Math.PI * 2); g.stroke();
+        const a = (still ? 1 : t * (0.5 - i * 0.12)) + i * 2; g.fillStyle = i === 1 ? "#3fd6f0" : "#d2c2ff"; g.shadowColor = g.fillStyle; g.shadowBlur = 14; g.beginPath(); g.arc(Math.cos(a) * R * (0.95 + i * 0.22), Math.sin(a) * R * (0.95 + i * 0.22), 3.2, 0, 7); g.fill(); g.restore(); }
+      // runes on a slow wheel
+      for (const r of runes) { const a = r.a + (still ? 0 : t * 0.05); rune(cx + Math.cos(a) * R * 1.35 * r.r * 1.6 + tx * 8, cy + Math.sin(a) * R * 0.55 * r.r * 1.6 + ty * 6, r.k, r.s, 0.18 + 0.16 * Math.sin(t + r.a)); }
+      // the guardian: a faceted hooded figure with a living core
+      const s = R / 150, bx = cx + tx * 6, by = cy + 10 * s + ty * 4; g.save(); g.translate(bx, by); g.scale(s, s);
+      const body = new Path2D("M0 -128 C40 -128 64 -96 66 -56 C68 -30 60 -10 52 4 C86 16 118 40 132 96 L132 140 L-132 140 L-132 96 C-118 40 -86 16 -52 4 C-60 -10 -68 -30 -66 -56 C-64 -96 -40 -128 0 -128 Z");
+      let bg = g.createLinearGradient(0, -130, 0, 140); bg.addColorStop(0, "#1a0f3d"); bg.addColorStop(0.6, "#0a0620"); bg.addColorStop(1, "rgba(5,3,14,0)"); g.fillStyle = bg; g.fill(body);
+      g.strokeStyle = "rgba(190,160,255,.75)"; g.lineWidth = 2; g.shadowColor = "rgba(165,133,255,.9)"; g.shadowBlur = 18; g.stroke(body); g.shadowBlur = 0;
+      // facets
+      g.strokeStyle = "rgba(165,133,255,.28)"; g.lineWidth = 1; g.beginPath(); g.moveTo(0, -128); g.lineTo(-30, -40); g.lineTo(0, -6); g.lineTo(30, -40); g.closePath(); g.moveTo(-52, 4); g.lineTo(0, 60); g.lineTo(52, 4); g.moveTo(0, 60); g.lineTo(0, 140); g.moveTo(-132, 96); g.lineTo(-40, 70); g.moveTo(132, 96); g.lineTo(40, 70); g.stroke();
+      // face shadow and eyes
+      g.fillStyle = "rgba(2,1,8,.85)"; g.beginPath(); g.ellipse(0, -52, 34, 40, 0, 0, 7); g.fill();
+      const blink = still ? 1 : (Math.sin(t * 0.7) > 0.985 ? 0.2 : 1);
+      for (const ex of [-14, 14]) { g.fillStyle = "#8ff4ff"; g.shadowColor = "#3fd6f0"; g.shadowBlur = 18; g.beginPath(); g.ellipse(ex, -54, 7, 2.6 * blink, ex < 0 ? 0.18 : -0.18, 0, 7); g.fill(); }
+      // core
+      const pulse = still ? 0.8 : 0.65 + 0.35 * Math.sin(t * 2.2); const cg = g.createRadialGradient(0, 40, 0, 0, 40, 34); cg.addColorStop(0, `rgba(255,255,255,${0.9 * pulse})`); cg.addColorStop(0.3, `rgba(63,214,240,${0.8 * pulse})`); cg.addColorStop(1, "rgba(63,214,240,0)");
+      g.shadowBlur = 0; g.fillStyle = cg; g.beginPath(); g.arc(0, 40, 34, 0, 7); g.fill();
+      g.strokeStyle = `rgba(143,244,255,${0.6 * pulse})`; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, 28); g.lineTo(9, 40); g.lineTo(0, 52); g.lineTo(-9, 40); g.closePath(); g.stroke();
+      g.restore();
+      // scan line
+      if (!still) { const y = (t * 60) % (H + 80) - 40; const sl = g.createLinearGradient(0, y - 30, 0, y + 30); sl.addColorStop(0, "rgba(63,214,240,0)"); sl.addColorStop(0.5, "rgba(63,214,240,.06)"); sl.addColorStop(1, "rgba(63,214,240,0)"); g.fillStyle = sl; g.fillRect(0, y - 30, W, 60); }
+      if (on && !still) requestAnimationFrame(frame);
+    }
+    size(); addEventListener("resize", () => { size(); if (still) frame(0); });
+    cv.parentElement.addEventListener("pointermove", (e) => { const r = cv.getBoundingClientRect(); mx = (e.clientX - r.left) / r.width * 2 - 1; my = (e.clientY - r.top) / r.height * 2 - 1; });
+    document.addEventListener("visibilitychange", () => { const was = on; on = !document.hidden; if (on && !was && !still) requestAnimationFrame(frame); });
+    if (still) frame(0); else requestAnimationFrame(frame);
+  })();
+
+  // ---------- composer + AI assistant controls ----------
+  const KINDS = [["reels", "Reels / Shorts"], ["short", "Short video"], ["long", "Long video"], ["kids", "Kids story"], ["explainer", "Explainer"], ["ad", "Ad"], ["autoclip", "Cut clips"]];
+  let kind = ws("kind", "reels"); if (!KINDS.some((k) => k[0] === kind)) kind = "reels";
+  const kindsEl = $("#kinds");
+  const drawKinds = () => { kindsEl.innerHTML = KINDS.map(([id, n]) => `<button type="button" class="chip" data-k="${id}" aria-pressed="${id === kind}">${n}</button>`).join(""); };
+  drawKinds(); kindsEl.onclick = (e) => { const b = e.target.closest("[data-k]"); if (!b) return; kind = b.dataset.k; drawKinds(); sync(); };
+  const ta = $("#cmdText"); ta.value = ws("draft", "") || "";
+  const sync = () => { const n = ta.value.length; $("#cnt").textContent = `${n} / 4000`; $("#goBtn").disabled = kind !== "autoclip" && !ta.value.trim(); $("#goBtn").lastChild.textContent = kind === "autoclip" ? "Open clip studio" : "Generate"; };
+  ta.addEventListener("input", sync); ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $("#cmd").requestSubmit(); } }); sync();
+  const routes = window.MXAI ? MXAI.list() : [];
+  const cur = ws("model", null) || (routes.find((r) => r.ready && r.id !== "builtin") || { id: "builtin" }).id;
+  $("#model").innerHTML = routes.map((r) => `<option value="${esc(r.id)}" ${r.id === cur ? "selected" : ""}>${esc(r.name)}${r.ready ? "" : " (needs a free key)"}</option>`).join("") || '<option value="builtin">Built-in planner</option>';
+  $("#model").onchange = () => { wsSet("model", $("#model").value); chips(); };
+  const drawMode = () => document.querySelectorAll(".seg [data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === ws("mode", "team"))));
+  document.querySelectorAll(".seg [data-mode]").forEach((b) => (b.onclick = () => { wsSet("mode", b.dataset.mode); drawMode(); toast(b.dataset.mode === "fast" ? "Fast: one AI call (saves free limits)." : "Full team: brief and 6 specialists."); })); drawMode();
+  let sending = false;
+  $("#cmd").onsubmit = (e) => { e.preventDefault(); if (sending) return;
+    if (kind === "autoclip") { MXTasks.go("workspace.html#autoclip"); return; }
+    const text = ta.value.trim(); if (!text) return; sending = true; $("#goBtn").disabled = true;
+    wsSet("autorun", { prompt: text, kind, at: Date.now() }); wsSet("draft", ""); wsSet("kind", kind); ta.value = ""; sync();
+    toast("Sending to the workspace…"); MXTasks.go("workspace.html#" + kind); setTimeout(() => { sending = false; sync(); }, 1500); };
+
+  // ---------- live numbers ----------
+  let vids = [], clips = [], dls = [], est = null;
+  function chips() { const act = MXTasks.all().filter((t) => MXTasks.ACTIVE.has(t.state)); $("#chipTasks").textContent = `${act.length} task${act.length === 1 ? "" : "s"} running`;
+    $("#heroState").textContent = act.length ? "WORKING: " + (act[0].stage || act[0].title).toUpperCase().slice(0, 40) : "STANDING BY";
+    const m = routes.find((r) => r.id === $("#model").value); $("#chipModel").textContent = "Model: " + (m ? m.name : "Built-in planner");
+    if (est) $("#chipStore").textContent = `Storage: ${fmtBytes(est.usage || 0)} used`; }
+  function kpis() {
+    const log = MXTasks.log(); const week = log.filter((x) => Date.now() - x.t < 7 * 864e5); const ok = week.filter((x) => x.s === "done").length, bad = week.filter((x) => x.s === "failed").length;
+    const pct = est && est.quota ? Math.min(100, (est.usage / est.quota) * 100) : 0;
+    $("#kpis").innerHTML = [["Videos made", vids.length, `${clips.length} reels cut`], ["Tasks this week", ok, bad ? `${bad} failed · ${Math.round(ok / Math.max(1, ok + bad) * 100)}% success` : "all succeeded"],
+      ["Downloads", dls.length, dls[0] ? "last " + ago(dls[0].created) : "none yet"], ["Storage used", est ? fmtBytes(est.usage || 0) : "…", est && est.quota ? `of ${fmtBytes(est.quota)} for this app` : "not reported by this browser", pct]]
+      .map(([k, v, s, p]) => `<div class="glass kpi"><span>${k}</span><b>${esc(v)}</b><small>${esc(s)}</small>${p != null ? `<div class="bar" role="progressbar" aria-label="Storage used" aria-valuenow="${Math.round(p)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p.toFixed(1)}%"></i></div>` : ""}</div>`).join("");
+  }
+
+  // ---------- task queue ----------
+  let tab = "active"; const GROUP = { active: ["running", "paused", "attention", "waiting"], pending: ["queued", "interrupted"], done: ["done"], failed: ["failed", "cancelled"] };
+  const view = (t) => (MXTasks.ACTIVE.has(t.state) && Date.now() - (t.hb || 0) > 6000 && t.owner !== MXTasks._inst ? { ...t, state: "interrupted" } : t);
+  function tasks() {
+    const list = MXTasks.all().map(view).reverse(); const n = (g) => list.filter((t) => GROUP[g].includes(t.state)).length;
+    $("#tqTabs").innerHTML = [["active", "Active"], ["pending", "Pending"], ["done", "Completed"], ["failed", "Failed"]].map(([id, nm]) => `<button type="button" role="tab" aria-selected="${id === tab}" data-tab="${id}">${nm}<span>${n(id)}</span></button>`).join("");
+    const rows = list.filter((t) => GROUP[tab].includes(t.state));
+    $("#tqSum").textContent = `${n("active")} active · ${n("pending")} pending`;
+    const st = { running: ["run", "Working"], paused: ["warn", "Paused"], attention: ["warn", "Needs you"], waiting: ["warn", "Waiting"], queued: ["", "Queued"], interrupted: ["warn", "Stopped"], done: ["good", "Done"], failed: ["bad", "Failed"], cancelled: ["", "Cancelled"] };
+    $("#tq").innerHTML = rows.length ? rows.map((t) => { const p = Math.round((t.progress || 0) * 100); const [c, lab] = st[t.state] || ["", t.state]; const live = MXTasks.ACTIVE.has(t.state);
+      const acts = [`<button class="btn sm" data-c="open" data-id="${t.id}">${t.state === "done" ? "View" : "Open"}</button>`];
+      if (t.state === "running" && t.canPause) acts.push(`<button class="btn sm" data-c="pause" data-id="${t.id}">Pause</button>`);
+      if (t.state === "paused" || t.state === "attention" || t.state === "interrupted") acts.push(`<button class="btn sm" data-c="resume" data-id="${t.id}">${t.state === "attention" ? esc(t.action || "Continue") : "Resume"}</button>`);
+      if (t.state === "failed" || t.state === "cancelled") acts.push(`<button class="btn sm" data-c="retry" data-id="${t.id}">Retry</button>`);
+      if (live || t.state === "interrupted") acts.push(`<button class="btn sm" data-c="cancel" data-id="${t.id}">Cancel</button>`);
+      return `<div class="ti" role="listitem"><span class="ic" aria-hidden="true">${esc(t.icon)}</span><div><b>${esc(t.title)}</b><small>${esc([t.stage, t.msg, t.error].filter(Boolean).join(" · ") || ago(t.updated || t.created))}</small>
+        ${live || t.state === "done" ? `<div class="bar" role="progressbar" aria-label="${esc(t.title)}" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i></div><small>${p}%${t.state === "running" && t.eta != null ? " · " + esc(MXTasks.fmtEta(t.eta)) : ""}</small>` : ""}</div>
+        <div class="acts"><span class="badge ${c}">${lab}</span>${acts.join("")}</div></div>`; }).join("")
+      : `<div class="empty">${tab === "active" ? "Nothing running. Start something with the AI command, and it keeps going while you move around the app." : "No tasks here yet."}</div>`;
+  }
+  $("#tqTabs").onclick = (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; tasks(); } };
+  $("#tq").onclick = (e) => { const b = e.target.closest("button[data-c]"); if (b) { b.disabled = true; MXTasks.control(b.dataset.id, b.dataset.c); setTimeout(tasks, 300); } };
+
+  // ---------- team ----------
+  const TEAM = [["🧭", "Mission brief", "Mission"], ["✍️", "Story & script", "Story"], ["🎥", "Video prompts", "Video Prompt"], ["🖼", "Image & visuals", "Image"], ["🎞", "Scene & edit plan", "Scene"], ["🎙", "Voice & audio", "Voice"], ["✅", "Final review & QC", "QC"]];
+  function team() { const plan = MXTasks.all().filter((t) => t.kind === "plan" && t.state === "running").pop(); const done = MXTasks.log().filter((x) => x.k === "plan" && x.s === "done").length;
+    $("#team").innerHTML = TEAM.map(([ic, n, key]) => { const on = plan && new RegExp(key, "i").test(plan.stage || ""); return `<div class="ag${on ? " on" : ""}"><span class="face" aria-hidden="true">${ic}</span><b>${esc(n)}</b><small>${on ? "Working now" : `Ready · ${done} plan${done === 1 ? "" : "s"} done`}</small></div>`; }).join("") +
+      `<div class="ag"><span class="face" aria-hidden="true">🛡</span><b>Tech team</b><small>20 companions · health check in ${MXDeck.hm(MXDeck.nextSweep())}</small></div>`; }
+
+  // ---------- media library with batch select and ZIP ----------
+  let filter = "all"; const pick = new Set(); let items = [];
+  async function loadMedia() {
+    const S = MXTasks.store; const rs = runs(); const title = (id) => { const r = rs.find((x) => x.id === id); return r ? r.prompt.split("\n")[0] : "Video"; };
+    vids = []; clips = [];
+    for (const key of await S.keys("out:")) { const [, k, id, i] = key.split(":"); const v = await S.get(key); if (!v || !v.blob) continue;
+      const it = { key, type: "video", blob: v.blob, name: `${k === "clip" ? "clip" : "video"}_${String(+i + 1).padStart(2, "0")}.${v.ext || "mp4"}`, title: title(id), meta: v, run: id, t: 0 };
+      (k === "clip" ? clips : vids).push(it); }
+    try { dls = window.MXLib ? await MXLib.downloads() : []; } catch (e) { dls = []; }
+    const imgs = dls.filter((d) => /^image\//.test(d.type)).map((d) => ({ key: "dl:" + d.id, type: "image", blob: d.blob, name: d.name, title: d.name, t: d.created }));
+    items = [...vids, ...clips, ...imgs]; drawMedia(); kpis(); projects();
+  }
+  function drawMedia() {
+    const shown = items.filter((x) => filter === "all" || x.type === filter);
+    $("#mdSum").textContent = `${vids.length + clips.length} videos · ${items.length - vids.length - clips.length} images`;
+    $("#media").innerHTML = shown.length ? shown.map((x) => `<div class="mi${pick.has(x.key) ? " sel" : ""}" role="listitem" data-key="${esc(x.key)}"><div class="th" data-th="${esc(x.key)}">${x.thumb ? `<img src="${x.thumb}" alt="">` : x.type === "image" ? "🖼" : "🎬"}</div>
+        <input type="checkbox" data-pick="${esc(x.key)}" ${pick.has(x.key) ? "checked" : ""} aria-label="Select ${esc(x.name)} from ${esc(x.title)}"><span class="kind">${x.type === "image" ? "Image" : (x.blob.type.split("/")[1] || "video").toUpperCase()}</span>
+        <div class="meta"><b title="${esc(x.title)}">${esc(x.title)}</b><small>${esc(x.name)} · ${fmtBytes(x.blob.size)}</small></div></div>`).join("")
+      : `<div class="empty" style="grid-column:1/-1">${filter === "image" ? "No images yet. Filtered and upscaled pictures you download show here." : "No finished videos yet. Make one with the AI command above."}</div>`;
+    syncPick(); thumbs(shown);
+  }
+  function syncPick() { const shown = items.filter((x) => filter === "all" || x.type === filter); const sel = shown.filter((x) => pick.has(x.key)).length;
+    $("#mCnt").textContent = `${pick.size} selected`; $("#mAll").checked = shown.length > 0 && sel === shown.length; $("#mAll").indeterminate = sel > 0 && sel < shown.length;
+    $("#mZip").disabled = !pick.size || zipping; $("#mZip").lastChild.textContent = pick.size > 1 ? ` Download ${pick.size} as ZIP` : pick.size === 1 ? " Download 1 file" : " Download selected"; }
+  $("#media").addEventListener("change", (e) => { const k = e.target.dataset.pick; if (!k) return; if (e.target.checked) pick.add(k); else pick.delete(k); e.target.closest(".mi").classList.toggle("sel", e.target.checked); syncPick(); });
+  $("#mAll").onchange = (e) => { const shown = items.filter((x) => filter === "all" || x.type === filter); shown.forEach((x) => (e.target.checked ? pick.add(x.key) : pick.delete(x.key))); drawMedia(); };
+  $("#mFilter").onclick = (e) => { const b = e.target.closest("[data-f]"); if (!b) return; filter = b.dataset.f; document.querySelectorAll("#mFilter button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); drawMedia(); };
+  let thumbing = false;
+  async function thumbs(list) { if (thumbing) return; thumbing = true;
+    for (const x of list) { if (x.thumb) continue; try { const url = URL.createObjectURL(x.blob);
+      if (x.type === "image") x.thumb = url; else { const v = document.createElement("video"); v.muted = true; v.preload = "auto"; v.src = url; await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = no; setTimeout(no, 6000); });
+        v.currentTime = Math.min(1, (x.meta && x.meta.seconds || 2) / 3); await new Promise((ok) => { v.onseeked = ok; setTimeout(ok, 2500); });
+        const c = document.createElement("canvas"); c.width = 320; c.height = 200; const g = c.getContext("2d"); const s = Math.max(320 / v.videoWidth, 200 / v.videoHeight); g.drawImage(v, (320 - v.videoWidth * s) / 2, (200 - v.videoHeight * s) / 2, v.videoWidth * s, v.videoHeight * s);
+        x.thumb = c.toDataURL("image/jpeg", 0.72); v.removeAttribute("src"); v.load(); URL.revokeObjectURL(url); }
+      const el = document.querySelector(`[data-th="${CSS.escape(x.key)}"]`); if (el) el.innerHTML = `<img src="${x.thumb}" alt="">`; } catch (e) {} }
+    thumbing = false; projects(); hero(); }
+  // ZIP of the picked files, as a background task (keeps going on other pages; cancel / retry from the task list)
+  let zipping = false;
+  $("#mZip").onclick = async () => {
+    if (zipping || !pick.size) return; const sel = items.filter((x) => pick.has(x.key)); zipping = true; syncPick();
+    const used = new Set(); const files = sel.map((x, i) => { let n = x.name.replace(/[^\w.-]+/g, "_"); if (x.type === "video") n = `${String(i + 1).padStart(2, "0")}_${String(x.title).replace(/[^\w]+/g, "-").slice(0, 30).replace(/-+$/, "")}_${n}`; while (used.has(n)) n = "1_" + n; used.add(n); return { name: n, blob: x.blob }; });
+    const z = $("#zprog"); z.hidden = false;
+    if (files.length === 1) { try { await MXLib.saveToDevice(files[0].blob, files[0].name, { from: "deck" }, toast); } catch (e) { toast("Couldn't save: " + e.message); } zipping = false; z.hidden = true; syncPick(); return; }
+    const task = MXTasks.create({ kind: "export", ref: "deck", icon: "📦", title: `ZIP of ${files.length} files`, stage: "Packing" });
+    z.innerHTML = `<b>📦 Packing ${files.length} files…</b><div class="bar" role="progressbar" aria-label="ZIP progress" aria-valuemin="0" aria-valuemax="100"><i id="zbar" style="width:0%"></i></div><div><button class="btn sm" id="zCancel">Cancel</button></div>`;
+    $("#zCancel").onclick = () => task.cancel();
+    try { await task.turn(); const blob = await MXExport.zip(files, (f) => { task.update({ progress: f, stage: "Packing the ZIP" }); const b = $("#zbar"); if (b) b.style.width = Math.round(f * 100) + "%"; }, task.signal);
+      const name = `mmannxdream_${files.length}-files_${new Date().toISOString().slice(0, 10)}.zip`; MXLib.saveToDevice(blob, name, { from: "deck" }, toast).catch((e) => toast("Couldn't save: " + e.message));
+      task.done({ msg: name }); z.innerHTML = `<b>✅ ${esc(name)} · ${fmtBytes(blob.size)}</b><span class="sub" style="margin:0">Saved. It's also in My downloads.</span>`;
+    } catch (e) { task.settle(e); z.innerHTML = task.signal.aborted ? "<b>Download cancelled.</b>" : `<b>⚠️ Couldn't make the ZIP: ${esc(e.message)}</b><div><button class="btn sm" id="zRetry">Retry</button></div>`; const r = $("#zRetry"); if (r) r.onclick = () => $("#mZip").click(); }
+    finally { zipping = false; syncPick(); }
+  };
+
+  // ---------- activity + alerts ----------
+  function activity() {
+    const now = MXTasks.all().map(view); const alerts = now.filter((t) => t.state === "attention" || t.state === "interrupted" || (t.state === "failed" && Date.now() - (t.ended || 0) < 864e5));
+    const ev = [...MXTasks.log().slice(-30).map((x) => ({ t: x.t, ic: x.s === "done" ? (KIND[x.k] || ["", "✅"])[1] : x.s === "failed" ? "⚠️" : "⏹", b: x.n, s: `${(KIND[x.k] || [x.k])[0]} · ${x.s === "done" ? "finished" : x.s}${x.ms ? " in " + fmtDur(x.ms) : ""}` })),
+      ...dls.slice(0, 10).map((d) => ({ t: d.created, ic: "⬇️", b: d.name, s: "Downloaded · " + fmtBytes(d.size) }))].sort((a, b) => b.t - a.t).slice(0, 14);
+    $("#act").innerHTML = alerts.map((t) => `<div class="ac" style="background:rgba(255,107,127,.06);border-radius:12px;padding:10px"><span class="ic" aria-hidden="true">⚠️</span><div><b>${esc(t.title)}</b><small>${t.state === "attention" ? esc(t.msg) : t.state === "interrupted" ? "Stopped when the page closed" : esc(t.error || "Failed")}</small></div><button class="btn sm" data-c="${t.state === "failed" ? "retry" : "resume"}" data-id="${t.id}">${t.state === "failed" ? "Retry" : t.state === "attention" ? esc(t.action || "Continue") : "Resume"}</button></div>`).join("") +
+      (ev.length ? ev.map((x) => `<div class="ac"><span class="ic" aria-hidden="true">${x.ic}</span><div><b>${esc(x.b)}</b><small>${esc(x.s)}</small></div><time datetime="${new Date(x.t).toISOString()}">${ago(x.t)}</time></div>`).join("") : '<div class="empty">Finished tasks and downloads show here.</div>');
+  }
+  $("#act").onclick = (e) => { const b = e.target.closest("button[data-c]"); if (b) MXTasks.control(b.dataset.id, b.dataset.c); };
+
+  // ---------- current project, recent projects, quick actions ----------
+  const thumbFor = (id) => { const x = vids.find((v) => v.run === id && v.thumb) || clips.find((v) => v.run === id && v.thumb); return x && x.thumb; };
+  function hero() { const rs = runs(); const r = rs[rs.length - 1]; const p = $("#proj");
+    if (!r) { p.innerHTML = `<div class="th" aria-hidden="true">✨</div><div><b>No project yet</b><small>Write an idea in the AI command to start your first video.</small></div><button class="btn pri" onclick="document.getElementById('cmdText').focus()">Start creating</button>`; return; }
+    const act = MXTasks.all().filter((t) => t.ref === r.id && MXTasks.ACTIVE.has(t.state)).pop(); const n = vids.filter((v) => v.run === r.id).length + clips.filter((v) => v.run === r.id).length; const th = thumbFor(r.id);
+    p.innerHTML = `<div class="th">${th ? `<img src="${th}" alt="">` : r.kind === "clips" ? "✂️" : "🎬"}</div><div><small>CURRENT PROJECT</small><b title="${esc(r.prompt)}">${esc(r.prompt.split("\n")[0])}</b>
+      <small>${act ? `${esc(act.stage || act.title)} · ${Math.round(act.progress * 100)}%` : n ? `${n} video${n === 1 ? "" : "s"} ready` : "Plan ready · no video made yet"} · ${ago(r.created)}</small>
+      ${act ? `<div class="bar" role="progressbar" aria-label="Project progress" aria-valuenow="${Math.round(act.progress * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.round(act.progress * 100)}%"></i></div>` : ""}</div>
+      <a class="btn pri" href="workspace.html">${act ? "Follow progress" : n ? "Watch & download" : "Make the video"}</a>`; }
+  function projects() { const rs = runs().reverse().slice(0, 6);
+    $("#projs").innerHTML = rs.length ? rs.map((r) => { const n = vids.filter((v) => v.run === r.id).length + clips.filter((v) => v.run === r.id).length; const th = thumbFor(r.id);
+      return `<a class="pj" href="workspace.html"><div class="th">${th ? `<img src="${th}" alt="">` : r.kind === "clips" ? "✂️" : "🎬"}</div><div class="meta"><b title="${esc(r.prompt)}">${esc(r.prompt.split("\n")[0])}</b><small>${esc((r.opts && r.opts.typeName) || (r.kind === "clips" ? "Clips" : "Video"))} · ${n ? n + " ready" : "planned"} · ${ago(r.created)}</small></div></a>`; }).join("")
+      : '<div class="empty" style="grid-column:1/-1">Your projects show here.</div>'; }
+  const QA = [["workspace.html#reels", "video", "Create a video", "Plan, script and make it"], ["workspace.html#autoclip", "clip", "Cut clips", "Long video into reels"], ["filters.html", "image", "Image & video filters", "18 looks"], ["upscaler.html", "spark", "Upscale", "To 1080p, 4K or 8K"], ["#mediaSec", "download", "Batch download", "Pick files, one ZIP"], ["analytics.html", "chart", "Review analytics", "Tasks, storage, health"]];
+  $("#qa").innerHTML = QA.map(([u, ic, b, s]) => `<a href="${u}">${svg(ic)}<b>${b}</b><small>${s}</small></a>`).join("");
+  $("#qa").querySelector('[href="#mediaSec"]').onclick = (e) => { e.preventDefault(); $("#mediaSec").scrollIntoView({ behavior: "smooth", block: "start" }); };
+
+  // ---------- go ----------
+  const all = () => { chips(); tasks(); team(); activity(); hero(); };
+  all(); kpis(); MXTasks.on(() => { clearTimeout(all.t); all.t = setTimeout(all, 150); });
+  (navigator.storage && navigator.storage.estimate ? navigator.storage.estimate() : Promise.resolve(null)).then((e) => { est = e; chips(); kpis(); }).catch(() => {});
+  loadMedia(); setInterval(() => { tasks(); chips(); }, 2000);
+  // a video finished: refresh the library
+  let lastDone = MXTasks.log().length; MXTasks.on(() => { const n = MXTasks.log().length; if (n !== lastDone) { lastDone = n; loadMedia(); } });
+})();
+</script>

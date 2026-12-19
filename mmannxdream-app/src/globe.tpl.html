@@ -1,0 +1,409 @@
+<title>MmannXdream Globe</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=Share+Tech+Mono&display=swap">
+<style>
+/* Layout: a full-screen holographic globe. The HUD frames it: status strip on top, zoom-level guide on the left,
+   the selected node's dossier on the right, zoom controls at the bottom. Zooming reveals three levels of detail.
+   Deliberately one dark look. */
+:root{
+  color-scheme:dark;
+  --void:#02060b; --glass:rgba(6,18,27,.82); --edge:#13394b;
+  --holo:#4fe3ff; --holo-dim:#2b8ca6; --amber:#ffb84d; --rose:#ff8fb1; --ink:#dff7ff; --mute:#7ea6b6; --ok:#5dffa9;
+  --display:"Chakra Petch",ui-sans-serif,system-ui,sans-serif;
+  --body:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
+  --mono:"Share Tech Mono",ui-monospace,Menlo,monospace;
+}
+html,body{height:100%}
+*{box-sizing:border-box}
+body{background:var(--void);color:var(--ink);font-family:var(--body);font-size:14px;overflow:hidden}
+#stage{position:fixed;inset:0;touch-action:none;cursor:grab}
+#stage:active{cursor:grabbing}
+#stage canvas{display:block}
+.labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;transform:translate(-50%,-130%);white-space:nowrap;font:12px var(--mono);letter-spacing:.06em;color:var(--ink);
+  padding:3px 7px;border:1px solid var(--edge);background:rgba(2,8,14,.78);pointer-events:auto;cursor:pointer;transition:opacity .25s}
+.lbl.base{font:600 12.5px var(--display);letter-spacing:.14em;text-transform:uppercase;border-color:currentColor}
+.lbl.base small{display:block;font:10.5px var(--mono);letter-spacing:.04em;color:var(--mute);text-transform:none}
+.lbl.agent{font-size:11.5px}
+.lbl.agent.card{white-space:normal;width:190px;transform:translate(-50%,-112%);font:12px var(--body);line-height:1.35;color:var(--mute)}
+.lbl.agent.card b{display:block;font:600 12.5px var(--display);letter-spacing:.06em;color:var(--ink)}
+.lbl.sel{outline:1px solid var(--amber);box-shadow:0 0 14px rgba(255,184,77,.45)}
+.lbl[hidden]{display:none}
+
+.hud{position:fixed;z-index:5;pointer-events:none}
+.hud > *{pointer-events:auto}
+.top{top:env(safe-area-inset-top,0px);left:0;right:0;display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between;align-items:center;
+  padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  font:12.5px var(--mono);letter-spacing:.08em;color:var(--mute);background:linear-gradient(180deg,rgba(2,6,11,.92),rgba(2,6,11,0));pointer-events:none}
+.top b{color:var(--holo);font-weight:400}
+.top .live{color:var(--ok);display:inline-flex;gap:8px;align-items:center}
+.top .live i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.top h1{margin:0;font:700 15px var(--display);letter-spacing:.2em;color:var(--ink)}
+.top h1 span{color:var(--amber)}
+
+.panel{background:var(--glass);border:1px solid var(--edge);padding:14px 16px;backdrop-filter:blur(6px);
+  clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))}
+.panel h2{margin:0 0 10px;font:600 12px var(--display);letter-spacing:.2em;text-transform:uppercase;color:var(--holo)}
+.levels{left:max(16px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 64px);width:250px}
+.lv{display:grid;grid-template-columns:28px minmax(0,1fr);gap:2px 10px;padding:8px 0;border-top:1px solid var(--edge);opacity:.45;transition:opacity .3s}
+.lv:first-of-type{border-top:0}
+.lv.on{opacity:1}
+.lv span{grid-row:span 2;font:600 13px var(--display);color:var(--amber);align-self:start;padding-top:1px}
+.lv b{font:600 13px var(--display);letter-spacing:.06em}
+.lv p{margin:0;font-size:12.5px;color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font:11.5px var(--mono);color:var(--mute)}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:0}
+
+.dossier{right:max(16px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 64px);width:300px;display:grid;gap:8px}
+.dossier .tag{font:11px var(--mono);letter-spacing:.14em;text-transform:uppercase}
+.dossier h3{margin:0;font:700 20px var(--display);letter-spacing:.04em}
+.dossier p{margin:0;color:var(--mute);font-size:13.5px}
+.dossier dl{margin:4px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;font-size:13px}
+.dossier dt{font:11px var(--mono);letter-spacing:.1em;color:var(--mute);text-transform:uppercase;padding-top:2px}
+.dossier dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.dossier .st{color:var(--ok)}
+
+.zoom{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;align-items:center;gap:10px;padding:10px 14px}
+.zoom button{font:600 13px var(--display);letter-spacing:.1em;color:var(--holo);background:transparent;border:1px solid var(--edge);min-width:40px;height:36px;padding:0 10px;cursor:pointer}
+.zoom button:hover{border-color:var(--holo)}
+.zoom input{width:180px;accent-color:var(--holo)}
+.zoom .alt{font:12px var(--mono);color:var(--mute);min-width:92px;text-align:right}
+button:focus-visible,input:focus-visible,.lbl:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 74px);font:12px var(--mono);color:#5e8797;z-index:4;pointer-events:none;text-align:center}
+
+@media (max-width:900px){
+  .zoom .alt{display:none}
+  .zoom{gap:6px;padding:8px 10px}
+  .zoom button{min-width:36px}
+  .levels{display:none}
+  .dossier{left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));width:auto;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 78px);max-height:34vh;overflow:auto}
+  .hint{display:none}
+  .zoom input{width:110px}
+  .top{font-size:11.5px}
+}
+</style>
+
+<div id="stage" aria-label="Interactive globe of MmannXdream's agents. Drag to rotate, scroll or pinch to zoom."></div>
+<div class="labels" id="labels"></div>
+
+<div class="hud top">
+  <h1><span>MMANNXDREAM</span> GLOBAL OPS</h1>
+  <span class="live"><i></i>ALL SYSTEMS ONLINE</span>
+  <span>UTC <b id="clock">--:--:--</b></span>
+  <span>LEVEL <b id="lvtxt">1 · ORBIT</b></span>
+</div>
+
+<aside class="hud panel levels" aria-label="Zoom levels">
+  <h2>Zoom to reveal</h2>
+  <div class="lv" data-l="1"><span>01</span><b>Orbit</b><p>The whole operation: MmannXdream and three rings of agents.</p></div>
+  <div class="lv" data-l="2"><span>02</span><b>Team bases</b><p>Core HQ, the Content Studio and the Tech Ops base, with their links.</p></div>
+  <div class="lv" data-l="3"><span>03</span><b>Agent detail</b><p>Every agent's name and job card. Click one for its full file.</p></div>
+  <div class="legend"><span><i style="background:var(--amber)"></i>Core</span><span><i style="background:var(--rose)"></i>Studio · 7</span><span><i style="background:var(--holo)"></i>Tech · 20</span></div>
+</aside>
+
+<aside class="hud panel dossier" id="dossier" aria-live="polite"></aside>
+
+<div class="hint" id="hint">Drag to rotate · scroll or pinch to zoom · click a base or agent</div>
+<div class="hud panel zoom" role="group" aria-label="Zoom">
+  <button type="button" id="zout" aria-label="Zoom out">−</button>
+  <input type="range" id="zr" min="0" max="100" value="0" aria-label="Zoom level">
+  <button type="button" id="zin" aria-label="Zoom in">+</button>
+  <button type="button" id="zreset">Reset</button>
+  <span class="alt" id="alt">ALT 7.40</span>
+</div>
+
+<script src="__THREE__"></script>
+<script>
+const LAND_B64 = "__LAND__";
+const D2R = Math.PI / 180;
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---------- data ----------
+const BASES = {
+  core:   { name: "Core HQ", lat: 21, lon: 78, color: 0xffb84d, css: "var(--amber)", about: "MmannXdream's command post. Every project starts and ends here: briefs out, reviews in, final call." },
+  studio: { name: "Content Studio", lat: 46, lon: 4, color: 0xff8fb1, css: "var(--rose)", about: "The 7 creative teams: research, story, production, thumbnails, optimization and publishing." },
+  tech:   { name: "Tech Ops", lat: 37, lon: -112, color: 0x4fe3ff, css: "var(--holo)", about: "The 20-agent tech team. Health checks every 6 hours; fixes arrive as pull requests for your approval." },
+};
+const AGENTS = [
+  ["mmannxdream","MmannXdream","core","Super agent: plans every project, briefs the teams, runs the review gate, makes the final call."],
+  ["trend-research","Trends & Audience","studio","What's trending and why it works, with a source for every claim."],
+  ["genre-research","Genre & Topics","studio","Age-appropriate topics and gaps in the niche."],
+  ["story-characters","Story & Characters","studio","Original scripts, stories and characters."],
+  ["video-production","Video Production","studio","Shot lists, renders and edit checks."],
+  ["thumbnail-design","Thumbnail Design","studio","3 thumbnail concepts per video, checked at phone size."],
+  ["optimization-branding","Optimization & Brand","studio","Titles, tags, hashtags and brand voice."],
+  ["publishing-performance","Publishing & Results","studio","Upload packages, schedule, stats and reports."],
+  ["ops-commander","Ops Commander","tech","Leads the tech team and writes your alert."],
+  ["ci-test-runner","Test Runner","tech","Runs every test suite and build."],
+  ["python-pipeline-engineer","Python Pipeline","tech","Fixes the Python video pipeline."],
+  ["media-engineer","Media Engineer","tech","FFmpeg rendering, codecs and sync."],
+  ["clipping-specialist","Clipping","tech","Hook-first reels within content-type lengths."],
+  ["subtitle-typography","Subtitles & Type","tech","Caption timing and text layout."],
+  ["llm-integration-engineer","AI Integration","tech","Prompts and structured output."],
+  ["node-ts-engineer","TypeScript","tech","The TypeScript project's build and tests."],
+  ["dependency-auditor","Dependency Auditor","tech","Vulnerable or breaking packages."],
+  ["secrets-guardian","Secrets Guardian","tech","Scans for leaked keys; a leak is P1."],
+  ["api-integrations-engineer","API Integrations","tech","Watches external APIs for changes."],
+  ["mcp-bridge-engineer","MCP Bridge","tech","Keeps the MCP server and client working."],
+  ["skill-packager","Skill Packager","tech","Rebuilds and test-installs the skill bundles."],
+  ["docs-writer","Docs Writer","tech","Keeps the documentation accurate."],
+  ["code-reviewer","Code Reviewer","tech","Reviews every fix before a PR."],
+  ["qa-visual-verifier","Visual QA","tech","Renders samples and checks the frames."],
+  ["performance-cost-analyst","Performance & Cost","tech","Render time and API spend."],
+  ["release-manager","Release Manager","tech","One fix per PR, no stale branches."],
+  ["incident-reporter","Incident Reporter","tech","Run reports and your phone alert."],
+  ["upstream-watcher","Upstream Watcher","tech","Original repos and skill updates."],
+].map(([id, name, team, role]) => ({ id, name, team, role }));
+// place agents in a small ring/spiral around their base
+const byTeam = { core: [], studio: [], tech: [] };
+AGENTS.forEach(a => byTeam[a.team].push(a));
+for (const [team, list] of Object.entries(byTeam)) {
+  const b = BASES[team];
+  list.forEach((a, i) => {
+    if (team === "core") { a.lat = b.lat; a.lon = b.lon; return; }
+    const ring = team === "tech" ? (i < 8 ? 0 : 1) : 0, n = team === "tech" ? (ring ? 12 : 8) : list.length, k = team === "tech" ? (ring ? i - 8 : i) : i;
+    const r = (team === "tech" ? (ring ? 16 : 9) : 11), t = k / n * Math.PI * 2 + (ring ? .2 : 0);
+    a.lat = b.lat + r * Math.sin(t);
+    a.lon = b.lon + r * Math.cos(t) / Math.cos(b.lat * D2R);
+  });
+}
+
+// ---------- three.js scene ----------
+const stage = document.getElementById("stage");
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.setClearColor(0x02060b, 1);
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 100);
+const MIN_D = 1.55, MAX_D = 7.4;
+let dist = MAX_D, distTarget = 5.6;
+camera.position.set(0, 0, dist);
+
+const globe = new THREE.Group();
+globe.rotation.order = "XYZ";
+scene.add(globe);
+const R = 1;
+function vec(lat, lon, r = R) {
+  const phi = (90 - lat) * D2R, th = (lon + 180) * D2R;
+  return new THREE.Vector3(-r * Math.sin(phi) * Math.cos(th), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(th));
+}
+
+// ocean sphere with rim glow
+const ocean = new THREE.Mesh(new THREE.SphereGeometry(R * .995, 64, 64), new THREE.ShaderMaterial({
+  transparent: true,
+  uniforms: { c: { value: new THREE.Color(0x0a3550) } },
+  vertexShader: "varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.0); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }",
+  fragmentShader: "uniform vec3 c; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - max(dot(vN, vV), 0.0), 2.4); gl_FragColor = vec4(c*0.55 + vec3(0.18,0.75,1.0)*f*0.9, 0.82 + f*0.18); }",
+}));
+globe.add(ocean);
+// atmosphere halo
+const halo = new THREE.Mesh(new THREE.SphereGeometry(R * 1.16, 64, 64), new THREE.ShaderMaterial({
+  side: THREE.BackSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+  vertexShader: "varying vec3 vN; void main(){ vN = normalize(normalMatrix*normal); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
+  fragmentShader: "varying vec3 vN; void main(){ float i = pow(0.62 - dot(vN, vec3(0,0,1.0)), 3.2); gl_FragColor = vec4(0.25,0.85,1.0,1.0)*i; }",
+}));
+scene.add(halo);
+
+// land dots
+const raw = Uint8Array.from(atob(LAND_B64), ch => ch.charCodeAt(0));
+const ll = new Int16Array(raw.buffer);
+const landPos = new Float32Array(ll.length / 2 * 3);
+for (let i = 0; i < ll.length / 2; i++) { const v = vec(ll[i * 2] / 100, ll[i * 2 + 1] / 100, R * 1.002); landPos.set([v.x, v.y, v.z], i * 3); }
+const landGeo = new THREE.BufferGeometry(); landGeo.setAttribute("position", new THREE.BufferAttribute(landPos, 3));
+const landMat = new THREE.PointsMaterial({ color: 0x4fe3ff, size: .016, sizeAttenuation: true, transparent: true, opacity: .85 });
+globe.add(new THREE.Points(landGeo, landMat));
+
+// graticule
+const gratMat = new THREE.LineBasicMaterial({ color: 0x1d6f8a, transparent: true, opacity: .28 });
+for (let lat = -60; lat <= 60; lat += 30) { const pts = []; for (let lon = -180; lon <= 180; lon += 4) pts.push(vec(lat, lon, R * 1.001)); globe.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), gratMat)); }
+for (let lon = -180; lon < 180; lon += 30) { const pts = []; for (let lat = -90; lat <= 90; lat += 4) pts.push(vec(lat, lon, R * 1.001)); globe.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), gratMat)); }
+
+// orbit rings (level 1): one per team, with markers
+const rings = new THREE.Group(); scene.add(rings);
+const ringSpecs = [{ team: "core", r: 1.32, tilt: .35, n: 1 }, { team: "studio", r: 1.52, tilt: -.5, n: 7 }, { team: "tech", r: 1.74, tilt: .9, n: 20 }];
+const ringMarkers = [];
+for (const s of ringSpecs) {
+  const g = new THREE.Group(); g.rotation.x = Math.PI / 2 + s.tilt * .4; g.rotation.y = s.tilt;
+  const curve = new THREE.EllipseCurve(0, 0, s.r, s.r, 0, Math.PI * 2);
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(160).map(p => new THREE.Vector3(p.x, p.y, 0))),
+    new THREE.LineBasicMaterial({ color: BASES[s.team].color, transparent: true, opacity: .35 }));
+  g.add(line);
+  for (let i = 0; i < s.n; i++) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(s.team === "core" ? .045 : .022, 12, 12), new THREE.MeshBasicMaterial({ color: BASES[s.team].color, transparent: true }));
+    const a = i / s.n * Math.PI * 2; m.position.set(Math.cos(a) * s.r, Math.sin(a) * s.r, 0); g.add(m); ringMarkers.push(m);
+  }
+  g.userData.speed = s.team === "tech" ? .05 : s.team === "studio" ? -.08 : .12;
+  rings.add(g);
+}
+
+// bases, agents, arcs
+const pickables = [];
+const nodeObjs = {};
+function addNode(id, lat, lon, color, size, kind) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(size, 16, 16), new THREE.MeshBasicMaterial({ color }));
+  m.position.copy(vec(lat, lon, R * 1.012)); m.userData = { id, kind, lat, lon }; globe.add(m); pickables.push(m); nodeObjs[id] = m;
+  return m;
+}
+for (const [key, b] of Object.entries(BASES)) {
+  const m = addNode("base:" + key, b.lat, b.lon, b.color, .03, "base");
+  // pulsing ring at base
+  const ring = new THREE.Mesh(new THREE.RingGeometry(.05, .058, 48), new THREE.MeshBasicMaterial({ color: b.color, transparent: true, side: THREE.DoubleSide }));
+  ring.position.copy(vec(b.lat, b.lon, R * 1.013)); ring.lookAt(vec(b.lat, b.lon, 3)); ring.userData.pulse = true; globe.add(ring);
+}
+for (const a of AGENTS) if (a.team !== "core") addNode(a.id, a.lat, a.lon, BASES[a.team].color, .011, "agent");
+nodeObjs["mmannxdream"] = nodeObjs["base:core"];
+function arc(a, b, color) {
+  const v1 = vec(a.lat, a.lon), v2 = vec(b.lat, b.lon), pts = [];
+  const h = .18 + v1.distanceTo(v2) * .22;
+  for (let i = 0; i <= 64; i++) { const t = i / 64; const v = v1.clone().lerp(v2, t).normalize().multiplyScalar(R + Math.sin(Math.PI * t) * h); pts.push(v); }
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(120)), new THREE.LineBasicMaterial({ color, transparent: true, opacity: .55 }));
+  globe.add(line);
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(.012, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  globe.add(dot);
+  return { line, dot, curve };
+}
+const arcs = [arc(BASES.core, BASES.studio, 0xff8fb1), arc(BASES.core, BASES.tech, 0x4fe3ff)];
+
+// ---------- labels ----------
+const labelsEl = document.getElementById("labels");
+const labels = [];
+function mkLabel(id, html, cls, color) {
+  const el = document.createElement("div"); el.className = "lbl " + cls; el.innerHTML = html; el.tabIndex = 0; el.setAttribute("role", "button");
+  if (color) el.style.color = color;
+  el.addEventListener("click", e => { e.stopPropagation(); select(id, true); });
+  el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(id, true); } });
+  labelsEl.appendChild(el); labels.push({ id, el, cls });
+}
+for (const [key, b] of Object.entries(BASES))
+  mkLabel("base:" + key, `${b.name}<small>${Math.abs(b.lat)}°${b.lat >= 0 ? "N" : "S"} ${Math.abs(b.lon)}°${b.lon >= 0 ? "E" : "W"} · ${key === "core" ? "1 agent" : key === "studio" ? "7 teams" : "20 agents"}</small>`, "base", b.css);
+for (const a of AGENTS) if (a.team !== "core") mkLabel(a.id, a.name, "agent", BASES[a.team].css);
+
+// ---------- selection / dossier ----------
+let selected = null;
+const dossier = document.getElementById("dossier");
+function select(id, fly) {
+  selected = id;
+  const isBase = id.startsWith("base:"), key = isBase ? id.slice(5) : null;
+  const a = isBase ? null : AGENTS.find(x => x.id === id), team = isBase ? key : a.team, b = BASES[team];
+  const n = byTeam[team].length;
+  if (isBase) {
+    dossier.innerHTML = `<span class="tag" style="color:${b.css}">Base · ${team === "core" ? "command" : team}</span><h3>${b.name}</h3><p>${b.about}</p>
+      <dl><dt>Agents</dt><dd>${team === "core" ? "MmannXdream" : n + " on call"}</dd><dt>Status</dt><dd class="st">● Online</dd>
+      <dt>Position</dt><dd>${b.lat}°, ${b.lon}° (symbolic)</dd><dt>Zoom in</dt><dd>${team === "core" ? "Links to every base" : "Each agent's job card appears at level 3"}</dd></dl>`;
+  } else {
+    dossier.innerHTML = `<span class="tag" style="color:${b.css}">${team === "core" ? "Super agent" : team === "studio" ? "Content studio" : "Tech team"}</span><h3>${a.name}</h3><p>${a.role}</p>
+      <dl><dt>Status</dt><dd class="st">● ${team === "tech" ? "On call · next sweep " + nextSweep() : "Ready"}</dd><dt>Base</dt><dd>${b.name}</dd>
+      <dt>Reports to</dt><dd>${team === "core" ? "You" : team === "tech" && a.id !== "ops-commander" ? "Ops Commander → MmannXdream" : "MmannXdream"}</dd>
+      <dt>Agent file</dt><dd style="font-family:var(--mono);font-size:12px">${team === "core" ? "Super-Agent-Skill/SKILL.md" : team === "studio" ? "studio/.claude/agents/" + a.id + ".md" : ".claude/agents/" + a.id + ".md"}</dd></dl>`;
+  }
+  for (const L of labels) L.el.classList.toggle("sel", L.id === id || (id === "mmannxdream" && L.id === "base:core"));
+  if (fly) { const t = isBase ? b : a; flyTo(t.lat, t.lon, isBase ? (key === "core" ? 3.4 : 2.6) : 1.9); }
+}
+function nextSweep() {
+  const now = new Date();
+  for (let k = 0; k <= 7; k++) { const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), now.getUTCHours() + k, 21)); if (d.getUTCHours() % 6 === 0 && d > now) { const ms = d - now; return `${Math.floor(ms / 3.6e6)}h ${String(Math.floor(ms % 3.6e6 / 6e4)).padStart(2, "0")}m`; } }
+}
+
+// ---------- interaction ----------
+let rotY = -(78 + 90) * D2R, rotX = 21 * D2R * .6, tY = rotY, tX = rotX, velY = 0, velX = 0, dragging = false, lastX = 0, lastY = 0, moved = 0;
+let autoSpin = !calm, flying = false;
+const pointers = new Map(); let pinch0 = 0, pinchD0 = 0;
+stage.addEventListener("pointerdown", e => { stage.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) { const [p, q] = [...pointers.values()]; pinch0 = Math.hypot(p.x - q.x, p.y - q.y); pinchD0 = distTarget; }
+  dragging = true; lastX = e.clientX; lastY = e.clientY; moved = 0; autoSpin = false; flying = false; });
+stage.addEventListener("pointermove", e => {
+  if (!pointers.has(e.pointerId)) return; pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) { const [p, q] = [...pointers.values()]; const d = Math.hypot(p.x - q.x, p.y - q.y); if (pinch0) setZoom(pinchD0 * pinch0 / d); return; }
+  if (!dragging) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY; lastX = e.clientX; lastY = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
+  const k = .0042 * (dist - .9) / 4; velY = dx * k; velX = dy * k; tY += velY; tX = Math.max(-1.25, Math.min(1.25, tX + velX));
+});
+function endPtr(e) { pointers.delete(e.pointerId); if (pointers.size < 2) pinch0 = 0; if (!pointers.size) { dragging = false; if (moved < 6) pick(e); } }
+stage.addEventListener("pointerup", endPtr); stage.addEventListener("pointercancel", endPtr);
+stage.addEventListener("wheel", e => { e.preventDefault(); autoSpin = false; setZoom(distTarget * Math.exp(e.deltaY * .0012)); }, { passive: false });
+stage.addEventListener("dblclick", e => { setZoom(distTarget * .6); });
+addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.key === "+" || e.key === "=") setZoom(distTarget * .8); else if (e.key === "-") setZoom(distTarget * 1.25);
+  else if (e.key === "ArrowLeft") tY -= .15; else if (e.key === "ArrowRight") tY += .15; else if (e.key === "ArrowUp") tX = Math.max(-1.25, tX - .12); else if (e.key === "ArrowDown") tX = Math.min(1.25, tX + .12);
+});
+const zr = document.getElementById("zr");
+function setZoom(d) { distTarget = Math.max(MIN_D, Math.min(MAX_D, d)); zr.value = String(Math.round((MAX_D - distTarget) / (MAX_D - MIN_D) * 100)); }
+zr.addEventListener("input", () => { autoSpin = false; distTarget = MAX_D - zr.value / 100 * (MAX_D - MIN_D); });
+document.getElementById("zin").onclick = () => setZoom(distTarget * .75);
+document.getElementById("zout").onclick = () => setZoom(distTarget * 1.33);
+document.getElementById("zreset").onclick = () => { setZoom(5.6); tX = 21 * D2R * .6; autoSpin = !calm; select("mmannxdream"); };
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function pick(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ndc, camera); ray.params.Points = { threshold: 0 };
+  const hit = ray.intersectObjects([ocean, ...pickables], false)[0];
+  if (hit && hit.object !== ocean) select(hit.object.userData.id === "base:core" ? "base:core" : hit.object.userData.id, true);
+}
+function flyTo(lat, lon, d) {
+  autoSpin = false; flying = true;
+  let target = -(lon + 90) * D2R; while (target - tY > Math.PI) target -= Math.PI * 2; while (target - tY < -Math.PI) target += Math.PI * 2;
+  tY = target; tX = lat * D2R; setZoom(d);
+}
+
+// ---------- render loop ----------
+const lvEls = document.querySelectorAll(".lv"), lvtxt = document.getElementById("lvtxt"), altEl = document.getElementById("alt");
+let level = 0;
+const tmp = new THREE.Vector3(), camDir = new THREE.Vector3();
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); renderer.domElement.style.width = w + "px"; renderer.domElement.style.height = h + "px"; camera.aspect = w / h; camera.fov = w < 700 ? 55 : 42; camera.updateProjectionMatrix(); }
+addEventListener("resize", resize); resize();
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (autoSpin) tY += dt * .06;
+  if (!dragging && !flying) { tY += velY; velY *= .92; tX = Math.max(-1.25, Math.min(1.25, tX + velX)); velX *= .92; }
+  const ease = calm ? 1 : 1 - Math.pow(.0009, dt);
+  rotY += (tY - rotY) * ease; rotX += (tX - rotX) * ease; dist += (distTarget - dist) * ease;
+  if (flying && Math.abs(tY - rotY) < .002 && Math.abs(distTarget - dist) < .01) flying = false;
+  globe.rotation.set(rotX, rotY, 0);
+  camera.position.set(0, 0, dist); camera.lookAt(0, 0, 0);
+  // levels
+  const L = dist > 4.4 ? 1 : dist > 2.6 ? 2 : 3;
+  if (L !== level) { level = L; lvEls.forEach(el => el.classList.toggle("on", +el.dataset.l === L)); lvtxt.textContent = L === 1 ? "1 · ORBIT" : L === 2 ? "2 · TEAM BASES" : "3 · AGENT DETAIL"; }
+  altEl.textContent = "ALT " + dist.toFixed(2);
+  const ringFade = Math.max(0, Math.min(1, (dist - 3.6) / 1.2));
+  rings.visible = ringFade > .01;
+  rings.children.forEach(g => { g.rotation.z += calm ? 0 : dt * g.userData.speed; g.children.forEach(c => c.material.opacity = (c.type === "Line" ? .35 : 1) * ringFade); });
+  landMat.size = .016 * Math.max(.55, Math.min(1, dist / 4));
+  // base pulses + arc dots
+  const t = now / 1000;
+  globe.children.forEach(c => { if (c.userData.pulse) { const s = 1 + (calm ? 0 : (t * .8 % 1) * 1.6); c.scale.setScalar(s); c.material.opacity = calm ? .7 : 1 - (t * .8 % 1); } });
+  arcs.forEach((a, i) => { const p = calm ? .5 : (t * .25 + i * .5) % 1; a.dot.position.copy(a.curve.getPointAt(p)); a.line.material.opacity = level >= 2 ? .6 : .3; });
+  // labels
+  camDir.copy(camera.position).normalize();
+  const w = innerWidth, h = innerHeight;
+  for (const Lb of labels) {
+    const obj = nodeObjs[Lb.id]; obj.getWorldPosition(tmp);
+    const facing = tmp.clone().normalize().dot(camDir);
+    const show = facing > .18 && (Lb.cls === "base" ? level >= 2 || Lb.id === selected : level >= 3 || Lb.id === selected);
+    Lb.el.hidden = !show;
+    if (!show) continue;
+    tmp.project(camera);
+    Lb.el.style.left = ((tmp.x + 1) / 2 * w) + "px"; Lb.el.style.top = ((1 - tmp.y) / 2 * h) + "px";
+    Lb.el.style.opacity = String(Math.min(1, (facing - .18) * 4));
+    if (Lb.cls === "agent") {
+      // full job card only for the selected agent and the one nearest the screen centre; names for the rest
+      const sx = (tmp.x + 1) / 2 * w - w / 2, sy = (1 - tmp.y) / 2 * h - h / 2;
+      const close = dist < 2.15 && (Lb.id === selected || Math.hypot(sx, sy) < Math.min(w, h) * .12);
+      if (close !== Lb.el.classList.contains("card")) {
+        const a = AGENTS.find(x => x.id === Lb.id);
+        Lb.el.classList.toggle("card", close); Lb.el.innerHTML = close ? `<b>${a.name}</b>${a.role}` : a.name;
+      }
+    }
+  }
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+setInterval(() => { document.getElementById("clock").textContent = new Date().toISOString().slice(11, 19); }, 1000);
+select("mmannxdream"); setZoom(5.6);
+requestAnimationFrame(frame);
+</script>

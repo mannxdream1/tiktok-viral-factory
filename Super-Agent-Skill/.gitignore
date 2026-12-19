@@ -1,0 +1,5 @@
+# Personal data stays out of public repos: memory backups, seed notes and the project history.
+# Keep them in a private repo (see memory/README.md).
+memory/backup/
+memory/seed.sh
+knowledge/

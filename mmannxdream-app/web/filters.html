@@ -1,0 +1,218 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05020c"><meta name="color-scheme" content="dark">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="MmannXdream">
+<style>html,body{margin:0}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}[hidden]{display:none!important}</style>
+<script src="bell.js"></script>
+<script src="tasks.js"></script>
+<script src="nav.js" defer></script>
+<title>MmannXdream Filters</title>
+<script src="library.js"></script>
+<script src="filters.js"></script>
+<style>
+/* Layout: 1 drop the file, 2 pick a filter (live thumbnails + before/after), 3 process videos, 4 download. */
+:root{color-scheme:dark;--bg:#05020c;--panel:rgba(16,9,34,.84);--line:rgba(170,140,255,.26);--line2:rgba(170,140,255,.5);--txt:#ece6ff;--dim:#a99bc9;--vio:#9b6bff;--vio2:#d6c2ff;--cyan:#3fe0ff;--ok:#5ef0a8;--warn:#ffc65c;--bad:#ff6b8b}
+*{box-sizing:border-box}
+body{background:radial-gradient(60vmax 40vmax at 50% 110%,rgba(110,60,255,.2),transparent 60%),var(--bg);color:var(--txt);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+button,input{font:inherit;color:inherit}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;align-items:center;gap:10px;padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));background:rgba(5,2,12,.9);backdrop-filter:blur(8px);border-bottom:1px solid rgba(170,140,255,.14)}
+header h1{margin:0;font-size:17px;flex:1}
+@media (max-width:480px){header a.btn[href="downloads.html"]{display:none}header h1{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}}
+.btn{border:1px solid var(--line);background:rgba(40,20,80,.55);border-radius:999px;padding:8px 16px;color:var(--txt);text-decoration:none;font-size:13.5px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--line2)}.btn.pri{background:linear-gradient(135deg,#c9a8ff,#3fe0ff);color:#0a0418;border:0;font-weight:700}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.big{padding:13px 26px;font-size:15.5px}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+main{width:min(980px,100%);margin:0 auto;padding:16px max(16px,env(safe-area-inset-right)) 90px max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:14px}
+.card{border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:16px}
+.card h2{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px}.card h2 .n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:rgba(155,107,255,.3)}
+.drop{border:2px dashed var(--line2);border-radius:16px;padding:30px 16px;text-align:center;color:var(--dim);cursor:pointer}
+.drop b{color:var(--txt)}.drop.over{border-color:var(--cyan);background:rgba(63,224,255,.06);color:var(--cyan)}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:12px}
+.info div{background:rgba(255,255,255,.04);border-radius:10px;padding:8px 10px;min-width:0}.info span{display:block;color:var(--dim);font-size:11.5px}.info b{font-size:13.5px;overflow-wrap:anywhere}
+.res{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.res label{border:1px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;background:rgba(20,10,40,.5)}
+.res input{position:absolute;opacity:0;pointer-events:none}
+.res label:has(input:checked){border-color:var(--cyan);background:linear-gradient(135deg,rgba(155,107,255,.25),rgba(63,224,255,.1));box-shadow:0 0 14px rgba(63,224,255,.25)}
+.res label:has(input:disabled){opacity:.45;cursor:not-allowed}.res label:has(input:focus-visible){outline:2px solid var(--cyan)}
+.res b{font-size:18px}.res small{color:var(--dim);font-size:12px}.res em{font-style:normal;color:var(--warn);font-size:11.5px}
+.opts{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px;font-size:13.5px;color:var(--dim)}
+.prog{height:10px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--vio),var(--cyan));transition:width .2s}
+.status{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;margin:8px 0 0;color:var(--dim)}
+.errbox{margin-top:10px;padding:12px;border-radius:12px;background:rgba(255,107,139,.09);border:1px solid rgba(255,107,139,.4);color:#ffd2dc}
+.cmp{position:relative;border-radius:14px;overflow:hidden;background:#000;user-select:none;touch-action:none;max-height:70vh}
+.cmp canvas,.cmp video{display:block;width:100%;height:auto}
+.cmp .after{position:absolute;inset:0;clip-path:inset(0 0 0 var(--cut,50%))}
+.cmp .handle{position:absolute;top:0;bottom:0;left:var(--cut,50%);width:2px;background:#fff;box-shadow:0 0 10px rgba(0,0,0,.6)}
+.cmp .handle::after{content:"⇆";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:36px;height:36px;border-radius:50%;background:#fff;color:#0a0418;display:grid;place-items:center;font-weight:800}
+.cmp .tag{position:absolute;top:10px;padding:3px 9px;border-radius:999px;background:rgba(0,0,0,.6);font-size:12px}.cmp .tag.l{left:10px}.cmp .tag.r{right:10px}
+.vids{display:grid;grid-template-columns:1fr 1fr;gap:10px}.vids figure{margin:0}.vids video{width:100%;border-radius:12px;background:#000}.vids figcaption{font-size:12.5px;color:var(--dim);margin-top:4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.note{font-size:12.5px;color:var(--dim);margin:8px 0 0}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);z-index:60;background:#170c33;border:1px solid var(--line2);border-radius:999px;padding:10px 18px;font-size:13.5px;max-width:calc(100vw - 32px)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+@media (max-width:480px){.fgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.fgrid button{font-size:11.5px}}
+.fgrid button{border:1px solid var(--line);background:rgba(20,10,40,.5);border-radius:12px;padding:6px;color:var(--txt);cursor:pointer;display:flex;flex-direction:column;gap:5px;font-size:12.5px;text-align:left}
+.fgrid button[aria-checked=true]{border-color:var(--cyan);box-shadow:0 0 14px rgba(63,224,255,.3);background:linear-gradient(135deg,rgba(155,107,255,.25),rgba(63,224,255,.1))}
+.fgrid canvas{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block;background:#000}
+@media (max-width:560px){.res{grid-template-columns:1fr}.vids{grid-template-columns:1fr}}
+</style>
+<body>
+<header><a class="btn" href="index.html" aria-label="Back to Shadow Command">←</a><h1>Image &amp; video filters</h1><a class="btn" href="downloads.html">My downloads</a><a class="btn" href="library.html">Library</a></header>
+<main>
+  <section class="card" aria-labelledby="s1"><h2 id="s1"><span class="n">1</span>Choose an image or video</h2>
+    <div class="drop" id="drop" role="button" tabindex="0" aria-describedby="dropHelp"><b>Drop a file here</b> or <u>choose a file</u><div id="dropHelp" class="note">Images: JPG, PNG, WebP, GIF, BMP up to 50 MB · Videos: MP4, WebM, MOV up to 2 GB and 15 minutes</div></div>
+    <input type="file" id="fileIn" hidden accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,video/mp4,video/webm,video/quicktime,video/x-m4v">
+    <p class="errbox" id="pickErr" hidden role="alert"></p>
+  </section>
+  <section class="card" id="step2" hidden aria-labelledby="s2"><h2 id="s2"><span class="n">2</span>Pick a filter</h2>
+    <div class="fgrid" id="fgrid" role="radiogroup" aria-label="Filters"></div>
+    <div class="opts"><label for="strength">Strength</label><input type="range" id="strength" min="0.1" max="1" step="0.05" value="0.85" style="width:200px"><b id="strengthV">85%</b><span id="fsNote"></span></div>
+    <div class="cmp" id="cmp" style="--cut:50%;margin-top:12px"><canvas id="cBefore"></canvas><canvas class="after" id="cAfter"></canvas><div class="handle"></div><span class="tag l">Before</span><span class="tag r" id="afterTag">After</span></div>
+    <p class="note">Drag the slider to compare.</p>
+    <div class="row"><button class="btn pri big" id="apply" type="button">Apply filter</button><span class="note" id="applyNote"></span></div>
+  </section>
+  <section class="card" id="step3" hidden aria-labelledby="s3" aria-live="polite"><h2 id="s3"><span class="n">3</span>Processing</h2>
+    <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="bar"><i></i></div>
+    <div class="status"><span id="stTxt">Starting…</span><b id="stPct">0%</b></div>
+    <div class="row"><button class="btn" id="pause" type="button" hidden>⏸ Pause</button><button class="btn" id="cancel" type="button">Cancel</button></div>
+    <p class="errbox" id="procErr" hidden role="alert"></p>
+  </section>
+  <section class="card" id="step4" hidden aria-labelledby="s4"><h2 id="s4"><span class="n">4</span>Download</h2>
+    <div id="result"></div>
+    <div class="row"><button class="btn pri big" id="download" type="button">⬇ Download</button><button class="btn" id="toLib" type="button">Save to library</button><button class="btn" id="again" type="button">Filter another file</button></div>
+  </section>
+</main>
+<script>
+(() => {
+  "use strict";
+  const $ = (s) => document.querySelector(s); const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const human = (n) => n >= 1e9 ? (n / 1e9).toFixed(2) + " GB" : n >= 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1e3)) + " KB";
+  const dur = (s) => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+  let toastT; const toast = (t) => { let el = $(".toast"); if (!el) { el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); document.body.append(el); } el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (el.hidden = true), 3500); };
+  const LIMITS = { image: 50e6, video: 2e9, videoSec: 900 };
+  let src = null, out = null, ctl = null, fid = "cinematic";
+  const sniff = async (f) => { const b = new Uint8Array(await f.slice(0, 16).arrayBuffer()); const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+    if (h.startsWith("ffd8ff")) return "image/jpeg"; if (h.startsWith("89504e47")) return "image/png"; if (h.startsWith("47494638")) return "image/gif"; if (h.startsWith("424d")) return "image/bmp";
+    if (h.startsWith("52494646") && h.slice(16, 24) === "57454250") return "image/webp"; if (h.slice(8, 16) === "66747970") return "video/mp4"; if (h.startsWith("1a45dfa3")) return "video/webm"; return ""; };
+  const pickErr = (t) => { $("#pickErr").textContent = t; $("#pickErr").hidden = !t; };
+  async function pick(f, restoring) {
+    reset(); pickErr(""); if (!f) return;
+    const real = await sniff(f); const kind = real.startsWith("image/") ? "image" : real.startsWith("video/") || /^video\//.test(f.type) ? "video" : null;
+    if (!kind) return pickErr(`"${f.name}" isn't a supported image or video.`);
+    if (f.size > LIMITS[kind]) return pickErr(`"${f.name}" is ${human(f.size)}; the limit for ${kind}s is ${human(LIMITS[kind])}.`);
+    const url = URL.createObjectURL(f);
+    try {
+      if (kind === "image") { const bm = await createImageBitmap(f, { imageOrientation: "from-image" }); src = { file: f, kind, w: bm.width, h: bm.height, still: bm, url, type: real }; }
+      else { const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = url;
+        await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error("This video can't be played here. Try MP4 (H.264) or WebM.")); setTimeout(() => no(new Error("The video took too long to open.")), 15000); });
+        if (!isFinite(v.duration) || v.duration > LIMITS.videoSec) throw new Error("Videos can be up to 15 minutes long.");
+        v.currentTime = Math.min(1, v.duration / 3); await new Promise((r) => { v.onseeked = r; setTimeout(r, 2000); });
+        const fr = document.createElement("canvas"); fr.width = v.videoWidth; fr.height = v.videoHeight; fr.getContext("2d").drawImage(v, 0, 0);
+        src = { file: f, kind, w: v.videoWidth, h: v.videoHeight, duration: v.duration, still: fr, url, type: real || f.type }; v.removeAttribute("src"); v.load(); }
+    } catch (e) { URL.revokeObjectURL(url); return pickErr(e.message || "Couldn't open this file."); }
+    if (!restoring) { MXTasks.store.put("in:filters:src", f).catch(() => {}); MXTasks.store.del("out:filters:last"); }
+    $("#step2").hidden = false; renderGrid(); preview(); $("#applyNote").textContent = src.kind === "video" ? `A ${dur(src.duration)} video takes about ${dur(src.duration)} to filter. Keep this page open.` : "";
+    $("#fsNote").textContent = MXFilter.supported ? "" : "This browser grades pixels one by one: big pictures take a moment."; $("#step2").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  $("#drop").onclick = () => $("#fileIn").click(); $("#drop").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#fileIn").click(); } };
+  $("#fileIn").onchange = (e) => { pick(e.target.files[0]); e.target.value = ""; };
+  ["dragenter", "dragover"].forEach((t) => addEventListener(t, (e) => { e.preventDefault(); $("#drop").classList.add("over"); }));
+  ["dragleave", "drop"].forEach((t) => addEventListener(t, (e) => { e.preventDefault(); if (t === "drop" || e.target === document.documentElement) $("#drop").classList.remove("over"); if (t === "drop" && e.dataTransfer.files[0]) pick(e.dataTransfer.files[0]); }));
+
+  const k = () => +$("#strength").value;
+  function renderGrid() {
+    $("#fgrid").innerHTML = MXFilter.FILTERS.map((f) => `<button type="button" role="radio" data-f="${f.id}" aria-checked="${f.id === fid}"><canvas width="160" height="160"></canvas>${esc(f.name)}</button>`).join("");
+    const s = 160, sc = Math.max(s / src.w, s / src.h); const tmp = document.createElement("canvas"); tmp.width = tmp.height = s; tmp.getContext("2d").drawImage(src.still, (s - src.w * sc) / 2, (s - src.h * sc) / 2, src.w * sc, src.h * sc);
+    document.querySelectorAll("#fgrid button").forEach((b) => MXFilter.apply(b.querySelector("canvas").getContext("2d"), tmp, s, s, b.dataset.f, 0.85, 0, { bars: false }));
+  }
+  const saveState = () => { try { localStorage.setItem("mx-filters-state", JSON.stringify({ fid, k: k() })); } catch (e) {} };
+  $("#fgrid").onclick = (e) => { const b = e.target.closest("[data-f]"); if (!b) return; fid = b.dataset.f; saveState(); document.querySelectorAll("#fgrid [data-f]").forEach((x) => x.setAttribute("aria-checked", String(x.dataset.f === fid))); preview(); };
+  $("#strength").oninput = () => { $("#strengthV").textContent = Math.round(k() * 100) + "%"; saveState(); preview(); };
+  function preview() {
+    const box = Math.min(1400, ($("#cmp").clientWidth || 800) * (devicePixelRatio || 1)); const W = Math.round(box), H = Math.round(W * src.h / src.w);
+    for (const id of ["cBefore", "cAfter"]) { const c = document.getElementById(id); c.width = W; c.height = H; }
+    $("#cBefore").getContext("2d").drawImage(src.still, 0, 0, W, H); MXFilter.apply($("#cAfter").getContext("2d"), src.still, W, H, fid, k(), 0);
+    $("#afterTag").textContent = "After · " + MXFilter.byId[fid].name;
+  }
+  const cmp = $("#cmp"); const setCut = (x) => { const r = cmp.getBoundingClientRect(); cmp.style.setProperty("--cut", Math.max(0, Math.min(100, (x - r.left) / r.width * 100)) + "%"); };
+  cmp.onpointerdown = (e) => { cmp.setPointerCapture(e.pointerId); setCut(e.clientX); }; cmp.onpointermove = (e) => { if (e.buttons) setCut(e.clientX); };
+
+  let task = null;
+  function prog(f, t) { f = Math.max(0, Math.min(1, f)); if (task) task.update({ progress: f, stage: t || undefined }); $("#bar i").style.width = (f * 100).toFixed(1) + "%"; $("#bar").setAttribute("aria-valuenow", Math.round(f * 100)); $("#stPct").textContent = Math.round(f * 100) + "%"; if (t) $("#stTxt").textContent = t; }
+  const outType = () => src.type === "image/jpeg" ? "image/jpeg" : src.type === "image/webp" ? "image/webp" : "image/png";
+  async function filterImage() {
+    const c = document.createElement("canvas"); c.width = src.w; c.height = src.h; const g = c.getContext("2d"); if (!g) throw new Error("This picture is too big for this device.");
+    MXFilter.apply(g, src.still, src.w, src.h, fid, k(), 0);
+    const blob = await new Promise((r) => c.toBlob(r, outType(), 0.95)); if (!blob) throw new Error("Couldn't save the picture."); return blob;
+  }
+  async function filterVideo(signal, task) {
+    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) throw new Error("This browser can't record video. Use Chrome, Edge or the MmannXdream app.");
+    const W = src.w % 2 ? src.w - 1 : src.w, H = src.h % 2 ? src.h - 1 : src.h; const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+    const v = document.createElement("video"); v.playsInline = true; v.preload = "auto"; v.src = src.url; v.style.cssText = "position:fixed;left:-9999px;width:2px;height:2px"; document.body.append(v);
+    const AC = window.AudioContext || window.webkitAudioContext; const ac = new AC(); const dest = ac.createMediaStreamDestination(); ac.createMediaElementSource(v).connect(dest);
+    try {
+      await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error("Couldn't play this video.")); });
+      const mimes = ["video/mp4;codecs=avc1.640033,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"]; const mime = mimes.find((m) => MediaRecorder.isTypeSupported(m)) || "";
+      const rec = new MediaRecorder(new MediaStream([...c.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]), { mimeType: mime || undefined, videoBitsPerSecond: Math.min(40e6, Math.max(6e6, W * H * 6)), audioBitsPerSecond: 192000 });
+      const chunks = []; rec.ondataavailable = (e) => e.data.size && chunks.push(e.data); const stopped = new Promise((r) => (rec.onstop = r));
+      const draw = () => MXFilter.apply(g, v, W, H, fid, k(), v.currentTime, { fast: true });
+      draw(); rec.start(1000); await ac.resume(); await v.play();
+      const offPause = MXTasks.bindPause(task, { rec, ac, vids: () => [v] });
+      await new Promise((ok, no) => { let stopL = null; const fin = (f) => { if (stopL) stopL(); f(); };
+        const tick = () => { if (signal.aborted) return fin(() => no(new Error("Cancelled."))); draw(); if (task && task.paused) return; prog(v.currentTime / src.duration, `Filtering… ${dur(v.currentTime)} of ${dur(src.duration)}`); if (v.ended || v.currentTime >= src.duration - 0.05) return fin(ok); };
+        stopL = MXTasks.frameLoop(tick); }).finally(() => { offPause(); v.pause(); if (rec.state !== "inactive") rec.stop(); });
+      await stopped; const type = (mime || "video/webm").split(";")[0]; const blob = new Blob(chunks, { type }); if (!blob.size) throw new Error("Nothing was recorded."); return blob;
+    } finally { v.removeAttribute("src"); try { v.load(); } catch (e) {} v.remove(); try { ac.close(); } catch (e) {} }
+  }
+  function showOut(blob, name) {
+    if (out && out.url) URL.revokeObjectURL(out.url); out = { blob, name, url: URL.createObjectURL(blob) };
+    $("#result").innerHTML = src.kind === "image" ? `<img src="${out.url}" alt="Filtered picture" style="max-width:100%;border-radius:12px;display:block">` : `<video src="${out.url}" controls playsinline style="width:100%;border-radius:12px;background:#000"></video>`;
+    $("#result").insertAdjacentHTML("beforeend", `<p class="note">${esc(out.name)} · ${human(blob.size)} · ${src.w} × ${src.h}</p>`); $("#step4").hidden = false;
+  }
+  // runs as a background task: other pages open over this one while it works, and it picks up again after a reload
+  async function run(opt) {
+    opt = opt || {}; if (!src) return;
+    if (MXTasks.busyWith("filter", "filters")) { toast("A filter is already running. See the task list (bottom right)."); return; }
+    const name = MXFilter.byId[fid].name; const file = src.file;
+    task = MXTasks.create({ kind: "filter", ref: "filters", icon: "🎨", canPause: src.kind === "video", title: `${name} · ${file.name}`.slice(0, 70), stage: "Starting", replaces: opt.replaces }); const my = task; my.turn();
+    ctl = my.ctl; $("#apply").disabled = true; $("#step4").hidden = true; $("#procErr").hidden = true;
+    if (src.kind === "video") { $("#step3").hidden = false; $("#cancel").hidden = false; $("#pause").hidden = false; prog(0, "Starting…"); $("#step3").scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+    try {
+      if (src.kind === "video" && opt.resumed && !(await MXTasks.audioAllowed())) await my.ask("Tap Continue to keep filtering your video. This browser needs one tap before it can record sound.", "Continue");
+      const blob = src.kind === "image" ? await filterImage() : await filterVideo(my.signal, my);
+      const base = file.name.replace(/\.[^.]+$/, ""); const ext = blob.type.includes("jpeg") ? "jpg" : blob.type.split("/")[1].split(";")[0];
+      showOut(blob, `${base}-${fid}.${ext}`);
+      MXTasks.store.put("out:filters:last", { blob, name: out.name, src: file.name, fid }).catch((e) => MXTasks.isQuota(e) && toast("This device is out of storage space: download the result now, it won't be kept after a reload."));
+      if (src.kind === "video") { prog(1, "Done."); }
+      my.done({ msg: out.name }); if (!document.documentElement.classList.contains("mx-bg-on")) $("#step4").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } catch (e) { const stop = my.signal.aborted; $("#procErr").textContent = stop ? "Cancelled. Nothing was saved." : "Couldn't apply the filter: " + (e.message || e) + " Press Apply filter to try again; your picture and settings are kept."; $("#procErr").hidden = false; my.settle(e); }
+    finally { $("#cancel").hidden = true; $("#pause").hidden = true; $("#apply").disabled = false; if (ctl === my.ctl) ctl = null; if (task === my) task = null; }
+  }
+  $("#apply").onclick = () => run(); $("#cancel").onclick = () => { if (task) task.cancel(); else if (ctl) ctl.abort(); };
+  $("#pause").onclick = () => { if (!task) return; if (task.paused) task.resume(); else task.pause(); $("#pause").textContent = task.paused ? "▶ Resume" : "⏸ Pause"; };
+  $("#download").onclick = async () => { if (!out) return; try { await MXLib.saveToDevice(out.blob, out.name, { from: "filters" }, toast); } catch (e) { toast("Couldn't save: " + e.message); } };
+  $("#toLib").onclick = async () => { if (!out) return; try { const f = await MXLib.saveWithPicker(out.blob, out.name, { from: "filters" }); if (f) toast("Saved to your library."); } catch (e) { toast("Couldn't save: " + e.message); } };
+  $("#again").onclick = () => { reset(); $("#fileIn").click(); };
+  function reset() { if (task) task.cancel(); else if (ctl) ctl.abort(); if (src && src.url) URL.revokeObjectURL(src.url); if (src && src.still && src.still.close) src.still.close(); if (out && out.url) URL.revokeObjectURL(out.url); src = out = null;
+    for (const id of ["#step2", "#step3", "#step4"]) $(id).hidden = true; $("#result").innerHTML = ""; }
+  addEventListener("resize", () => src && preview());
+  window.__mxFiltersPick = pick;   // for tests
+  MXTasks.register("filter", { retry: (t) => run({ replaces: t.id, resumed: true }), resume: (t) => run({ replaces: t.id, resumed: true }) });
+  addEventListener("mx-task-open", () => { const el = !$("#step4").hidden ? $("#step4") : !$("#step3").hidden ? $("#step3") : $("#step2"); if (el && !el.hidden) el.scrollIntoView({ behavior: "smooth", block: "start" }); });
+  // after a reload: the same picture or video, look and strength, the last result, and a filter that was running picks up again
+  (async () => {
+    try { const st = JSON.parse(localStorage.getItem("mx-filters-state") || "{}"); if (st.fid && MXFilter.byId[st.fid]) fid = st.fid; if (st.k) { $("#strength").value = st.k; $("#strengthV").textContent = Math.round(st.k * 100) + "%"; } } catch (e) {}
+    const f = await MXTasks.store.get("in:filters:src");
+    if (f && !src) { await pick(f, true); const o = await MXTasks.store.get("out:filters:last"); if (src && o && o.blob && o.src === f.name) showOut(o.blob, o.name); }
+    let picked = false; MXTasks.watchInterrupted(["filter"], (t) => { if (!src || picked) return; picked = true; toast("Picking up the filter that stopped when the page closed…"); run({ replaces: t.id, resumed: true }); });
+    const p = MXTasks.pendingFromHash();
+    if (picked) {}
+    else if (p && src && p.cmd !== "open" && !MXTasks.ACTIVE.has(p.task.state)) run({ replaces: p.task.id, resumed: true });
+  })();
+})();
+</script>
+</body>
+</html>

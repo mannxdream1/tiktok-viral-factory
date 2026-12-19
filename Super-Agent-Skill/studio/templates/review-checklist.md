@@ -1,0 +1,12 @@
+# Review gate (all must be YES; otherwise FIX: <item> → <team>)
+- [ ] Hook works in the first 3s (Shorts) or first 15s (long-form) and matches the title and thumbnail
+- [ ] Structure: clear beginning, middle and end; nothing dead for more than ~5s; pacing fits the audience (bedtime = slow)
+- [ ] Visuals: readable text on a phone, consistent characters, no artifacts, captions in sync
+- [ ] Audio: clear voice, music under the voice, no sudden loud sounds (kids/bedtime)
+- [ ] Thumbnail: phone-check passes (headline readable at the smallest size), matches the video honestly, complements the title, consistent with the character bible
+- [ ] Title, description, tags and hashtags written for this platform; no clickbait; keywords natural
+- [ ] Audience fit: age-appropriate language and themes; Made for Kids set correctly
+- [ ] Originality: no copied script, characters, music or footage; all assets owned, licensed or public domain
+- [ ] Truth: no invented facts, statistics or health claims
+- [ ] Disclosure: AI label and/or paid/affiliate disclosure where required
+- [ ] Publish package complete for each platform
