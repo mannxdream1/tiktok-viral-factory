@@ -88,6 +88,7 @@
       where = N.saveFinish(sid); if (where.startsWith("ERR:")) throw new Error(where.slice(4)); }
     else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
     await recordDownload(blob, name, { ...meta, where });
+    try { if (window.MXBell) MXBell.add({ kind: "download", title: "Downloaded " + name, body: where ? "Saved to " + where : "Saved by your browser to its Downloads folder", link: "downloads.html" }); } catch (e) {}
     notify(where ? "Saved to " + where : "Downloading " + name + ". It's also in My downloads.");
     return where;
   }

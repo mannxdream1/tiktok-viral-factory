@@ -55,15 +55,18 @@ ipcMain.handle("exp:cancel", (e, id) => { deny(e); exporter.cancel(String(id)); 
 ipcMain.handle("exp:end", (e, id) => { deny(e); return exporter.end(String(id)); });
 ipcMain.handle("exp:reveal", (e, p) => { deny(e); const f = String(p); if (f.startsWith(app.getPath("downloads"))) shell.showItemInFolder(f); });
 
+// Notifications: the unread count on the Dock / taskbar icon, and bringing the window forward when an alert is clicked.
+ipcMain.handle("app:badge", (e, n) => { deny(e); const c = Math.max(0, Math.min(999, Number(n) || 0)); try { app.setBadgeCount(c); } catch (er) {} });
+ipcMain.handle("app:focus", (e) => { deny(e); const w = BrowserWindow.fromWebContents(e.sender); if (w) { if (w.isMinimized()) w.restore(); w.show(); w.focus(); } });
 app.whenReady().then(() => exporter.sweep());
 app.whenReady().then(() => {
   // Only the bundled pages may ask for the microphone (voice prompts) and clipboard; nothing else is granted.
   const local = (wc, origin) => (origin || (wc && wc.getURL()) || "").startsWith("file:");
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb, details) => {
     const audioOnly = perm === "media" && (details.mediaTypes || []).every((t) => t === "audio");
-    cb(local(wc, details.requestingUrl) && (audioOnly || perm === "clipboard-sanitized-write"));
+    cb(local(wc, details.requestingUrl) && (audioOnly || perm === "clipboard-sanitized-write" || perm === "notifications"));
   });
-  session.defaultSession.setPermissionCheckHandler((wc, perm, origin) => local(wc, origin) && (perm === "media" || perm === "clipboard-sanitized-write"));
+  session.defaultSession.setPermissionCheckHandler((wc, perm, origin) => local(wc, origin) && (perm === "media" || perm === "clipboard-sanitized-write" || perm === "notifications"));
   if (process.platform !== "darwin") Menu.setApplicationMenu(null);
   createWindow();
   app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });

@@ -23,6 +23,22 @@ const APP = { args: ["--autoplay-policy=no-user-gesture-required"] };   // like 
 (async () => {
   await new Promise((r) => srv.listen(PORT, r));
   try {
+    // Notification bell: task results and downloads land in the bell; unread count; opening one goes to it; settings
+    { const b = await chromium.launch(APP); const pg = await (await b.newContext({ viewport: { width: 1280, height: 860 }, acceptDownloads: true })).newPage(); watch(pg, "bell");
+      await pg.goto(U("deck.html")); await pg.waitForTimeout(700);
+      ok(await pg.locator(".dk-top .mx-bell").isVisible(), "bell: in the top bar of the deck");
+      await pg.evaluate(() => { const t = MXTasks.create({ kind: "make", title: "Moon bunny reel", page: "workspace.html", icon: "🎬" }); t.done({ msg: "moon-bunny.mp4" }); });
+      await pg.evaluate(() => MXLib.saveToDevice(new Blob(["x"], { type: "video/mp4" }), "moon-bunny.mp4", { from: "workspace" }, () => {}));
+      await pg.waitForTimeout(400);
+      const notes = await pg.evaluate(() => MXBell.all()); ok(notes.length === 2 && notes.some((n) => n.kind === "success" && /#mxtask=\w+:open/.test(n.link)) && notes.some((n) => n.kind === "download" && n.link === "downloads.html"), "bell: a finished task and a download are both listed: " + notes.map((n) => n.kind + ":" + n.title).join(" | "));
+      ok(/2 unread/.test(await pg.locator(".mx-bell").getAttribute("aria-label")) && (await pg.locator(".mx-bell .n").innerText()) === "2", "bell: shows 2 unread");
+      await pg.click(".mx-bell"); ok(await pg.locator(".mx-np .it").count() === 2, "bell: the panel lists them");
+      await pg.click(".mx-np [data-set]"); await pg.locator('.mx-np [data-pref="sound"]').check(); ok(await pg.evaluate(() => MXBell.prefs().sound), "bell: settings are saved");
+      await pg.locator(".mx-np .it", { hasText: "Moon bunny reel" }).click(); await pg.waitForTimeout(1500);
+      ok(/workspace\.html/.test(pg.url()) || await pg.locator("#mx-bg").isVisible(), "bell: opening a task notification goes to that task");
+      ok(await pg.evaluate(() => MXBell.unread()) === 1, "bell: opening one marks it read");
+      await pg.goto(U("downloads.html")); await pg.waitForTimeout(600); ok(await pg.locator("header .mx-bell").isVisible(), "bell: on the downloads page too");
+      await b.close(); }
     // Super AI Core Task: commands to the super agent and any agent; Agent Forge makes new agents that join the network
     { const b = await chromium.launch(APP); const pg = await (await b.newContext({ viewport: { width: 1280, height: 860 }, acceptDownloads: true })).newPage(); watch(pg, "core");
       await pg.goto(U("core.html")); await pg.waitForTimeout(600);

@@ -6,6 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="MmannXdream">
 <style>html,body{margin:0}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}[hidden]{display:none!important}</style>
+<script src="bell.js"></script>
 <script src="tasks.js"></script>
 <script src="nav.js" defer></script>
 <title>MmannXdream · AI Video Workspace</title>
@@ -521,6 +522,8 @@ mxvoice serve</code></pre>
 "use strict";
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// a "saved to your computer" entry in the bell, with Show in folder (desktop app)
+const dlNote = (name, path) => { try { window.MXBell && MXBell.add({ kind: "download", title: "Downloaded " + name, body: path || "Saved to your Downloads folder", link: "downloads.html", path: path || "" }); } catch (e) {} };
 const LS = {
   get(k, d) { try { const v = localStorage.getItem("mx-ws:" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem("mx-ws:" + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
@@ -1405,13 +1408,13 @@ async function startDownload(run, ks, resId, opt) {
     const base = (slug(run.prompt.split("\n")[0]) || "videos").slice(0, 40); const tag = T.short ? T.tag : "original";
     if (n === 1) {
       set(share, "Saving the file");
-      if (nat) { const r = await window.MXDesktop.expSave(id, out[0].name, out[0].name); j.result = { path: r.path, name: out[0].name, size: r.size }; toast("Saved to your Downloads folder: " + out[0].name); }
+      if (nat) { const r = await window.MXDesktop.expSave(id, out[0].name, out[0].name); j.result = { path: r.path, name: out[0].name, size: r.size }; toast("Saved to your Downloads folder: " + out[0].name); dlNote(out[0].name, r.path); }
       else { await deliver(out[0].blob, out[0].name); j.result = { blob: out[0].blob, name: out[0].name, size: out[0].blob.size }; }
     } else {
       const zipName = `${base}_${n}-videos_${tag}.zip`; j.items.forEach((it) => (it.status = "packing")); renderRuns();
       if (nat) { const off = window.MXDesktop.onExpProgress((jid, nm, f) => { if (jid === id && nm === "zip") set(share + (1 - share) * f, "Packing the ZIP"); });
         try { const r = await window.MXDesktop.expZip(id, out.map((x) => x.name), zipName); j.result = { path: r.path, name: zipName, size: r.size }; } finally { off(); }
-        toast("Saved to your Downloads folder: " + zipName); }
+        toast("Saved to your Downloads folder: " + zipName); dlNote(zipName, j.result.path); }
       else { const blob = await MXExport.zip(out, (f) => set(share + (1 - share) * f, "Packing the ZIP"), task.signal); j.result = { blob, name: zipName, size: blob.size };
         await deliver(blob, zipName); }
       j.items.forEach((it) => (it.status = "done"));

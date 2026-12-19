@@ -12,6 +12,7 @@ HEAD = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="MmannXdream">
 <style>html,body{margin:0}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}[hidden]{display:none!important}</style>
+<script src="bell.js"></script>
 <script src="tasks.js"></script>
 <script src="nav.js" defer></script>
 """
@@ -36,7 +37,7 @@ def main():
     (WEB / "analytics.html").write_text(page((SRC / "analytics.html").read_text()))
     (WEB / "core.html").write_text(page((SRC / "core.html").read_text()))
     (WEB / "shadow.html").write_text(page('<title>Shadow Command</title><meta http-equiv="refresh" content="0;url=index.html"><a href="index.html">Shadow Command</a>'))
-    for js in ("tasks.js", "ai.js", "library.js", "planner.js", "clipstudio.js", "editteam.js", "musicgen.js", "voice.js", "filters.js", "exporter.js", "deckui.js", "animkit.js", "videomaker.js", "agents.js"): shutil.copy(SRC / js, WEB / js)
+    for js in ("tasks.js", "ai.js", "library.js", "planner.js", "clipstudio.js", "editteam.js", "musicgen.js", "voice.js", "filters.js", "exporter.js", "deckui.js", "animkit.js", "videomaker.js", "agents.js", "bell.js"): shutil.copy(SRC / js, WEB / js)
     gl = (SRC / "globe.tpl.html").read_text().replace("__THREE__", three).replace("__LAND__", (SRC / "land.b64").read_text().strip())
     (WEB / "globe.html").write_text(page(gl))
     (WEB / "hud.html").write_text(page((SRC / "hud.html").read_text()))

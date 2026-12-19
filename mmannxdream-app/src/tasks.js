@@ -198,8 +198,14 @@
   function notify(title, body, tag, fromFrame) {
     if (!isTop && !fromFrame) { try { TOPW.postMessage({ mxt: "notify", title, body, tag }, "*"); return; } catch (e) {} }
     toast(title + (body ? " · " + body : ""));
+    // keep it in the bell's list, with a link back to the task
+    const t = tag ? get(tag) : null;
+    const kind = /fail|couldn.t|error/i.test(title) ? "error" : /attention|needs you/i.test(title) ? "attention" : /ready|done|finished|saved/i.test(title) ? "success" : "info";
+    try { if (window.MXBell) MXBell.add({ title, body, kind, tag: tag || "", link: t ? (t.page || "workspace.html") + "#mxtask=" + t.id + ":open" : "", path: (t && t.data && t.data.path) || "" }); } catch (e) {}
+    const P = window.MXBell ? MXBell.prefs() : { popups: true, quiet: false }; if (!P.popups || P.quiet) return;
     try { if (window.MXNative && window.MXNative.notify) window.MXNative.notify(String(title), String(body || ""));
-      else if ("Notification" in window && Notification.permission === "granted" && (document.hidden || !document.hasFocus())) new Notification(title, { body: body || "", tag: tag || undefined, icon: "icons/icon-192.png" }); } catch (e) {}
+      else if ("Notification" in window && Notification.permission === "granted" && (document.hidden || !document.hasFocus())) { const nt = new Notification(title, { body: body || "", tag: tag || undefined, icon: "icons/icon-192.png" });
+        nt.onclick = () => { try { window.MXDesktop && MXDesktop.focusApp ? MXDesktop.focusApp() : window.focus(); if (t) control(t.id, "open"); } catch (e) {} nt.close(); }; } } catch (e) {}
   }
   let toastEl = null, toastT = 0;
   function toast(text) {

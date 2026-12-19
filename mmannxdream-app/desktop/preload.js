@@ -20,6 +20,8 @@ contextBridge.exposeInMainWorld("MXDesktop", {
   expCancel: (id) => ipcRenderer.invoke("exp:cancel", id),
   expEnd: (id) => ipcRenderer.invoke("exp:end", id),
   expReveal: (p) => ipcRenderer.invoke("exp:reveal", p),
+  setBadge: (n) => ipcRenderer.invoke("app:badge", n),
+  focusApp: () => ipcRenderer.invoke("app:focus"),
   onExpProgress: (fn) => { const h = (_e, id, name, f) => fn(id, name, f); ipcRenderer.on("exp:progress", h); return () => ipcRenderer.removeListener("exp:progress", h); },
   onYtProgress: (fn) => { const h = (_e, pct, msg) => fn(pct, msg); ipcRenderer.on("yt:progress", h); return () => ipcRenderer.removeListener("yt:progress", h); },
 });
